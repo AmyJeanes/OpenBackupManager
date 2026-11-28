@@ -324,20 +324,43 @@ internal sealed class Setup(
     private async Task SignedInAsync(CancellationToken cancellationToken) =>
         await NextAsync(await _step!.WaitAsync(cancellationToken), cancellationToken);
 
+    // rclone often suggests only the answer that changes something, such as true alone for local's nounc, which is
+    // false unless changed, so the default is added, and a yes or no always has both, as nothing else is taken
+    internal static SetupQuestion Offered(Rclone.SetupQuestion asked)
+    {
+        var choices = asked.Choices.Select(choice => new SetupChoice(choice.Value, choice.Help)).ToList();
+        if (asked.Type == "bool")
+        {
+            foreach (var (value, help) in (ReadOnlySpan<(string, string)>)[("true", "Yes"), ("false", "No")])
+            {
+                if (!choices.Exists(choice => choice.Value == value))
+                {
+                    choices.Add(new(value, help));
+                }
+            }
+        }
+        else if (choices.Count > 0 && asked.Default.Length > 0 && !choices.Exists(choice => choice.Value == asked.Default))
+        {
+            choices.Insert(0, new(asked.Default, ""));
+        }
+
+        return new(
+            asked.Name,
+            asked.Help,
+            asked.Default,
+            choices,
+            asked.Required,
+            asked.IsPassword,
+            asked.Exclusive || asked.Type == "bool",
+            asked.Type,
+            asked.Error);
+    }
+
     private async Task NextAsync(Rclone.SetupQuestion? asked, CancellationToken cancellationToken)
     {
         if (asked is not null)
         {
-            var question = new SetupQuestion(
-                asked.Name,
-                asked.Help,
-                asked.Default,
-                [.. asked.Choices.Select(choice => new SetupChoice(choice.Value, choice.Help))],
-                asked.Required,
-                asked.IsPassword,
-                asked.Exclusive,
-                asked.Type,
-                asked.Error);
+            var question = Offered(asked);
             Question = preset?.Word(question) ?? question;
             return;
         }

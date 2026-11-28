@@ -19,7 +19,7 @@
   // Plainer words for the questions left, in place of rclone's
   "questions": {
     "config_is_local": {
-      "help": "Sign in to Microsoft with a web browser on this computer?",
+      "help": "Sign in to Microsoft with a web browser on this computer?\nChoose No when this computer has no browser, such as over SSH.",
       "choices": {
         "true": "Yes, open the browser here",
         "false": "No, sign in on another device"

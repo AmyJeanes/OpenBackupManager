@@ -460,6 +460,7 @@ public class SetupsTests
 
     [TestCase("Work", RootFolderState.HasFiles, 2, 1, "no")]
     [TestCase("Empty", RootFolderState.Empty, 0, 0, "yes")]
+    [TestCase("New", RootFolderState.Missing, 0, 0, "yes")]
     public async Task TheConfirm_SaysWhatsThere(string root, RootFolderState state, int folders, int files, string answer)
     {
         Directory.CreateDirectory(Path.Combine(Target, "Work", "Archive"));
@@ -485,7 +486,12 @@ public class SetupsTests
 
         var confirm = (await client.AnswerSetupAsync("nas", "Work/Bakups", CancellationToken.None)).Question;
 
-        Assert.That(confirm?.Folder, Is.EqualTo(new RootFolder("Work/Bakups/", RootFolderState.Missing, 0, 0, "Work/Backups/")));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(confirm?.Folder, Is.EqualTo(new RootFolder("Work/Bakups/", RootFolderState.Missing, 0, 0, "Work/Backups/")));
+            // As it's likely a typo
+            Assert.That(confirm?.Default, Is.EqualTo("no"));
+        }
     }
 
     [Test]
@@ -692,11 +698,34 @@ public class SetupsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(first.Question?.Name, Is.EqualTo("config_is_local"));
-            Assert.That(first.Question?.Help, Is.EqualTo("Sign in to Microsoft with a web browser on this computer?"));
+            Assert.That(first.Question?.Help, Is.EqualTo("Sign in to Microsoft with a web browser on this computer?\nChoose No when this computer has no browser, such as over SSH."));
             Assert.That(
                 first.Question?.Choices,
                 Is.EqualTo((SetupChoice[])[new("true", "Yes, open the browser here"), new("false", "No, sign in on another device")]));
         }
+    }
+
+    // Such as local's nounc, which suggests only true though it's false unless changed, so false can only be typed
+    [Test]
+    public void RclonesSuggestions_AlwaysHaveTheDefault_AndBothAnswersToAYesOrNo()
+    {
+        var nounc = Setup.Offered(Asked("bool", "false", new Rclone.SetupChoice("true", "Disables long file names.")));
+        var anyBool = Setup.Offered(Asked("bool", "true"));
+        var region = Setup.Offered(Asked("string", "eu-west-2", new Rclone.SetupChoice("us-east-1", "Virginia")));
+        var typed = Setup.Offered(Asked("string", "Backups"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(nounc.Choices, Is.EqualTo((SetupChoice[])[new("true", "Disables long file names."), new("false", "No")]));
+            Assert.That(nounc.Exclusive, Is.True);
+            Assert.That(anyBool.Choices, Is.EqualTo((SetupChoice[])[new("true", "Yes"), new("false", "No")]));
+            Assert.That(region.Choices, Is.EqualTo((SetupChoice[])[new("eu-west-2", ""), new("us-east-1", "Virginia")]));
+            Assert.That(region.Exclusive, Is.False);
+            Assert.That(typed.Choices, Is.Empty);
+        }
+
+        static Rclone.SetupQuestion Asked(string type, string defaultAnswer, params Rclone.SetupChoice[] choices) =>
+            new("question", "Question", defaultAnswer, choices, Required: false, IsPassword: false, Exclusive: false, type);
     }
 
     // The client opens the link, as it's where the person is. Cancelling stops rclone waiting, so its web server's port

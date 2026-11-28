@@ -129,8 +129,9 @@ public sealed record AnswerSetupParams(string Id, string Answer);
 // The next question, or none once it's set up
 public sealed record SetupStep(SetupQuestion? Question = null);
 
-// One of rclone's questions, in its own words, which are only in English. Choices are the answers it suggests, and
-// Exclusive says it has to be one of them. Error is what rclone said about the step before, if anything
+// One of rclone's questions, in its own words, which are only in English. The first line of Help is the question, and
+// any after it help answer it. Choices are the answers it suggests, always with the default among them when there are
+// any, and Exclusive says it has to be one of them. Error is what rclone said about the step before, if anything
 public sealed record SetupQuestion(
     string Name,
     string Help,
@@ -145,8 +146,8 @@ public sealed record SetupQuestion(
     Uri? Link = null)
 {
     // Ours, after rclone's, which clients word themselves, as no rclone question's name starts with obm-. The root is
-    // the path inside the remote, as rclone takes it, such as OpenBackupManager/, or empty for its top. listFolders
-    // helps choose it
+    // the path inside the remote, as rclone takes it, such as OpenBackupManager/, or empty for the whole remote.
+    // listFolders helps choose it
     public const string Root = "obm-root";
 
     // Whether to use the root chosen, yes or no, with what's there in Folder. No asks for the root again

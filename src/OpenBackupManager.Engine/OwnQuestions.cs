@@ -36,7 +36,7 @@ internal sealed class SetupChoices
     public bool Written { get; set; }
 }
 
-// Empty is the remote's top, such as a whole OneDrive
+// Empty is the whole remote, such as all of a OneDrive
 internal sealed class RootQuestion(RemoteFolders folders, SetupChoices choices) : OwnQuestion
 {
     public override SetupQuestion Ask() =>
@@ -71,7 +71,7 @@ internal sealed class RootQuestion(RemoteFolders folders, SetupChoices choices) 
         return Answered.Next;
     }
 
-    internal static string Named(string path) => path.Length > 0 ? path : "the remote's top";
+    internal static string Named(string path) => path.Length > 0 ? path : "the whole remote";
 }
 
 // What's at the root, to say yes or no to. Yes proves it can hold files, which makes the folder; no, or a folder that
@@ -85,8 +85,8 @@ internal sealed class RootConfirmQuestion(RemoteFolders folders, SetupChoices ch
         return new SetupQuestion(
             SetupQuestion.RootConfirm,
             "",
-            // Only as asked, where it's already someone else's
-            state == RootFolderState.HasFiles ? "no" : "yes",
+            // Only as asked, where it's already someone else's, or may be a mistyping of one that's there
+            state == RootFolderState.HasFiles || found.NearMiss is not null ? "no" : "yes",
             [new SetupChoice("yes", ""), new SetupChoice("no", "")],
             Required: true,
             IsPassword: false,
