@@ -6,6 +6,146 @@ namespace OpenBackupManager.Cli;
 // obm remote: the remotes in config.toml, each with its own rclone
 internal static class Remote
 {
+    // Through the engine, which asks rclone's questions and then ours. The setup is the connection's, so quitting,
+    // such as with Ctrl+C, ends it
+    public static async Task<int> AddAsync(AppPaths paths, string id, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
+    {
+        if (!prompts.CanAsk)
+        {
+            await error.WriteLineAsync("obm: obm remote add has to be run in an interactive terminal", cancellationToken);
+            return 1;
+        }
+
+        try
+        {
+            using var engine = await EngineClient.ConnectAsync(paths, cancellationToken);
+            if (engine is null)
+            {
+                await error.WriteLineAsync("obm: the engine has to be running to set up a remote", cancellationToken);
+                return 1;
+            }
+
+            var backends = (await engine.ListBackendsAsync(cancellationToken)).Backends;
+            var backend = prompts.Choose("What kind of remote is it?", backends, backend => $"{backend.Type}: {backend.Description}");
+            var name = prompts.Ask("Name", id, hint: "A name to tell this remote apart, such as Work OneDrive.");
+            var step = await engine.SetupRemoteAsync(new SetupRemoteParams(id, backend.Type, name), cancellationToken);
+            while (step.Question is { } question)
+            {
+                var answer = Answer(question, prompts);
+                var answering = engine.AnswerSetupAsync(id, answer, cancellationToken);
+                step = Waiting(question, answer) is { } waiting ? await prompts.WaitAsync(waiting, answering) : await answering;
+            }
+
+            prompts.Say($"Added remote \"{name}\" successfully. Use obm status to check it's running.");
+            return 0;
+        }
+        catch (EngineException e)
+        {
+            await error.WriteLineAsync("obm: " + e.Message, cancellationToken);
+            return 1;
+        }
+    }
+
+    // rclone's in its own words, which are its help, and ours in words of our own
+    internal static string Answer(SetupQuestion question, Prompts prompts)
+    {
+        if (question.Error is { } problem)
+        {
+            prompts.Error(problem);
+        }
+
+        switch (question.Name)
+        {
+            // The link's always given, as a browser said to have opened may not be one they can see, such as on another
+            // screen
+            case SetupQuestion.SignIn:
+                var link = question.Link!.ToString();
+                var opened = Browser.CanOpen(Environment.GetEnvironmentVariable) && Browser.TryOpen(link);
+                prompts.Say(opened ? "Continue in your browser to sign in. If it didn't open, go to:" : "Couldn't open your browser. Open this link to sign in:");
+                prompts.Say(link);
+                return "";
+            case SetupQuestion.Root:
+                return prompts.Ask(
+                    "Folder, or empty for the whole remote:",
+                    hint: "Open Backup Manager only uses this folder on the remote, and never touches anything outside it. "
+                        + "All your backups go inside it, along with its own files.");
+            // No to a near miss goes back to the folder question, to give the one meant
+            case SetupQuestion.RootConfirm:
+                var folder = question.Folder!;
+                prompts.Say(Described(folder));
+                if (folder.NearMiss is { } near)
+                {
+                    prompts.Warn($"Did you mean the existing folder \"{Named(near)}\"?");
+                }
+
+                // Such as with an S3 key kept to one bucket, where it's normal, so the default stays. Never for the
+                // whole remote, as nothing above it is looked at
+                if (folder.AboveUnlisted)
+                {
+                    prompts.Warn($"Couldn't check whether any folder above \"{Named(folder.Path)}\" has another remote's \".obm\" folder. If one does, choose a different folder.");
+                }
+
+                var confirm = folder.NearMiss is not null ? $"Create \"{Named(folder.Path)}\" anyway?"
+                    : folder.Path.Length == 0 ? "Use the whole remote?"
+                    : "Use this folder?";
+                return prompts.Confirm(confirm, question.Default == "yes") ? "yes" : "no";
+        }
+
+        var asked = question.Help.Length > 0 ? question.Help : question.Name;
+        var given = question.Default.Length > 0 ? question.Default : null;
+        if (question.Choices.Count > 0)
+        {
+            // Not exclusive, they're only suggestions, such as OneDrive's drives, so another answer can be typed.
+            // Started there when the default isn't one of them
+            var choices = question.Exclusive ? question.Choices : [.. question.Choices, SomethingElse];
+            // Its first line is the question, and any after it help answer it. A choice is named by its help, such as a
+            // drive's name rather than its ID
+            var lines = asked.Split('\n', 2, StringSplitOptions.TrimEntries);
+            var chosen = prompts.Choose(
+                lines[0],
+                choices,
+                choice => choice.Help.Length > 0 ? choice.Help.ReplaceLineEndings(" ") : choice.Value,
+                choices.FirstOrDefault(choice => choice.Value == question.Default) ?? (question.Exclusive ? null : SomethingElse),
+                lines.Length > 1 && lines[1].Length > 0 ? lines[1] : null);
+            if (!ReferenceEquals(chosen, SomethingElse))
+            {
+                return chosen.Value;
+            }
+        }
+
+        return question.IsPassword ? prompts.AskSecret(asked) : prompts.Ask(asked, given);
+    }
+
+    private static readonly SetupChoice SomethingElse = new("", "Something else");
+
+    // Only for the answers the engine takes a while over, as a spinner for the rest would just flicker
+    private static string? Waiting(SetupQuestion question, string answer) => question.Name switch
+    {
+        // The engine only answers once they've signed in in their browser
+        SetupQuestion.SignIn => "Waiting for you to finish signing in... (Ctrl+C to cancel)",
+        // It lists the folder on the remote, over the network
+        SetupQuestion.Root => answer.Length > 0 ? $"Checking the folder \"{Named(answer)}\"..." : "Checking the remote...",
+        _ => null,
+    };
+
+    private static string Described(RootFolder folder)
+    {
+        var where = folder.Path.Length > 0 ? $"The folder \"{Named(folder.Path)}\"" : "The whole remote";
+        var described = folder.State switch
+        {
+            RootFolderState.Missing => $"{where} doesn't exist yet, so it'll be created",
+            RootFolderState.Empty => $"{where} is empty",
+            // Named, so it's clear they're all it adds there
+            _ => $"{where} isn't empty. Open Backup Manager will create its \".obm\" and \".obm-history\" folders next to your existing files",
+        };
+        return described + ".";
+    }
+
+    // Without the slash rclone ends a folder with, such as obm-e2e-test1/ or C:\Backups\, unless it's all there is, as
+    // in / or C:\
+    private static string Named(string path) =>
+        path.TrimEnd('/', '\\') is { Length: > 0 } named && !named.EndsWith(':') ? named : path;
+
     public static async Task<int> RetryAsync(AppPaths paths, string id, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         try

@@ -6,6 +6,9 @@ public class PromptsTests
 {
     private static readonly string[] Backends = ["OneDrive", "Local folder or NAS", "Dropbox", "Drive [Google]"];
 
+    // As a terminal gives it, as TestConsole's own gives it the character (, which searching takes as typed
+    private static readonly ConsoleKeyInfo Down = new('\0', ConsoleKey.DownArrow, shift: false, alt: false, control: false);
+
     private TestConsole _console = null!;
 
     [SetUp]
@@ -17,8 +20,8 @@ public class PromptsTests
     [Test]
     public void Choosing_MovesWithTheArrows()
     {
-        _console.Input.PushKey(ConsoleKey.DownArrow);
-        _console.Input.PushKey(ConsoleKey.DownArrow);
+        _console.Input.PushKey(Down);
+        _console.Input.PushKey(Down);
         _console.Input.PushKey(ConsoleKey.Enter);
 
         Assert.That(Prompts(plain: false).Choose("Where should backups go?", Backends, backend => backend), Is.EqualTo("Dropbox"));
@@ -66,11 +69,85 @@ public class PromptsTests
     }
 
     [Test]
+    public void Choosing_StartsOnTheDefault()
+    {
+        _console.Input.PushKey(Down);
+        _console.Input.PushKey(ConsoleKey.Enter);
+
+        Assert.That(Prompts(plain: false).Choose("Where should backups go?", Backends, backend => backend, "Local folder or NAS"), Is.EqualTo("Dropbox"));
+    }
+
+    [Test]
+    public void Choosing_Plainly_GivesTheDefault_ForNoAnswer()
+    {
+        _console.Input.PushKey(ConsoleKey.Enter);
+
+        var choice = Prompts(plain: true).Choose("Where should backups go?", Backends, backend => backend, "Dropbox");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(choice, Is.EqualTo("Dropbox"));
+            Assert.That(_console.Output, Does.Contain("Number or name, or nothing for Dropbox:"));
+        }
+    }
+
+    [Test]
     public void Asking_GivesTheDefault_ForNoAnswer()
     {
         _console.Input.PushKey(ConsoleKey.Enter);
 
         Assert.That(Prompts(plain: false).Ask("Name [it]?", "Backups"), Is.EqualTo("Backups"));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Choosing_SaysItsHint_AfterTheQuestion(bool plain)
+    {
+        _console.Input.PushTextWithEnter(plain ? "1" : "");
+
+        Prompts(plain).Choose("Where should backups go?", Backends, backend => backend, hint: "Tested [ones] first.");
+
+        // The picker pads its lines to its width
+        Assert.That(_console.Output, Does.StartWith("Where should backups go?\nTested [ones] first."));
+    }
+
+    // Without ANSI, as plain has, so a screen reader reads it once rather than a spinner redrawn
+    [Test]
+    public async Task Waiting_SaysWhatFor()
+    {
+        using var plain = new TestConsole();
+
+        var done = await new Prompts(plain, plain: true).WaitAsync("Waiting for you to [sign] in...", Task.FromResult(1));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(done, Is.EqualTo(1));
+            Assert.That(plain.Output, Does.Contain("Waiting for you to [sign] in..."));
+        }
+    }
+
+    [Test]
+    public void AskingAgain_DoesntSayTheHintAgain()
+    {
+        _console.Input.PushTextWithEnter("Bakups");
+        _console.Input.PushTextWithEnter("Backups");
+        var prompts = Prompts(plain: true);
+
+        prompts.Ask("Folder:", hint: "Where backups go.");
+        prompts.Ask("Folder:", hint: "Where backups go.");
+
+        Assert.That(_console.Output, Is.EqualTo("Where backups go.\nFolder: Bakups\nFolder: Backups\n"));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Asking_SaysItsHint_First(bool plain)
+    {
+        _console.Input.PushTextWithEnter("Work");
+
+        Prompts(plain).Ask("Name", "OneDrive", hint: "To tell [them] apart.");
+
+        Assert.That(_console.Output, Does.StartWith("To tell [them] apart.\nName (OneDrive): Work"));
     }
 
     // A screen reader would read each * aloud

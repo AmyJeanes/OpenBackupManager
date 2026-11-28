@@ -20,6 +20,7 @@
 | --- | --- |
 | `obm --version` | Shows the version. |
 | `obm status` | Shows whether the engine is running, its version and what started it, any errors in `config.toml`, how each remote is doing, and any [crash reports](files.md#crash-reports) you haven't seen. |
+| `obm remote add <id>` | Sets up somewhere new for backups to go, such as your OneDrive, asking rclone's questions and then which folder backups go in. The engine has to be running. |
 | `obm remote retry <id>` | Has the engine try a remote again now, such as one that needs setting up once its password is back in the secret store. |
 | `obm service install` | macOS and Linux: starts the engine now and whenever you sign in, and again if it fails. See [The engine](#the-engine). |
 | `obm service uninstall` | macOS and Linux: stops the engine, and stops it starting when you sign in. |

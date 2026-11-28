@@ -1,3 +1,7 @@
+using OpenBackupManager.Core;
+using OpenBackupManager.Core.Protocol;
+using Spectre.Console.Testing;
+
 namespace OpenBackupManager.Cli.Tests;
 
 public class RemoteTests
@@ -19,6 +23,234 @@ public class RemoteTests
         if (Directory.Exists(_home))
         {
             Directory.Delete(_home, recursive: true);
+        }
+    }
+
+    // Through the local backend, as it needs no account
+    [Test]
+    public async Task Add_SetsItUp_AnsweringEachQuestion()
+    {
+        File.WriteAllText(Path.Combine(_home, "config.toml"), "secret-store = \"file\"\n");
+        var target = Path.Combine(_home, "files");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("started, process");
+        using var console = new TestConsole().Interactive().Width(200);
+        // What kind of remote is it? Searched for, as its place in the list moves with rclone's backends
+        console.Input.PushTextWithEnter("local");
+        // Name: the default, the ID
+        console.Input.PushKey(ConsoleKey.Enter);
+        if (OperatingSystem.IsWindows())
+        {
+            // Windows only, rclone's "Disable UNC (long path names) conversion": the default No
+            console.Input.PushKey(ConsoleKey.Enter);
+        }
+
+        // Folder, or empty for the whole remote
+        console.Input.PushTextWithEnter(target);
+        // Use this folder? The default yes
+        console.Input.PushKey(ConsoleKey.Enter);
+        var error = new StringWriter();
+
+        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), "nas", new Prompts(console, plain: false), error, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            Assert.That(console.Output, Does.Contain($"Checking the folder \"{target}\"..."));
+            Assert.That(console.Output, Does.Contain("doesn't exist yet, so it'll be created"));
+            Assert.That(console.Output, Does.EndWith("Added remote \"nas\" successfully. Use obm status to check it's running.\n"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"nas\"\nname = \"nas\"\n"));
+            Assert.That(() => Tool.Run("obm", "status", "--home", _home).Output, Does.Contain("nas: running").After(15_000, 500));
+        }
+    }
+
+    // Such as S3's regions, where others are taken too, each named by its help
+    [Test]
+    public void Suggestions_AreChosenByName_OrAnotherAnswerGiven()
+    {
+        var regions = new SetupQuestion(
+            "region",
+            "Region to connect to.",
+            "us-east-1",
+            [new("us-east-1", "US East (N. Virginia)"), new("eu-west-2", "EU (London)")],
+            Required: false,
+            IsPassword: false,
+            Exclusive: false,
+            "string");
+        using var console = new TestConsole().Interactive().Width(200);
+        // First time: from the default, down to the second region
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+        // Second time: down past both regions to Something else, then typing one
+        console.Input.PushKey(Down);
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushTextWithEnter("ap-south-2");
+        var prompts = new Prompts(console, plain: false);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Remote.Answer(regions, prompts), Is.EqualTo("eu-west-2"));
+            Assert.That(Remote.Answer(regions, prompts), Is.EqualTo("ap-south-2"));
+            Assert.That(console.Output, Does.Contain("Something else"));
+            Assert.That(console.Output, Does.Not.Contain("eu-west-2"));
+        }
+    }
+
+    // rclone's help is the question, then what helps answer it, and each choice is named by its own help
+    [Test]
+    public void AQuestion_IsItsHelpsFirstLine_WithTheRestAsAHint()
+    {
+        // S3's, as rclone gives it
+        var location = new SetupQuestion(
+            "location_constraint",
+            "Location constraint - must be set to match the Region.\n\nLeave blank if not sure. Used when creating buckets only.",
+            "",
+            [new("", "Empty for US Region, Northern Virginia, or Pacific Northwest"), new("eu-west-2", "EU (London) Region")],
+            Required: false,
+            IsPassword: false,
+            Exclusive: false,
+            "string");
+        using var console = new TestConsole().Width(200);
+        console.Input.PushTextWithEnter("2");
+
+        var answer = Remote.Answer(location, new Prompts(console, plain: true));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo("eu-west-2"));
+            Assert.That(console.Output, Does.StartWith(
+                // The question
+                "Location constraint - must be set to match the Region.\n"
+                // The hint, without the blank line before it
+                + "Leave blank if not sure. Used when creating buckets only.\n"
+                // The choices
+                + "  1. Empty for US Region, Northern Virginia, or Pacific Northwest\n"
+                + "  2. EU (London) Region\n"
+                + "  3. Something else\n"));
+        }
+    }
+
+    // Likely a typo, so it warns, and no, the engine's default for it, goes back to give the folder meant
+    [Test]
+    public void TheCheck_OfAFolderNearlyNamedAsOneThatsThere_Warns()
+    {
+        var check = new SetupQuestion(
+            SetupQuestion.RootConfirm,
+            "",
+            "no",
+            [new("yes", ""), new("no", "")],
+            Required: true,
+            IsPassword: false,
+            Exclusive: true,
+            "string",
+            Folder: new RootFolder("Work/Bakups/", RootFolderState.Missing, 0, 0, NearMiss: "Work/Backups/"));
+        using var console = new TestConsole().Width(200);
+        console.Input.PushTextWithEnter("");
+
+        var answer = Remote.Answer(check, new Prompts(console, plain: true));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo("no"));
+            Assert.That(console.Output, Does.StartWith(
+                "The folder \"Work/Bakups\" doesn't exist yet, so it'll be created.\n"
+                + "Warning: Did you mean the existing folder \"Work/Backups\"?\n"
+                + "Create \"Work/Bakups\" anyway? [y/n] (n):"));
+        }
+    }
+
+    // Why the answer before wasn't taken, in the words it came in, as rclone's can't be cut down without reading them
+    [Test]
+    public void AQuestionAskedAgain_SaysWhyFirst()
+    {
+        var again = new SetupQuestion(
+            SetupQuestion.Root,
+            "",
+            "",
+            [],
+            Required: false,
+            IsPassword: false,
+            Exclusive: false,
+            "string",
+            Error: "There's already an Open Backup Manager backup in [Work]/. Joining is not yet available");
+        using var console = new TestConsole().Width(200);
+        console.Input.PushTextWithEnter("Backups");
+
+        Remote.Answer(again, new Prompts(console, plain: true));
+
+        Assert.That(console.Output, Does.StartWith("Error: There's already an Open Backup Manager backup in [Work]/. Joining is not yet available\n"));
+    }
+
+    // Normal for an S3 key kept to one bucket, so it warns but keeps the default
+    [Test]
+    public void TheCheck_WhereTheFoldersAboveCouldntBeListed_Warns()
+    {
+        var check = new SetupQuestion(
+            SetupQuestion.RootConfirm,
+            "",
+            "yes",
+            [new("yes", ""), new("no", "")],
+            Required: true,
+            IsPassword: false,
+            Exclusive: true,
+            "string",
+            Folder: new RootFolder("bucket/Work/", RootFolderState.Empty, 0, 0, AboveUnlisted: true));
+        using var console = new TestConsole().Width(200);
+        console.Input.PushTextWithEnter("");
+
+        var answer = Remote.Answer(check, new Prompts(console, plain: true));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo("yes"));
+            Assert.That(console.Output, Does.StartWith(
+                "The folder \"bucket/Work\" is empty.\n"
+                + "Warning: Couldn't check whether any folder above \"bucket/Work\" has another remote's \".obm\" folder. If one does, "
+                + "choose a different folder.\nUse this folder? [y/n] (y):"));
+        }
+    }
+
+    // Naming what it adds, so it doesn't sound as if it could change what's there
+    [TestCase("Work/", "The folder \"Work\"", "Use this folder?")]
+    [TestCase("", "The whole remote", "Use the whole remote?")]
+    public void TheCheck_OfAFolderWithFiles_SaysWhatItAdds(string root, string named, string asked)
+    {
+        var check = new SetupQuestion(
+            SetupQuestion.RootConfirm,
+            "",
+            "no",
+            [new("yes", ""), new("no", "")],
+            Required: true,
+            IsPassword: false,
+            Exclusive: true,
+            "string",
+            Folder: new RootFolder(root, RootFolderState.HasFiles, 3, 12));
+        using var console = new TestConsole().Width(200);
+        console.Input.PushTextWithEnter("");
+
+        Remote.Answer(check, new Prompts(console, plain: true));
+
+        Assert.That(console.Output, Does.StartWith(
+            $"{named} isn't empty. Open Backup Manager will create its \".obm\" and \".obm-history\" folders next to your "
+            + $"existing files.\n{asked} [y/n] (n):"));
+    }
+
+    // As a terminal gives it, as TestConsole's own gives it the character (, which searching takes as typed
+    private static readonly ConsoleKeyInfo Down = new('\0', ConsoleKey.DownArrow, shift: false, alt: false, control: false);
+
+    [Test]
+    public async Task Add_WithoutATerminal_SaysSo()
+    {
+        using var console = new TestConsole();
+        var error = new StringWriter();
+
+        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), "nas", new Prompts(console, plain: false), error, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1));
+            Assert.That(error.ToString(), Does.Contain("obm: obm remote add has to be run in an interactive terminal"));
         }
     }
 
