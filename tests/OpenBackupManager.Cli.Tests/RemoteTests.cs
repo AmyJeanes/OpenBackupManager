@@ -1,3 +1,4 @@
+using System.Globalization;
 using OpenBackupManager.Core;
 using OpenBackupManager.Core.Protocol;
 using Spectre.Console.Testing;
@@ -59,10 +60,24 @@ public class RemoteTests
             Assert.That(console.Output, Does.Contain("Name (Local Disk):"));
             Assert.That(console.Output, Does.Contain($"Checking the folder \"{target}\"..."));
             Assert.That(console.Output, Does.Contain("doesn't exist yet, so it'll be created"));
-            Assert.That(console.Output, Does.EndWith("Added remote \"Local Disk\" successfully. Use obm status to check it's running.\n"));
+            Assert.That(console.Output, Does.Contain("Setting up the remote..."));
+            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local Disk\".\n"));
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\nname = \"Local Disk\"\n"));
             Assert.That(() => Tool.Run("obm", "status", "--home", _home).Output, Does.Contain("Local Disk (local): running").After(15_000, 500));
         }
+    }
+
+    // Once the engine's waited for it to start. Yellow when it couldn't, but in words too
+    [TestCase(RemoteState.Running, null, null, "Added and started remote \"NAS\".", false)]
+    [TestCase(RemoteState.Starting, null, null, "Added remote \"NAS\", but it's still starting. obm status shows when it's running.", false)]
+    [TestCase(RemoteState.Retrying, RemoteReason.Exited, "1", "Added remote \"NAS\", but it couldn't start because rclone stopped with exit code 1. It'll try again in 4s.", true)]
+    [TestCase(RemoteState.NeedsSetup, RemoteReason.NoConfig, null, "Added remote \"NAS\", but it couldn't start because it has no rclone config.", true)]
+    public void TheEnd_SaysWhetherItStarted(RemoteState state, RemoteReason? reason, string? value, string said, bool isWarning)
+    {
+        var now = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
+        var remote = new RemoteStatus("nas", "NAS", state, reason, value, now.AddSeconds(3.2));
+
+        Assert.That(Remote.Added(remote, now, CultureInfo.InvariantCulture), Is.EqualTo((said, isWarning)));
     }
 
     // Such as S3's regions, where others are taken too, each named by its help

@@ -237,7 +237,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
             _setups[setup.Id] = setup;
         }
 
-        return Result(id, new SetupRemoteResult(setup.Id, setup.Question, Added(setup)), ProtocolJson.Default.SetupRemoteResult);
+        return Result(id, new SetupRemoteResult(setup.Id, setup.Question, await AddedAsync(setup, cancellationToken)), ProtocolJson.Default.SetupRemoteResult);
     }
 
     // A step that fails or is cancelled ends it, because rclone's own setup can't be told to go back
@@ -273,10 +273,12 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
             _setups.Remove(answer.Id);
         }
 
-        return Result(id, new SetupStep(setup.Question, Added(setup)), ProtocolJson.Default.SetupStep);
+        return Result(id, new SetupStep(setup.Question, await AddedAsync(setup, cancellationToken)), ProtocolJson.Default.SetupStep);
     }
 
-    private RemoteStatus? Added(Setup setup) => setup.Question is null ? remotes.Status().FirstOrDefault(remote => remote.Id == setup.Id) : null;
+    // Once it's started, so the client can say whether it's running
+    private async Task<RemoteStatus?> AddedAsync(Setup setup, CancellationToken cancellationToken) =>
+        setup.Question is null ? await remotes.StartedAsync(setup.Id, cancellationToken) : null;
 
     // One that fails leaves the setup where it was
     private async Task<RpcResponse> ListFoldersAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)

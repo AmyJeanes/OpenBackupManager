@@ -1,3 +1,4 @@
+using System.Globalization;
 using OpenBackupManager.Core;
 using OpenBackupManager.Core.Protocol;
 
@@ -36,7 +37,17 @@ internal static class Remote
                 step = Waiting(question, answer) is { } waiting ? await prompts.WaitAsync(waiting, answering) : await answering;
             }
 
-            prompts.Say($"Added remote \"{step.Remote!.Name}\" successfully. Use obm status to check it's running.");
+            // 0 even when it couldn't start, because it's added, and obm status --json tells scripts how it's going
+            var (said, isWarning) = Added(step.Remote!, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
+            if (isWarning)
+            {
+                prompts.SayAsWarning(said);
+            }
+            else
+            {
+                prompts.Say(said);
+            }
+
             return 0;
         }
         catch (EngineException e)
@@ -44,6 +55,21 @@ internal static class Remote
             await error.WriteLineAsync("obm: " + e.Message, cancellationToken);
             return 1;
         }
+    }
+
+    // The engine waits for it to start, though only so long
+    internal static (string Said, bool IsWarning) Added(RemoteStatus remote, DateTimeOffset now, CultureInfo culture)
+    {
+        var added = $"Added remote \"{remote.Name}\"";
+        return remote.State switch
+        {
+            RemoteState.Running => ($"Added and started remote \"{remote.Name}\".", false),
+            RemoteState.Starting => ($"{added}, but it's still starting. obm status shows when it's running.", false),
+            RemoteState.Retrying => (string.Create(
+                culture,
+                $"{added}, but it couldn't start because {remote.Message(culture)}. It'll try again in {Math.Max(1, Math.Ceiling(((remote.NextTry ?? now) - now).TotalSeconds))}s."), true),
+            _ => ($"{added}, but it couldn't start because {remote.Message(culture)}.", true),
+        };
     }
 
     // rclone's in its own words, which are its help, and ours in words of our own
@@ -127,6 +153,8 @@ internal static class Remote
         SetupQuestion.SignIn => "Waiting for you to finish signing in... (Ctrl+C to cancel)",
         // It lists the folder on the remote, over the network
         SetupQuestion.Root => answer.Length > 0 ? $"Checking the folder \"{Named(answer)}\"..." : "Checking the remote...",
+        // It's the last answer, and the engine waits for the remote to start
+        SetupQuestion.RootConfirm when answer == "yes" => "Setting up the remote...",
         _ => null,
     };
 

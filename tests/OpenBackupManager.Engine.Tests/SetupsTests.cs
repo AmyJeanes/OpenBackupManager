@@ -64,7 +64,7 @@ public class SetupsTests
             Assert.That(confirm.Question?.Name, Is.EqualTo(SetupQuestion.RootConfirm));
             Assert.That(confirm.Question?.Folder, Is.EqualTo(new RootFolder("Backups/", RootFolderState.Missing, 0, 0)));
             Assert.That(last.Question, Is.Null);
-            Assert.That(last.Remote, Is.EqualTo(new RemoteStatus("nas", "NAS", RemoteState.Starting)).Or.EqualTo(new RemoteStatus("nas", "NAS", RemoteState.Running)));
+            Assert.That(last.Remote, Is.EqualTo(new RemoteStatus("nas", "NAS", RemoteState.Running)));
             // Made by the check that it can hold files, which leaves nothing behind
             Assert.That(Directory.EnumerateFileSystemEntries(Path.Combine(Target, "Backups")), Is.Empty);
             Assert.That(
@@ -339,6 +339,29 @@ public class SetupsTests
         {
             Assert.That(Directory.GetFiles(RcloneFolder).Select(Path.GetFileName), Is.EqualTo(["nas.conf"]));
             Assert.That(() => left.Exited.WaitAsync(Timeout), Throws.Nothing);
+        }
+    }
+
+    // Added all the same, because it's set up, and the last answer waits for it to start so it can say why it didn't
+    [Test]
+    public async Task ANewRemoteThatCantStart_IsAdded_SayingWhy()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
+        await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
+        await client.AnswerSetupAsync("nas", "", CancellationToken.None);
+        // Its config password is read from it as it starts
+        await File.WriteAllTextAsync(Path.Combine(_home.State, "secrets.json"), "not JSON");
+
+        var last = await client.AnswerSetupAsync("nas", "yes", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(last.Question, Is.Null);
+            Assert.That(last.Remote?.State, Is.EqualTo(RemoteState.Retrying));
+            Assert.That(last.Remote?.Reason, Is.EqualTo(RemoteReason.CouldntStart));
+            Assert.That(await File.ReadAllTextAsync(_home.ConfigFile), Does.Contain("id = \"nas\""));
         }
     }
 

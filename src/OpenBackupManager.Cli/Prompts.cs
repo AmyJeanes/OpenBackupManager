@@ -32,6 +32,9 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     // Each said in words as well as its colour, for whoever can't see the colour. Plain has none
     public void Warn(string text) => console.MarkupLine($"[yellow]Warning:[/] {Markup.Escape(text)}");
 
+    // For a line whose words already say what went wrong
+    public void SayAsWarning(string text) => console.MarkupLine($"[yellow]{Markup.Escape(text)}[/]");
+
     // Such as why an answer wasn't taken, before the question's asked again
     public void Error(string text) => console.MarkupLine($"[red]Error:[/] {Markup.Escape(text)}");
 

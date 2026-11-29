@@ -17,6 +17,9 @@ namespace OpenBackupManager.Engine;
 internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneConfig, AppPaths paths, TimeProvider time, ILogger<Remotes> logger)
     : IHostedService, IDisposable
 {
+    // How long a remote just set up is waited for, so a client isn't left hanging when its rcd is slow to start
+    private static readonly TimeSpan LongestStart = TimeSpan.FromSeconds(30);
+
     // Doubling between tries, so one that keeps failing doesn't spin, and back to the first once one has stayed up
     private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan LongestRetry = TimeSpan.FromMinutes(1);
@@ -78,6 +81,36 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         {
             // Renaming one doesn't wait for its next state
             return [.. _remotes.Select(remote => remote.Status with { Name = remote.Name })];
+        }
+    }
+
+    // Once it's no longer starting, or still starting after LongestStart. Null when it isn't in config.toml
+    internal async Task<RemoteStatus?> StartedAsync(string id, CancellationToken cancellationToken)
+    {
+        Remote? remote;
+        Task started;
+        lock (_lock)
+        {
+            remote = _remotes.Find(remote => remote.Id == id);
+            if (remote is null)
+            {
+                return null;
+            }
+
+            started = remote.Started;
+        }
+
+        try
+        {
+            await started.WaitAsync(LongestStart, time, cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+        }
+
+        lock (_lock)
+        {
+            return remote.Status with { Name = remote.Name };
         }
     }
 
@@ -405,7 +438,28 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
 
         public string Name { get; set; } = name;
 
-        public RemoteStatus Status { get; set; } = new(id, name, RemoteState.Starting);
+        public RemoteStatus Status
+        {
+            get;
+            set
+            {
+                field = value;
+                if (value.State != RemoteState.Starting)
+                {
+                    _started.TrySetResult();
+                }
+                else if (_started.Task.IsCompleted)
+                {
+                    _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+            }
+        } = new(id, name, RemoteState.Starting);
+
+        // Ends once it's no longer starting, starting over each time it starts again. Not on the thread that set it,
+        // which holds the lock
+        private TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Started => _started.Task;
 
         public Task Running { get; set; } = Task.CompletedTask;
 
