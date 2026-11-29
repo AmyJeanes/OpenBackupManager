@@ -219,7 +219,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
     {
         if (Params(parameters, ProtocolJson.Default.SetupRemoteParams) is not { } start)
         {
-            return Error(id, RpcError.InvalidParams, $"{EngineProtocol.SetupRemote} needs the remote's id and its rclone type");
+            return Error(id, RpcError.InvalidParams, $"{EngineProtocol.SetupRemote} needs the remote's rclone type");
         }
 
         Setup setup;
@@ -234,10 +234,10 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
 
         if (setup.Question is not null)
         {
-            _setups[start.Id] = setup;
+            _setups[setup.Id] = setup;
         }
 
-        return Result(id, new SetupStep(setup.Question), ProtocolJson.Default.SetupStep);
+        return Result(id, new SetupRemoteResult(setup.Id, setup.Question, Added(setup)), ProtocolJson.Default.SetupRemoteResult);
     }
 
     // A step that fails or is cancelled ends it, because rclone's own setup can't be told to go back
@@ -273,8 +273,10 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
             _setups.Remove(answer.Id);
         }
 
-        return Result(id, new SetupStep(setup.Question), ProtocolJson.Default.SetupStep);
+        return Result(id, new SetupStep(setup.Question, Added(setup)), ProtocolJson.Default.SetupStep);
     }
+
+    private RemoteStatus? Added(Setup setup) => setup.Question is null ? remotes.Status().FirstOrDefault(remote => remote.Id == setup.Id) : null;
 
     // One that fails leaves the setup where it was
     private async Task<RpcResponse> ListFoldersAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)

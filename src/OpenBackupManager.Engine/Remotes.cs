@@ -35,7 +35,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     {
         lock (_lock)
         {
-            _remotes = [.. config.Config.Remotes.Select(remote => Start(remote.Id))];
+            _remotes = [.. config.Config.Remotes.Select(Start)];
             config.Changed += Follow;
         }
 
@@ -76,7 +76,8 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     {
         lock (_lock)
         {
-            return [.. _remotes.Select(remote => remote.Status)];
+            // Renaming one doesn't wait for its next state
+            return [.. _remotes.Select(remote => remote.Status with { Name = remote.Name })];
         }
     }
 
@@ -93,7 +94,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
 
             if (remote.Status.State is RemoteState.NeedsSetup or RemoteState.Stopped)
             {
-                remote.Status = new RemoteStatus(id, RemoteState.Starting);
+                remote.Status = new RemoteStatus(id, remote.Name, RemoteState.Starting);
                 remote.Running = Task.Run(() => RunAsync(remote), CancellationToken.None);
             }
             else if (remote.Status.State is RemoteState.Retrying or RemoteState.WaitingForSecrets)
@@ -122,14 +123,21 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
                 _ = LeaveAsync(gone);
             }
 
-            _remotes = [.. config.Config.Remotes.Select(settings => _remotes.Find(remote => remote.Id == settings.Id) ?? Start(settings.Id))];
+            _remotes = [.. config.Config.Remotes.Select(settings => Renamed(_remotes.Find(remote => remote.Id == settings.Id), settings) ?? Start(settings))];
         }
     }
 
-    private Remote Start(string id)
+    private Remote Start(RemoteSettings settings)
     {
-        var remote = new Remote(id, _stopping.Token);
+        var remote = new Remote(settings.Id, settings.Name, _stopping.Token);
         remote.Running = Task.Run(() => RunAsync(remote), CancellationToken.None);
+        return remote;
+    }
+
+    // Renaming one goes on without a restart
+    private static Remote? Renamed(Remote? remote, RemoteSettings settings)
+    {
+        remote?.Name = settings.Name;
         return remote;
     }
 
@@ -177,13 +185,13 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
                 // Not between checks of a locked store, which status would only show for a moment
                 if (!waiting)
                 {
-                    Set(remote, new RemoteStatus(remote.Id, RemoteState.Starting));
+                    Set(remote, new RemoteStatus(remote.Id, remote.Name, RemoteState.Starting));
                 }
 
                 var (rcd, problem) = await StartAsync(remote, stopping);
                 if (problem?.Reason == RemoteReason.SecretStoreLocked)
                 {
-                    var check = new RemoteStatus(remote.Id, RemoteState.WaitingForSecrets, problem.Reason, problem.Value, time.GetUtcNow() + LockedCheck);
+                    var check = new RemoteStatus(remote.Id, remote.Name, RemoteState.WaitingForSecrets, problem.Reason, problem.Value, time.GetUtcNow() + LockedCheck);
                     if (!waiting)
                     {
                         Set(remote, check);
@@ -205,7 +213,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
                 {
                     await using (rcd)
                     {
-                        Set(remote, new RemoteStatus(remote.Id, RemoteState.Running));
+                        Set(remote, new RemoteStatus(remote.Id, remote.Name, RemoteState.Running));
                         LogStarted(remote.Id);
                         await rcd.Exited.WaitAsync(stopping);
                         if (time.GetElapsedTime(started) >= LongestRetry)
@@ -223,7 +231,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
                     return;
                 }
 
-                var status = new RemoteStatus(remote.Id, RemoteState.Retrying, problem.Reason, problem.Value, time.GetUtcNow() + retry);
+                var status = new RemoteStatus(remote.Id, remote.Name, RemoteState.Retrying, problem.Reason, problem.Value, time.GetUtcNow() + retry);
                 await WaitToRetryAsync(remote, status, retry, stopping);
                 retry = TimeSpan.FromTicks(Math.Min(retry.Ticks * 2, LongestRetry.Ticks));
             }
@@ -234,7 +242,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         // A bug, logged now rather than thrown when the engine stops
         catch (Exception e)
         {
-            Set(remote, new RemoteStatus(remote.Id, RemoteState.Stopped, RemoteReason.Bug, e.Message));
+            Set(remote, new RemoteStatus(remote.Id, remote.Name, RemoteState.Stopped, RemoteReason.Bug, e.Message));
             LogStoppedRunning(e, remote.Id);
         }
     }
@@ -347,7 +355,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
 
     private void NeedsSettingUp(Remote remote, RemoteReason reason, string? value = null)
     {
-        var status = new RemoteStatus(remote.Id, RemoteState.NeedsSetup, reason, value);
+        var status = new RemoteStatus(remote.Id, remote.Name, RemoteState.NeedsSetup, reason, value);
         Set(remote, status);
         LogNeedsSettingUp(remote.Id, status.InEnglish!);
     }
@@ -388,14 +396,16 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     // Why it's waiting to try again
     private sealed record Problem(RemoteReason Reason, string Value);
 
-    private sealed class Remote(string id, CancellationToken engineStopping)
+    private sealed class Remote(string id, string name, CancellationToken engineStopping)
     {
         public string Id { get; } = id;
 
         // Once the engine stops, or it's taken out of config.toml
         public CancellationTokenSource Stopping { get; } = CancellationTokenSource.CreateLinkedTokenSource(engineStopping);
 
-        public RemoteStatus Status { get; set; } = new(id, RemoteState.Starting);
+        public string Name { get; set; } = name;
+
+        public RemoteStatus Status { get; set; } = new(id, name, RemoteState.Starting);
 
         public Task Running { get; set; } = Task.CompletedTask;
 

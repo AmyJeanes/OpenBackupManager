@@ -263,6 +263,10 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
                 {
                     problems.Add(new ConfigProblem(Line(table), ConfigProblemKind.RemoteNeedsRoot, IsError: true, value));
                 }
+                else if (table.Items.FirstOrDefault(kv => Name(kv.Key) == "name")?.Value is not StringValueSyntax { Value.Length: > 0 })
+                {
+                    problems.Add(new ConfigProblem(Line(table), ConfigProblemKind.RemoteNeedsName, IsError: true, value));
+                }
             }
         }
     }

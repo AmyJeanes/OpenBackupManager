@@ -150,9 +150,13 @@ var retryCommand = new Command("retry", "Try a remote's rclone again now, such a
 retryCommand.SetAction((parseResult, cancellationToken) =>
     RefuseUnderSudo() ?? Remote.RetryAsync(Paths(parseResult), parseResult.GetValue(remoteIdArgument)!, Console.Out, Console.Error, cancellationToken));
 
-var addCommand = new Command("add", "Set up somewhere new for backups to go, answering rclone's questions and then ours") { remoteIdArgument };
+var idOption = new Option<string?>("--id")
+{
+    Description = "Its id in config.toml, rather than one made from its type, such as onedrive-2. An existing one's sets it up again",
+};
+var addCommand = new Command("add", "Set up somewhere new for backups to go, answering rclone's questions and then ours") { idOption };
 addCommand.SetAction((parseResult, cancellationToken) =>
-    RefuseUnderSudo() ?? Remote.AddAsync(Paths(parseResult), parseResult.GetValue(remoteIdArgument)!, Prompts.ForThisTerminal(), Console.Error, cancellationToken));
+    RefuseUnderSudo() ?? Remote.AddAsync(Paths(parseResult), parseResult.GetValue(idOption), Prompts.ForThisTerminal(), Console.Error, cancellationToken));
 
 var remoteCommand = new Command("remote", "Where this device's backups go, such as a cloud account or a NAS")
 {

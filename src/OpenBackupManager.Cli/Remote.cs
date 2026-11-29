@@ -6,9 +6,9 @@ namespace OpenBackupManager.Cli;
 // obm remote: the remotes in config.toml, each with its own rclone
 internal static class Remote
 {
-    // Through the engine, which asks rclone's questions and then ours. The setup is the connection's, so quitting,
-    // such as with Ctrl+C, ends it
-    public static async Task<int> AddAsync(AppPaths paths, string id, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
+    // Through the engine, which asks the name, rclone's questions and then ours, and makes the id unless it's given.
+    // The setup is the connection's, so quitting, such as with Ctrl+C, ends it
+    public static async Task<int> AddAsync(AppPaths paths, string? id, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
     {
         if (!prompts.CanAsk)
         {
@@ -27,16 +27,16 @@ internal static class Remote
 
             var backends = (await engine.ListBackendsAsync(cancellationToken)).Backends;
             var backend = prompts.Choose("What kind of remote is it?", backends, backend => $"{backend.Type}: {backend.Description}");
-            var name = prompts.Ask("Name", id, hint: "A name to tell this remote apart, such as Work OneDrive.");
-            var step = await engine.SetupRemoteAsync(new SetupRemoteParams(id, backend.Type, name), cancellationToken);
+            var started = await engine.SetupRemoteAsync(new SetupRemoteParams(backend.Type, id), cancellationToken);
+            var step = new SetupStep(started.Question, started.Remote);
             while (step.Question is { } question)
             {
                 var answer = Answer(question, prompts);
-                var answering = engine.AnswerSetupAsync(id, answer, cancellationToken);
+                var answering = engine.AnswerSetupAsync(started.Id, answer, cancellationToken);
                 step = Waiting(question, answer) is { } waiting ? await prompts.WaitAsync(waiting, answering) : await answering;
             }
 
-            prompts.Say($"Added remote \"{name}\" successfully. Use obm status to check it's running.");
+            prompts.Say($"Added remote \"{step.Remote!.Name}\" successfully. Use obm status to check it's running.");
             return 0;
         }
         catch (EngineException e)
@@ -64,6 +64,8 @@ internal static class Remote
                 prompts.Say(opened ? "Continue in your browser to sign in. If it didn't open, go to:" : "Couldn't open your browser. Open this link to sign in:");
                 prompts.Say(link);
                 return "";
+            case SetupQuestion.RemoteName:
+                return prompts.Ask("Name", question.Default, hint: "A name to tell this remote apart, such as Work OneDrive.");
             case SetupQuestion.Root:
                 return prompts.Ask(
                     "Folder, or empty for the whole remote:",

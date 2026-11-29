@@ -14,7 +14,7 @@ public class RemoteTests
         _home = Path.Combine(Path.GetTempPath(), "obm-tests-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(_home);
         // With no rclone config, so it needs setting up
-        File.WriteAllText(Path.Combine(_home, "config.toml"), "secret-store = \"file\"\n\n[[remotes]]\nid = \"onedrive\"\nroot = \"\"\n");
+        File.WriteAllText(Path.Combine(_home, "config.toml"), "secret-store = \"file\"\n\n[[remotes]]\nid = \"onedrive\"\nname = \"onedrive\"\nroot = \"\"\n");
     }
 
     [TearDown]
@@ -26,7 +26,7 @@ public class RemoteTests
         }
     }
 
-    // Through the local backend because it needs no account
+    // Through the local backend because it needs no account. Its id is made from its type, and its name from rclone's
     [Test]
     public async Task Add_SetsItUp_AnsweringEachQuestion()
     {
@@ -37,7 +37,7 @@ public class RemoteTests
         using var console = new TestConsole().Interactive().Width(200);
         // What kind of remote is it? Searched for because its place in the list moves with rclone's backends
         console.Input.PushTextWithEnter("local");
-        // Name: the default, the ID
+        // Name: the default, rclone's Local Disk
         console.Input.PushKey(ConsoleKey.Enter);
         if (OperatingSystem.IsWindows())
         {
@@ -51,16 +51,17 @@ public class RemoteTests
         console.Input.PushKey(ConsoleKey.Enter);
         var error = new StringWriter();
 
-        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), "nas", new Prompts(console, plain: false), error, CancellationToken.None);
+        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, new Prompts(console, plain: false), error, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            Assert.That(console.Output, Does.Contain("Name (Local Disk):"));
             Assert.That(console.Output, Does.Contain($"Checking the folder \"{target}\"..."));
             Assert.That(console.Output, Does.Contain("doesn't exist yet, so it'll be created"));
-            Assert.That(console.Output, Does.EndWith("Added remote \"nas\" successfully. Use obm status to check it's running.\n"));
-            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"nas\"\nname = \"nas\"\n"));
-            Assert.That(() => Tool.Run("obm", "status", "--home", _home).Output, Does.Contain("nas: running").After(15_000, 500));
+            Assert.That(console.Output, Does.EndWith("Added remote \"Local Disk\" successfully. Use obm status to check it's running.\n"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\nname = \"Local Disk\"\n"));
+            Assert.That(() => Tool.Run("obm", "status", "--home", _home).Output, Does.Contain("Local Disk (local): running").After(15_000, 500));
         }
     }
 
@@ -245,7 +246,7 @@ public class RemoteTests
         using var console = new TestConsole();
         var error = new StringWriter();
 
-        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), "nas", new Prompts(console, plain: false), error, CancellationToken.None);
+        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, new Prompts(console, plain: false), error, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -268,7 +269,7 @@ public class RemoteTests
             Assert.That(output, Does.Contain(string.Join(
                 Environment.NewLine,
                 "  Remotes:",
-                "    onedrive: needs setting up because it has no rclone config",
+                "    onedrive (onedrive): needs setting up because it has no rclone config",
                 "  Try one again now with obm remote retry <id>")));
         }
     }

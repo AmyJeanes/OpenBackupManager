@@ -125,11 +125,11 @@ public sealed class EngineClient : IDisposable
         CallAsync(EngineProtocol.ListBackends, null, ProtocolJson.Default.ListBackendsResult, cancellationToken, limited: false);
 
     // Not limited, because a step can wait on a sign-in in the browser. The setup is this connection's and ends with it
-    public Task<SetupStep> SetupRemoteAsync(SetupRemoteParams setup, CancellationToken cancellationToken) =>
+    public Task<SetupRemoteResult> SetupRemoteAsync(SetupRemoteParams setup, CancellationToken cancellationToken) =>
         CallAsync(
             EngineProtocol.SetupRemote,
             JsonSerializer.SerializeToElement(setup, ProtocolJson.Default.SetupRemoteParams),
-            ProtocolJson.Default.SetupStep,
+            ProtocolJson.Default.SetupRemoteResult,
             cancellationToken,
             limited: false);
 

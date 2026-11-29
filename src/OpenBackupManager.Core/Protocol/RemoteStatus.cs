@@ -9,7 +9,7 @@ namespace OpenBackupManager.Core.Protocol;
 /// says more, an exit code, the secret store as secret-store names it, or an error's own message, which is only in
 /// English. NextTry is when one retrying or waiting tries again
 /// </summary>
-public sealed record RemoteStatus(string Id, RemoteState State, RemoteReason? Reason = null, string? Value = null, DateTimeOffset? NextTry = null)
+public sealed record RemoteStatus(string Id, string Name, RemoteState State, RemoteReason? Reason = null, string? Value = null, DateTimeOffset? NextTry = null)
 {
     // On the wire, for scripts and other programs to show. The app and obm word it themselves, in the user's language
     [JsonPropertyName("message")]

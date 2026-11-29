@@ -140,7 +140,7 @@ public class RemotesTests
         await remotes.StartAsync(CancellationToken.None);
         await log.LineAsync("Started rclone");
 
-        Assert.That(remotes.Status(), Is.EqualTo((RemoteStatus[])[new("onedrive", RemoteState.Running)]));
+        Assert.That(remotes.Status(), Is.EqualTo((RemoteStatus[])[new("onedrive", "onedrive", RemoteState.Running)]));
     }
 
     [Test]
@@ -172,7 +172,7 @@ public class RemotesTests
         await remotes.StartAsync(CancellationToken.None);
         await log.LineAsync("needs setting up");
 
-        Assert.That(remotes.Status(), Is.EqualTo((RemoteStatus[])[new("onedrive", RemoteState.NeedsSetup, RemoteReason.NoPassword)]));
+        Assert.That(remotes.Status(), Is.EqualTo((RemoteStatus[])[new("onedrive", "onedrive", RemoteState.NeedsSetup, RemoteReason.NoPassword)]));
     }
 
     [Test]
@@ -186,7 +186,7 @@ public class RemotesTests
         await remotes.StartAsync(CancellationToken.None);
         await log.LineAsync("Stopped running");
 
-        Assert.That(remotes.Status(), Is.EqualTo((RemoteStatus[])[new("onedrive", RemoteState.Stopped, RemoteReason.Bug, "A bug")]));
+        Assert.That(remotes.Status(), Is.EqualTo((RemoteStatus[])[new("onedrive", "onedrive", RemoteState.Stopped, RemoteReason.Bug, "A bug")]));
     }
 
     [Test]
@@ -270,7 +270,7 @@ public class RemotesTests
             Assert.That(wait, Is.EqualTo(TimeSpan.FromSeconds(10)));
             Assert.That(
                 remotes.Status(),
-                Is.EqualTo((RemoteStatus[])[new("onedrive", RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "file", clock.GetUtcNow() + wait)]));
+                Is.EqualTo((RemoteStatus[])[new("onedrive", "onedrive", RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "file", clock.GetUtcNow() + wait)]));
             Assert.That(await log.LineAsync("is waiting"), Does.Contain("because a file only you can read is locked"));
         }
     }
@@ -384,7 +384,7 @@ public class RemotesTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(remotes.Status(), Is.EqualTo((RemoteStatus[])[new("onedrive", RemoteState.Running)]));
+            Assert.That(remotes.Status(), Is.EqualTo((RemoteStatus[])[new("onedrive", "onedrive", RemoteState.Running)]));
             Assert.That(onedrive.HasExited, Is.False);
         }
     }
@@ -769,7 +769,7 @@ public class RemotesTests
     }
 
     private Task ConfigAsync(params string[] ids) =>
-        File.WriteAllTextAsync(_home.ConfigFile, "secret-store = \"file\"\n" + string.Concat(ids.Select(id => $"\n[[remotes]]\nid = \"{id}\"\nroot = \"\"\n")));
+        File.WriteAllTextAsync(_home.ConfigFile, "secret-store = \"file\"\n" + string.Concat(ids.Select(id => $"\n[[remotes]]\nid = \"{id}\"\nname = \"{id}\"\nroot = \"\"\n")));
 
     // Rather than waiting for the engine to see the file change
     private void Reload() => _services!.Services.GetRequiredService<ConfigWatcher>().Reload();

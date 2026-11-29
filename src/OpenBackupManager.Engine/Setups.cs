@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using OpenBackupManager.Core;
 using OpenBackupManager.Core.Configuration;
@@ -20,18 +21,26 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
 
     private readonly HashSet<string> _settingUp = [];
 
+    // The longest id made from a type, so a number such as -999 still fits
+    private const int LongestStem = 28;
+
+    // Longer is a sentence rather than a name, such as S3's list of the providers it covers
+    private const int LongestName = 30;
+
     // Its first question is in Question, which is null when nothing needed asking
     public async Task<Setup> StartAsync(SetupRemoteParams start, CancellationToken cancellationToken)
     {
-        var id = start.Id;
-        if (!RemoteSettings.IsValidId(id))
+        if (start.Id is { } given)
         {
-            throw new EngineException("It can't be set up: " + new ConfigProblem(0, ConfigProblemKind.RemoteIdNotValid, IsError: true, id).Message(CultureInfo.InvariantCulture));
-        }
+            if (!RemoteSettings.IsValidId(given))
+            {
+                throw new EngineException("It can't be set up: " + new ConfigProblem(0, ConfigProblemKind.RemoteIdNotValid, IsError: true, given).Message(CultureInfo.InvariantCulture));
+            }
 
-        if (remotes.Status().FirstOrDefault(remote => remote.Id == id) is { State: not RemoteState.NeedsSetup })
-        {
-            throw new EngineException($"{id} is already set up. To set it up again, take it out of config.toml first");
+            if (remotes.Status().FirstOrDefault(remote => remote.Id == given) is { State: not RemoteState.NeedsSetup })
+            {
+                throw new EngineException($"{given} is already set up. To set it up again, take it out of config.toml first");
+            }
         }
 
         // Or it couldn't be added once it's set up
@@ -40,8 +49,10 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
             throw new EngineException($"config.toml has to be fixed first: {config.Result.Problems.First(p => p.IsError)}");
         }
 
+        string id;
         lock (_settingUp)
         {
+            id = start.Id ?? FreeId(start.Type);
             if (!_settingUp.Add(id))
             {
                 throw new EngineException($"{id} is already being set up");
@@ -80,11 +91,13 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
             // Ours, in order. One set up again keeps its root
             var folders = new RemoteFolders(rcd.Client, Section + ":", fullPathsOnly: start.Type == "local");
             var root = config.Config.Remotes.FirstOrDefault(remote => remote.Id == id)?.Root;
+            var isNew = root is null;
             var choices = new SetupChoices { Root = root };
-            OwnQuestion[] own = root is not null ? [] : [new RootQuestion(folders, choices), new RootConfirmQuestion(folders, choices)];
+            OwnQuestion[] own = isNew ? [new RootQuestion(folders, choices), new RootConfirmQuestion(folders, choices)] : [];
             var preset = Preset.For(start.Type);
             setup = new Setup(
                 this,
+                id,
                 start,
                 new RemoteSetup(rcd.Client, Section, Preset.Answer(preset, start.Parameters)),
                 preset,
@@ -93,7 +106,15 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
                 folders,
                 rcd,
                 options.Config);
-            await setup.StepAsync((remoteSetup, ending) => remoteSetup.StartAsync(start.Type, ending), cancellationToken);
+            if (isNew && start.Name is null)
+            {
+                setup.AskName(await RcloneAsync(id, () => SuggestedNameAsync(id, rcd.Client, start.Type, preset, cancellationToken)));
+            }
+            else
+            {
+                await setup.StartRcloneAsync(cancellationToken);
+            }
+
             return setup;
         }
         catch
@@ -114,6 +135,47 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
             throw;
         }
     }
+
+    // The type, numbered from 2 when that's taken, such as onedrive-2. Under the lock
+    private string FreeId(string type)
+    {
+        var taken = config.Config.Remotes.Select(remote => remote.Id).Concat(_settingUp).ToHashSet();
+        var stem = IdStem(type);
+        return Enumerable.Range(1, int.MaxValue - 1).Select(n => n == 1 ? stem : $"{stem}-{n}").First(id => !taken.Contains(id));
+    }
+
+    // rclone's types are already lowercase letters and digits, but one that isn't still makes an id
+    internal static string IdStem(string type)
+    {
+        var stem = NotInAnId().Replace(type.ToLowerInvariant(), "-").Trim('-');
+        stem = stem[..Math.Min(stem.Length, LongestStem)].TrimEnd('-');
+        return RemoteSettings.IsValidId(stem) ? stem : "remote";
+    }
+
+    // The preset's, rclone's description when it's short enough to be a name, such as Google Drive, or else the type.
+    // Numbered from 2 when that's taken, the same as ids. A type rclone doesn't have is refused here, before the name's
+    // asked, because rclone's own questions only start once it's answered
+    private async Task<string> SuggestedNameAsync(string id, RcClient client, string type, Preset? preset, CancellationToken cancellationToken)
+    {
+        var name = preset?.Name;
+        if (name is null)
+        {
+            var provider = (await client.ProvidersAsync(cancellationToken)).Providers.FirstOrDefault(provider => provider.Prefix == type)
+                ?? throw new EngineException($"{id} couldn't be set up because rclone has no backend called {type}");
+            name = provider.Description is { Length: > 0 and <= LongestName } description ? description : type;
+        }
+
+        return Numbered(name, config.Config.Remotes.Select(remote => remote.Name));
+    }
+
+    internal static string Numbered(string name, IEnumerable<string> names)
+    {
+        var taken = names.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return Enumerable.Range(1, int.MaxValue - 1).Select(n => n == 1 ? name : $"{name} {n}").First(named => !taken.Contains(named));
+    }
+
+    [GeneratedRegex("[^a-z0-9]+")]
+    private static partial Regex NotInAnId();
 
     // A step's failure: rclone's and the engine's own both say what's wrong
     internal static async Task<T> RcloneAsync<T>(string id, Func<Task<T>> step)
@@ -206,6 +268,7 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
 // our own
 internal sealed class Setup(
     Setups setups,
+    string id,
     SetupRemoteParams start,
     RemoteSetup remoteSetup,
     Preset? preset,
@@ -235,9 +298,9 @@ internal sealed class Setup(
     // Which of our own it's at
     private int _own;
 
-    public string Id => start.Id;
+    public string Id => id;
 
-    public string? Name => start.Name;
+    public string? Name { get; private set; } = start.Name;
 
     public string? Root => choices.Root;
 
@@ -245,7 +308,8 @@ internal sealed class Setup(
     public SetupQuestion? Question { get; private set; }
 
     public Task AnswerAsync(string answer, CancellationToken cancellationToken) =>
-        Question?.Name == SetupQuestion.SignIn ? SignedInAsync(cancellationToken)
+        Question?.Name == SetupQuestion.RemoteName ? NamedAsync(answer, cancellationToken)
+        : Question?.Name == SetupQuestion.SignIn ? SignedInAsync(cancellationToken)
         : _signedIn ? AnswerOwnAsync(answer, cancellationToken)
         : AnswerRcloneAsync(answer, cancellationToken);
 
@@ -285,6 +349,19 @@ internal sealed class Setup(
 
         _ending.Dispose();
     }
+
+    // A new one's first question, before rclone's
+    internal void AskName(string suggested) =>
+        Question = new SetupQuestion(SetupQuestion.RemoteName, "", suggested, [], Required: false, IsPassword: false, Exclusive: false, "string");
+
+    private Task NamedAsync(string answer, CancellationToken cancellationToken)
+    {
+        Name = answer.Trim() is { Length: > 0 } named ? named : Question!.Default;
+        return StartRcloneAsync(cancellationToken);
+    }
+
+    internal Task StartRcloneAsync(CancellationToken cancellationToken) =>
+        StepAsync((remoteSetup, ending) => remoteSetup.StartAsync(start.Type, ending), cancellationToken);
 
     // A blank sign-in is asked for again, because rclone would take it as nothing to change and carry on without one
     private Task AnswerRcloneAsync(string answer, CancellationToken cancellationToken)

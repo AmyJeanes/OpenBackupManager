@@ -219,9 +219,9 @@ public class ConfigWatcherTests
         _file.CreateIfMissing();
         using var watcher = new ConfigWatcher(_file, NullLogger<ConfigWatcher>.Instance);
 
-        watcher.Add("remotes", [("id", "nas"), ("root", "/")]);
+        watcher.Add("remotes", [("id", "nas"), ("name", "NAS"), ("root", "/")]);
 
-        Assert.That(watcher.Config.Remotes, Is.EqualTo([new RemoteSettings { Id = "nas", Root = "/" }]));
+        Assert.That(watcher.Config.Remotes, Is.EqualTo([new RemoteSettings { Id = "nas", Name = "NAS", Root = "/" }]));
     }
 
     [Test]

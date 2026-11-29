@@ -23,7 +23,7 @@ ln -s "$dir/obm" "$dir/obmd" "$home/bin/"
 "$home/bin/obm" --version
 "$home/bin/obmd" --version
 
-printf '[[remotes]]\nid = "test"\nroot = ""\n' > "$home/config.toml"
+printf '[[remotes]]\nid = "test"\nname = "Test"\nroot = ""\n' > "$home/config.toml"
 mkdir "$home/rclone"
 printf '[test]\ntype = local\n' > "$home/rclone/test.conf"
 "$home/bin/obmd" --home "$home" > "$home/obmd.out" 2>&1 &

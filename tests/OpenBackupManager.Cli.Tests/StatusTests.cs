@@ -272,24 +272,24 @@ public class StatusTests
 
         var lines = Status.Remotes(
             [
-                new RemoteStatus("onedrive", RemoteState.Running),
-                new RemoteStatus("starting", RemoteState.Starting),
-                new RemoteStatus("nas", RemoteState.Retrying, RemoteReason.Exited, "1", now.AddSeconds(3.5)),
-                new RemoteStatus("work", RemoteState.NeedsSetup, RemoteReason.NoPassword),
-                new RemoteStatus("old", RemoteState.Stopped, RemoteReason.Bug, "Something went wrong"),
-                new RemoteStatus("locked", RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "secret-service", now.AddSeconds(10)),
+                new RemoteStatus("onedrive", "Work OneDrive", RemoteState.Running),
+                new RemoteStatus("starting", "Starting", RemoteState.Starting),
+                new RemoteStatus("nas", "NAS", RemoteState.Retrying, RemoteReason.Exited, "1", now.AddSeconds(3.5)),
+                new RemoteStatus("work", "Work", RemoteState.NeedsSetup, RemoteReason.NoPassword),
+                new RemoteStatus("old", "Old", RemoteState.Stopped, RemoteReason.Bug, "Something went wrong"),
+                new RemoteStatus("locked", "Locked", RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "secret-service", now.AddSeconds(10)),
             ],
             now,
             CultureInfo.InvariantCulture);
 
         Assert.That(lines, Is.EqualTo((string[])[
             "Remotes:",
-            "  onedrive: running",
-            "  starting: starting",
-            "  nas: trying again in 4s because rclone stopped with exit code 1",
-            "  work: needs setting up because the password for its rclone config isn't in the secret store",
-            "  old: stopped because a bug stopped it: Something went wrong. The engine's log has more",
-            "  locked: waiting because Secret Service is locked",
+            "  Work OneDrive (onedrive): running",
+            "  Starting (starting): starting",
+            "  NAS (nas): trying again in 4s because rclone stopped with exit code 1",
+            "  Work (work): needs setting up because the password for its rclone config isn't in the secret store",
+            "  Old (old): stopped because a bug stopped it: Something went wrong. The engine's log has more",
+            "  Locked (locked): waiting because Secret Service is locked",
             "Try one again now with obm remote retry <id>",
         ]));
     }
@@ -297,8 +297,8 @@ public class StatusTests
     [Test]
     public void RemotesAllRunning_SayNothingOfTryingAgain() =>
         Assert.That(
-            Status.Remotes([new RemoteStatus("onedrive", RemoteState.Running)], DateTimeOffset.UtcNow, CultureInfo.InvariantCulture),
-            Is.EqualTo((string[])["Remotes:", "  onedrive: running"]));
+            Status.Remotes([new RemoteStatus("onedrive", "OneDrive", RemoteState.Running)], DateTimeOffset.UtcNow, CultureInfo.InvariantCulture),
+            Is.EqualTo((string[])["Remotes:", "  OneDrive (onedrive): running"]));
 
     [TestCase("credential-manager", null, "in Credential Manager")]
     [TestCase("keychain", null, "in the login Keychain")]
@@ -323,5 +323,5 @@ public class StatusTests
             EngineStarter.Other,
             secrets,
             [],
-            [.. Enumerable.Range(1, remotes).Select(i => new RemoteStatus($"remote-{i}", RemoteState.Running))]);
+            [.. Enumerable.Range(1, remotes).Select(i => new RemoteStatus($"remote-{i}", $"Remote {i}", RemoteState.Running))]);
 }

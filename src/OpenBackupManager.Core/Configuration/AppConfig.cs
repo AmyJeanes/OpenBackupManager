@@ -38,7 +38,8 @@ public sealed record RemoteSettings
 {
     public string Id { get; init; } = "";
 
-    public string? Name { get; init; }
+    // Always given, because config.toml needs it, the same as the root
+    public string Name { get; init; } = "";
 
     // Always given, because config.toml needs it. Empty is the whole remote
     public string Root { get; init; } = "";

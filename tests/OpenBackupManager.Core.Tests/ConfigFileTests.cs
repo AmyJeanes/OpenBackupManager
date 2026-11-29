@@ -94,8 +94,10 @@ public class ConfigFileTests
     [TestCase("[[remotes]]\nid = \"abcdefghijklmnopqrstuvwxyz-1234567\"", 2, "the remote id \"abcdefghijklmnopqrstuvwxyz-1234567\" " + IdRules)]
     [TestCase("[[remotes]]\nid = \"nul\"", 2, "the remote id \"nul\" " + IdRules)]
     [TestCase("[[remotes]]\nid = \"com1\"", 2, "the remote id \"com1\" " + IdRules)]
-    [TestCase("[[remotes]]\nid = \"a\"\nroot = \"\"\n[[remotes]]\nid = \"a\"\nroot = \"\"", 5, "the remote id \"a\" is used twice")]
+    [TestCase("[[remotes]]\nid = \"a\"\nname = \"a\"\nroot = \"\"\n[[remotes]]\nid = \"a\"\nname = \"a\"\nroot = \"\"", 6, "the remote id \"a\" is used twice")]
     [TestCase("[[remotes]]\nid = \"a\"", 1, "the remote \"a\" needs a root, the folder on it to use, such as root = \"OpenBackupManager/\"")]
+    [TestCase("[[remotes]]\nid = \"a\"\nroot = \"\"", 1, "the remote \"a\" needs a name to show, such as name = \"Work OneDrive\"")]
+    [TestCase("[[remotes]]\nid = \"a\"\nname = \"\"\nroot = \"\"", 1, "the remote \"a\" needs a name to show, such as name = \"Work OneDrive\"")]
     public void Parse_Mistake_IsAnErrorNamingTheLine(string text, int line, string message)
     {
         var result = ConfigFile.Parse(text);
@@ -112,7 +114,7 @@ public class ConfigFileTests
     [TestCase("com10")]
     [TestCase("nul-2")]
     public void Parse_ARemoteIdLikeADeviceName_IsFine(string id) =>
-        Assert.That(ConfigFile.Parse($"[[remotes]]\nid = \"{id}\"\nroot = \"\"").Problems, Is.Empty);
+        Assert.That(ConfigFile.Parse($"[[remotes]]\nid = \"{id}\"\nname = \"{id}\"\nroot = \"\"").Problems, Is.Empty);
 
     // Each OS's own list is checked by the CI runner for that OS
     [TestCase("vault")]
@@ -338,7 +340,7 @@ public class ConfigFileTests
         File.WriteAllText(FilePath, "version = 1\n");
         var ids = Enumerable.Range(0, 20).Select(i => $"remote-{i}").ToList();
 
-        Parallel.ForEach(ids, id => new ConfigFile(FilePath).Add("remotes", [("id", id), ("root", "")]));
+        Parallel.ForEach(ids, id => new ConfigFile(FilePath).Add("remotes", [("id", id), ("name", id), ("root", "")]));
 
         Assert.That(new ConfigFile(FilePath).Read().Config!.Remotes.Select(remote => remote.Id), Is.EquivalentTo(ids));
     }
@@ -351,7 +353,7 @@ public class ConfigFileTests
     {
         File.WriteAllText(FilePath, "version = 1\n");
 
-        new ConfigFile(FilePath).Add("remotes", [("id", "nas"), ("root", root)]);
+        new ConfigFile(FilePath).Add("remotes", [("id", "nas"), ("name", "NAS"), ("root", root)]);
 
         Assert.That(new ConfigFile(FilePath).Read().Config!.Remotes.Single().Root, Is.EqualTo(root));
     }
@@ -359,7 +361,7 @@ public class ConfigFileTests
     [Test]
     public void Add_LeavesTheFileAlone_WhenItWouldBreakIt()
     {
-        var text = "version = 1\n\n[[remotes]]\nid = \"nas\"\nroot = \"\"\n";
+        var text = "version = 1\n\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n";
         File.WriteAllText(FilePath, text);
 
         using (Assert.EnterMultipleScope())

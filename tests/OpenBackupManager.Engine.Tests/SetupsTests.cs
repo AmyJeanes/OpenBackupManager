@@ -52,7 +52,7 @@ public class SetupsTests
         await StartAsync();
         using var client = await ConnectAsync();
 
-        var first = await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias", "NAS"), CancellationToken.None);
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         var root = await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
         var confirm = await client.AnswerSetupAsync("nas", "Backups", CancellationToken.None);
         var last = await client.AnswerSetupAsync("nas", "yes", CancellationToken.None);
@@ -64,6 +64,7 @@ public class SetupsTests
             Assert.That(confirm.Question?.Name, Is.EqualTo(SetupQuestion.RootConfirm));
             Assert.That(confirm.Question?.Folder, Is.EqualTo(new RootFolder("Backups/", RootFolderState.Missing, 0, 0)));
             Assert.That(last.Question, Is.Null);
+            Assert.That(last.Remote, Is.EqualTo(new RemoteStatus("nas", "NAS", RemoteState.Starting)).Or.EqualTo(new RemoteStatus("nas", "NAS", RemoteState.Running)));
             // Made by the check that it can hold files, which leaves nothing behind
             Assert.That(Directory.EnumerateFileSystemEntries(Path.Combine(Target, "Backups")), Is.Empty);
             Assert.That(
@@ -72,7 +73,92 @@ public class SetupsTests
             Assert.That(RcloneConfigFile.IsEncrypted(Path.Combine(RcloneFolder, "nas.conf")), Is.True);
             Assert.That(Directory.GetFiles(RcloneFolder).Select(Path.GetFileName), Is.EqualTo(["nas.conf"]));
             Assert.That(await StateAsync(client, "nas", RemoteState.Running), Is.EqualTo(RemoteState.Running));
+            Assert.That((await client.StatusAsync(CancellationToken.None)).Remotes.Single().Name, Is.EqualTo("NAS"));
         }
+    }
+
+    // Skipping those in config.toml and those still being set up
+    [Test]
+    public async Task WithoutAnId_ItsMadeFromItsType_NumberedWhenTaken()
+    {
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"alias\"\nname = \"alias\"\nroot = \"\"\n");
+        await StartAsync();
+        using var client = await ConnectAsync();
+        using var another = await ConnectAsync();
+
+        var second = await client.SetupRemoteAsync(new SetupRemoteParams("alias", Name: "NAS"), CancellationToken.None);
+        var third = await another.SetupRemoteAsync(new SetupRemoteParams("alias", Name: "NAS"), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(second.Id, Is.EqualTo("alias-2"));
+            Assert.That(third.Id, Is.EqualTo("alias-3"));
+        }
+    }
+
+    [TestCase("onedrive", "onedrive")]
+    [TestCase("google cloud storage", "google-cloud-storage")]
+    [TestCase("a-backend-whose-type-is-much-too-long", "a-backend-whose-type-is-much")]
+    [TestCase("--", "remote")]
+    [TestCase("con", "remote")]
+    public void AnId_IsMadeFromAnyType(string type, string expected) =>
+        Assert.That(Setups.IdStem(type), Is.EqualTo(expected));
+
+    [Test]
+    public void ATakenName_IsNumbered_WhateverItsCase() =>
+        Assert.That(Setups.Numbered("OneDrive", ["onedrive", "OneDrive 2", "Work"]), Is.EqualTo("OneDrive 3"));
+
+    // The preset's, rclone's description when it's a name, or else the type, such as for S3's list of providers
+    [TestCase("onedrive", "OneDrive")]
+    [TestCase("local", "Local Disk")]
+    [TestCase("s3", "s3")]
+    public async Task ANewRemote_IsAskedItsNameFirst_WithTheBackendsAsTheDefault(string type, string name)
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams(type), CancellationToken.None);
+        var next = await client.AnswerSetupAsync(first.Id, "", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.Question?.Name, Is.EqualTo(SetupQuestion.RemoteName));
+            Assert.That(first.Question?.Default, Is.EqualTo(name));
+            // rclone's first question, or for local outside Windows, where rclone asks nothing, the folder
+            Assert.That(next.Question?.Name, Is.Not.Null.And.Not.EqualTo(SetupQuestion.RemoteName));
+        }
+    }
+
+    // An empty answer takes the default, which is numbered here, because there's already a remote with that name
+    [TestCase("", "Alias for an existing remote 2")]
+    [TestCase(" Home NAS ", "Home NAS")]
+    public async Task TheNameGiven_IsTheOneAdded(string answer, string name)
+    {
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"old\"\nname = \"Alias for an existing remote\"\nroot = \"\"\n");
+        await StartAsync();
+        using var client = await ConnectAsync();
+
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias"), CancellationToken.None);
+        await client.AnswerSetupAsync(first.Id, answer, CancellationToken.None);
+        await client.AnswerSetupAsync(first.Id, Target, CancellationToken.None);
+        await client.AnswerSetupAsync(first.Id, "Backups", CancellationToken.None);
+        await client.AnswerSetupAsync(first.Id, "yes", CancellationToken.None);
+
+        Assert.That(await File.ReadAllTextAsync(_home.ConfigFile), Does.EndWith($"[[remotes]]\nid = \"alias\"\nname = \"{name}\"\nroot = \"Backups/\"\n"));
+    }
+
+    // It keeps the name it has
+    [Test]
+    public async Task OneSetUpAgain_IsntAskedItsName()
+    {
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n");
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await StateAsync(client, "nas", RemoteState.NeedsSetup);
+
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas"), CancellationToken.None);
+
+        Assert.That(first.Question?.Name, Is.EqualTo("remote"));
     }
 
     // With no config, or one only a password that's gone could read, which setting it up replaces
@@ -80,7 +166,7 @@ public class SetupsTests
     [TestCase("RCLONE_ENCRYPT_V0:\nunreadable\n")]
     public async Task OneThatNeedsSettingUp_IsSetUpWhereItIs(string? conf)
     {
-        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nroot = \"\"\n");
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n");
         if (conf is not null)
         {
             Directory.CreateDirectory(RcloneFolder);
@@ -91,7 +177,7 @@ public class SetupsTests
         using var client = await ConnectAsync();
         await StateAsync(client, "nas", RemoteState.NeedsSetup);
 
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias", "Ignored"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "Ignored"), CancellationToken.None);
         var last = await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
@@ -99,7 +185,7 @@ public class SetupsTests
             // It keeps its root, so it's done once rclone's questions are
             Assert.That(last.Question, Is.Null);
             Assert.That(await StateAsync(client, "nas", RemoteState.Running), Is.EqualTo(RemoteState.Running));
-            Assert.That(await File.ReadAllTextAsync(_home.ConfigFile), Is.EqualTo("secret-store = \"file\"\n\n[[remotes]]\nid = \"nas\"\nroot = \"\"\n"));
+            Assert.That(await File.ReadAllTextAsync(_home.ConfigFile), Is.EqualTo("secret-store = \"file\"\n\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n"));
         }
     }
 
@@ -108,14 +194,14 @@ public class SetupsTests
     [TestCase("RCLONE_ENCRYPT_V0:\nunreadable\n")]
     public async Task Cancelling_LeavesWhatWasThere(string conf)
     {
-        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nroot = \"\"\n");
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n");
         Directory.CreateDirectory(RcloneFolder);
         await File.WriteAllTextAsync(Path.Combine(RcloneFolder, "nas.conf"), conf);
         await StartAsync();
         using var client = await ConnectAsync();
         await StateAsync(client, "nas", RemoteState.NeedsSetup);
 
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         await client.CancelSetupAsync("nas", CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
@@ -123,7 +209,7 @@ public class SetupsTests
             Assert.That(await File.ReadAllTextAsync(Path.Combine(RcloneFolder, "nas.conf")), Is.EqualTo(conf));
             Assert.That(Directory.GetFiles(RcloneFolder).Select(Path.GetFileName), Is.EqualTo(["nas.conf"]));
             // And it can be set up again
-            Assert.That((await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None)).Question, Is.Not.Null);
+            Assert.That((await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None)).Question, Is.Not.Null);
         }
     }
 
@@ -131,16 +217,16 @@ public class SetupsTests
     [Test]
     public async Task WithoutTheConfigPassword_ItStartsAfresh_OnlyWhenAsked()
     {
-        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"work\"\nroot = \"\"\n");
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"work\"\nname = \"work\"\nroot = \"\"\n");
         Directory.CreateDirectory(RcloneFolder);
         await File.WriteAllTextAsync(Path.Combine(RcloneFolder, "work.conf"), "RCLONE_ENCRYPT_V0:\nunreadable\n");
         await StartAsync();
         using var client = await ConnectAsync();
 
         Assert.That(
-            () => client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None),
+            () => client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None),
             Throws.TypeOf<EngineException>().With.Property(nameof(EngineException.Problem)).EqualTo(EngineProblem.NoConfigPassword));
-        var afresh = await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias", StartAfresh: true), CancellationToken.None);
+        var afresh = await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS", StartAfresh: true), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -261,7 +347,7 @@ public class SetupsTests
     {
         await StartAsync();
         using var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
         await client.AnswerSetupAsync("nas", "", CancellationToken.None);
         await File.WriteAllTextAsync(_home.ConfigFile, "secret-store = \"file\"\nversion = \"one\"\n");
@@ -282,7 +368,7 @@ public class SetupsTests
         Directory.CreateDirectory(Path.Combine(Target, "Work", "Archive"));
         await StartAsync();
         using var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
 
         await client.AnswerSetupAsync("nas", "work/archive/new", CancellationToken.None);
@@ -355,7 +441,7 @@ public class SetupsTests
     {
         await StartAsync();
         using var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         await client.AnswerSetupAsync("nas", "nowhere:files", CancellationToken.None);
 
         var again = await client.AnswerSetupAsync("nas", "Backups", CancellationToken.None);
@@ -380,9 +466,9 @@ public class SetupsTests
         });
         await StartAsync();
         using var client = await ConnectAsync();
-        var step = await client.SetupRemoteAsync(
-            new SetupRemoteParams("nas", "http", Parameters: new Dictionary<string, string> { ["url"] = server.Url! }),
-            CancellationToken.None);
+        var step = new SetupStep((await client.SetupRemoteAsync(
+            new SetupRemoteParams("http", "nas", "NAS", Parameters: new Dictionary<string, string> { ["url"] = server.Url! }),
+            CancellationToken.None)).Question);
         while (step.Question is { Name: not SetupQuestion.Root } question)
         {
             step = await client.AnswerSetupAsync("nas", question.Default, CancellationToken.None);
@@ -423,7 +509,7 @@ public class SetupsTests
         await File.WriteAllTextAsync(Path.Combine(Target, "Work", "notes.txt"), "");
         await StartAsync();
         using var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
 
         var top = await client.ListFoldersAsync("nas", "", CancellationToken.None);
@@ -446,7 +532,7 @@ public class SetupsTests
     {
         await StartAsync();
         using var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
@@ -571,13 +657,13 @@ public class SetupsTests
     [Test]
     public async Task OneSetUpAgain_WhoseRootCantHoldFiles_IsntSetUp()
     {
-        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nroot = \"Blocked/\"\n");
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"Blocked/\"\n");
         Directory.CreateDirectory(Target);
         await File.WriteAllTextAsync(Path.Combine(Target, "Blocked"), "");
         await StartAsync();
         using var client = await ConnectAsync();
         await StateAsync(client, "nas", RemoteState.NeedsSetup);
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -593,7 +679,7 @@ public class SetupsTests
     {
         await StartAsync();
         using var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
 
         Assert.That(
             () => client.ListFoldersAsync("nas", "", CancellationToken.None),
@@ -605,7 +691,7 @@ public class SetupsTests
     {
         await StartAsync();
         using var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         await client.CancelSetupAsync("nas", CancellationToken.None);
 
         Assert.That(
@@ -620,7 +706,7 @@ public class SetupsTests
         await StartAsync();
         using (var client = await ConnectAsync())
         {
-            await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+            await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         }
 
         using var another = await ConnectAsync();
@@ -693,7 +779,7 @@ public class SetupsTests
         await StartAsync();
         using var client = await ConnectAsync();
 
-        var first = await client.SetupRemoteAsync(new SetupRemoteParams("work", "onedrive"), CancellationToken.None);
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("onedrive", "work", "Work"), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -735,7 +821,7 @@ public class SetupsTests
     {
         await StartAsync();
         using var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("work", "onedrive"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("onedrive", "work", "Work"), CancellationToken.None);
 
         var signIn = await client.AnswerSetupAsync("work", "true", CancellationToken.None).WaitAsync(Timeout);
         using var cancel = new CancellationTokenSource();
@@ -761,7 +847,7 @@ public class SetupsTests
     {
         await StartAsync();
         using var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("work", "onedrive"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("onedrive", "work", "Work"), CancellationToken.None);
         var paste = await client.AnswerSetupAsync("work", "false", CancellationToken.None);
 
         var again = await client.AnswerSetupAsync("work", pasted, CancellationToken.None);
@@ -781,17 +867,17 @@ public class SetupsTests
         await StartAsync();
         using var client = await ConnectAsync();
         using var another = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
 
         Assert.That(
-            () => another.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None),
+            () => another.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None),
             Throws.TypeOf<EngineException>().With.Message.EqualTo("nas is already being set up"));
     }
 
     [Test]
     public async Task OneAlreadySetUp_IsRefused()
     {
-        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nroot = \"\"\n");
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n");
         Directory.CreateDirectory(RcloneFolder);
         await File.WriteAllTextAsync(Path.Combine(RcloneFolder, "nas.conf"), "[remote]\ntype = local\n");
         await StartAsync();
@@ -799,7 +885,7 @@ public class SetupsTests
         await StateAsync(client, "nas", RemoteState.Running);
 
         Assert.That(
-            () => client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None),
+            () => client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None),
             Throws.TypeOf<EngineException>().With.Message.EqualTo("nas is already set up. To set it up again, take it out of config.toml first"));
     }
 
@@ -812,9 +898,22 @@ public class SetupsTests
         using var client = await ConnectAsync();
 
         Assert.That(
-            () => client.SetupRemoteAsync(new SetupRemoteParams(id, "alias"), CancellationToken.None),
+            () => client.SetupRemoteAsync(new SetupRemoteParams("alias", id, "NAS"), CancellationToken.None),
             Throws.TypeOf<EngineException>().With.Message.StartsWith($"It can't be set up: the remote id \"{id}\" can only use"));
         Assert.That(Directory.Exists(RcloneFolder), Is.False);
+    }
+
+    // Before it's asked its name, rather than once it's answered
+    [Test]
+    public async Task ABackendRcloneDoesntHave_IsRefusedFirst()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+
+        Assert.That(
+            () => client.SetupRemoteAsync(new SetupRemoteParams("no-such-backend"), CancellationToken.None),
+            Throws.TypeOf<EngineException>().With.Message.EqualTo("no-such-backend couldn't be set up because rclone has no backend called no-such-backend"));
+        Assert.That((await TrySetupAsync(client, "no-such-backend")).Question, Is.Not.Null);
     }
 
     [Test]
@@ -824,7 +923,7 @@ public class SetupsTests
         using var client = await ConnectAsync();
 
         Assert.That(
-            () => client.SetupRemoteAsync(new SetupRemoteParams("nas", "no-such-backend"), CancellationToken.None),
+            () => client.SetupRemoteAsync(new SetupRemoteParams("no-such-backend", "nas", "NAS"), CancellationToken.None),
             Throws.TypeOf<EngineException>().With.Message.StartsWith("nas couldn't be set up: rclone's config/create failed"));
         Assert.That((await TrySetupAsync(client, "nas")).Question, Is.Not.Null);
     }
@@ -840,7 +939,7 @@ public class SetupsTests
     {
         await StartAsync();
         var client = await ConnectAsync();
-        await client.SetupRemoteAsync(new SetupRemoteParams("nas", "alias"), CancellationToken.None);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
         await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
         return client;
     }
@@ -864,7 +963,7 @@ public class SetupsTests
     {
         await StartAsync();
         var client = await ConnectAsync();
-        var step = await client.SetupRemoteAsync(new SetupRemoteParams("nas", "local"), CancellationToken.None);
+        var step = new SetupStep((await client.SetupRemoteAsync(new SetupRemoteParams("local", "nas", "NAS"), CancellationToken.None)).Question);
         while (step.Question is { Name: not SetupQuestion.Root } question)
         {
             step = await client.AnswerSetupAsync("nas", question.Default, CancellationToken.None);
@@ -880,9 +979,9 @@ public class SetupsTests
         var url = $"http://127.0.0.1:{((IPEndPoint)server.LocalEndpoint).Port}/";
         await StartAsync();
         var client = await ConnectAsync();
-        var step = await client.SetupRemoteAsync(
-            new SetupRemoteParams("nas", "http", Parameters: new Dictionary<string, string> { ["url"] = url }),
-            CancellationToken.None);
+        var step = new SetupStep((await client.SetupRemoteAsync(
+            new SetupRemoteParams("http", "nas", "NAS", Parameters: new Dictionary<string, string> { ["url"] = url }),
+            CancellationToken.None)).Question);
         while (step.Question is { Name: not SetupQuestion.Root } question)
         {
             step = await client.AnswerSetupAsync("nas", question.Default, CancellationToken.None);
@@ -895,15 +994,15 @@ public class SetupsTests
         await EngineClient.ConnectAsync(_home, Timeout, CancellationToken.None) ?? throw new AssertionException("The engine isn't running");
 
     // Refused while the last one is still ending
-    private static async Task<SetupStep> TrySetupAsync(EngineClient client, string id, string type = "alias")
+    private static async Task<SetupRemoteResult> TrySetupAsync(EngineClient client, string id, string type = "alias")
     {
         try
         {
-            return await client.SetupRemoteAsync(new SetupRemoteParams(id, type), CancellationToken.None);
+            return await client.SetupRemoteAsync(new SetupRemoteParams(type, id, "NAS"), CancellationToken.None);
         }
         catch (EngineException)
         {
-            return new SetupStep();
+            return new SetupRemoteResult(id);
         }
     }
 
@@ -933,7 +1032,7 @@ public class SetupsTests
     }
 
     // Once the engine has seen the last one end, or refused after the timeout
-    private static async Task<SetupStep> SetUpAgainAsync(EngineClient client, string id, string type = "alias")
+    private static async Task<SetupRemoteResult> SetUpAgainAsync(EngineClient client, string id, string type = "alias")
     {
         var timeout = DateTime.UtcNow + Timeout;
         var again = await TrySetupAsync(client, id, type);

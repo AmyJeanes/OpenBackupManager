@@ -20,8 +20,8 @@ public class JsonTests
             new SecretsStatus("file", "/home/me/.local/state/openbackupmanager/secrets.json"),
             [new ConfigProblem(0, ConfigProblemKind.ShouldBeTrueOrFalse, IsError: true, "updates.prereleases", "OBM_UPDATES_PRERELEASES")],
             [
-                new RemoteStatus("onedrive", RemoteState.Running),
-                new RemoteStatus("nas", RemoteState.Retrying, RemoteReason.Exited, "1", new DateTimeOffset(2026, 11, 4, 9, 13, 0, TimeSpan.Zero)),
+                new RemoteStatus("onedrive", "OneDrive", RemoteState.Running),
+                new RemoteStatus("nas", "NAS", RemoteState.Retrying, RemoteReason.Exited, "1", new DateTimeOffset(2026, 11, 4, 9, 13, 0, TimeSpan.Zero)),
             ],
             "1.3.0");
 
@@ -50,10 +50,12 @@ public class JsonTests
               "remotes": [
                 {
                   "id": "onedrive",
+                  "name": "OneDrive",
                   "state": "running"
                 },
                 {
                   "id": "nas",
+                  "name": "NAS",
                   "state": "retrying",
                   "reason": "exited",
                   "value": "1",

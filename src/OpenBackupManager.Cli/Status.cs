@@ -141,7 +141,8 @@ internal static class Status
             return [];
         }
 
-        List<string> lines = ["Remotes:", .. remotes.Select(remote => $"  {remote.Id}: {State(remote, now, culture)}")];
+        // The id too, because obm remote retry takes it
+        List<string> lines = ["Remotes:", .. remotes.Select(remote => $"  {remote.Name} ({remote.Id}): {State(remote, now, culture)}")];
         if (remotes.Any(remote => remote.State is not (RemoteState.Starting or RemoteState.Running)))
         {
             lines.Add("Try one again now with obm remote retry <id>");

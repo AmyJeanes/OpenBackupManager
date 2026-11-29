@@ -114,20 +114,24 @@ public sealed record ListBackendsResult(IReadOnlyList<BackendInfo> Backends);
 // (Core) to 4 (Experimental), as on rclone.org/tiers. Docs is rclone's page about it
 public sealed record BackendInfo(string Type, string Description, bool Tested, int Tier, Uri Docs);
 
-// Sets a remote up through rclone's own questions, or one that needs setting up again. Parameters answer any question
-// by its name, over the engine's preset for the backend, such as someone's own client ID. A new one is then asked for
-// its root, and the name is only for a new one. It's added to config.toml once it's set up
+// Sets a remote up through rclone's own questions, or one that needs setting up again. Without an id, the engine makes
+// one from the type, such as onedrive or onedrive-2. Parameters answer any question by its name, over the engine's
+// preset for the backend, such as someone's own client ID. A new one is asked for its name first, unless it's given,
+// and for its root last. It's added to config.toml once it's set up
 public sealed record SetupRemoteParams(
-    string Id,
     string Type,
+    string? Id = null,
     string? Name = null,
     IReadOnlyDictionary<string, string>? Parameters = null,
     bool StartAfresh = false);
 
+// The id it's set up as, which the calls after it take. Remote as in SetupStep
+public sealed record SetupRemoteResult(string Id, SetupQuestion? Question = null, RemoteStatus? Remote = null);
+
 public sealed record AnswerSetupParams(string Id, string Answer);
 
-// The next question, or none once it's set up
-public sealed record SetupStep(SetupQuestion? Question = null);
+// The next question, or none once it's set up, when Remote is the remote as config.toml now has it, with its name
+public sealed record SetupStep(SetupQuestion? Question = null, RemoteStatus? Remote = null);
 
 // One of rclone's questions, in its own words, which are only in English. The first line of Help is the question, and
 // any after it help answer it. Choices are the answers it suggests, always with the default among them when there are
@@ -145,9 +149,12 @@ public sealed record SetupQuestion(
     RootFolder? Folder = null,
     Uri? Link = null)
 {
-    // Ours, after rclone's, which clients word themselves. No rclone question's name starts with obm-. The root is
-    // the path inside the remote, as rclone takes it, such as OpenBackupManager/, or empty for the whole remote.
-    // listFolders helps choose it
+    // Ours, which clients word themselves. No rclone question's name starts with obm-. The name is asked first, and
+    // the default is the backend's name, numbered when it's taken, such as OneDrive 2. An empty answer takes it
+    public const string RemoteName = "obm-name";
+
+    // After rclone's. The root is the path inside the remote, as rclone takes it, such as OpenBackupManager/, or empty
+    // for the whole remote. listFolders helps choose it
     public const string Root = "obm-root";
 
     // Whether to use the root chosen, yes or no, with what's there in Folder. No asks for the root again
@@ -256,6 +263,7 @@ public sealed record CrashResult;
 [JsonSerializable(typeof(RetryRemoteResult))]
 [JsonSerializable(typeof(ListBackendsResult))]
 [JsonSerializable(typeof(SetupRemoteParams))]
+[JsonSerializable(typeof(SetupRemoteResult))]
 [JsonSerializable(typeof(ListFoldersParams))]
 [JsonSerializable(typeof(ListFoldersResult))]
 [JsonSerializable(typeof(AnswerSetupParams))]

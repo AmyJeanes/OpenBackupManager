@@ -58,6 +58,10 @@
     <value>the remote "{0}" needs a root, the folder on it to use, such as root = "OpenBackupManager/"</value>
     <comment>root = "OpenBackupManager/" is written in the file, so stays as it is</comment>
   </data>
+  <data name="ConfigProblem_RemoteNeedsName" xml:space="preserve">
+    <value>the remote "{0}" needs a name to show, such as name = "Work OneDrive"</value>
+    <comment>name = is written in the file, so stays as it is. "Work OneDrive" is an example, which can be translated</comment>
+  </data>
   <data name="ConfigProblem_UnknownSetting" xml:space="preserve">
     <value>{0} isn't a known setting</value>
   </data>

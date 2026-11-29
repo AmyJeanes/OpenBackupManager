@@ -1,4 +1,7 @@
 {
+  // A new remote's default name, rather than rclone's Microsoft OneDrive
+  "name": "OneDrive",
+
   // Answered for the person, so rclone never asks
   "answers": {
     // Our own Microsoft app registration, so Microsoft's sign-in pages name us and we don't share rclone's throttling.
