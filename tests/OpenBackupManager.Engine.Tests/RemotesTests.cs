@@ -159,6 +159,7 @@ public class RemotesTests
         {
             Assert.That(status.State, Is.EqualTo(RemoteState.Retrying));
             Assert.That(status.Reason, Is.EqualTo(RemoteReason.CouldntStart));
+            Assert.That(status.InEnglish, Is.EqualTo($"of an error: {Secrets} isn't valid JSON, so its secrets can't be read. Fix it or remove it"));
             Assert.That(status.NextTry, Is.EqualTo(clock.GetUtcNow() + wait));
         }
     }

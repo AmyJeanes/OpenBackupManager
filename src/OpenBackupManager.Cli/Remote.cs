@@ -68,6 +68,7 @@ internal static class Remote
             RemoteState.Retrying => (string.Create(
                 culture,
                 $"{added}, but it couldn't start because {remote.Message(culture)}. It'll try again in {Math.Max(1, Math.Ceiling(((remote.NextTry ?? now) - now).TotalSeconds))}s."), true),
+            RemoteState.WaitingForSecrets => ($"{added}, but it couldn't start because {remote.Message(culture)}. It'll carry on once it's unlocked.", true),
             _ => ($"{added}, but it couldn't start because {remote.Message(culture)}.", true),
         };
     }

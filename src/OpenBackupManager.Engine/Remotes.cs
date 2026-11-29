@@ -275,7 +275,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         // A bug, logged now rather than thrown when the engine stops
         catch (Exception e)
         {
-            Set(remote, new RemoteStatus(remote.Id, remote.Name, RemoteState.Stopped, RemoteReason.Bug, e.Message));
+            Set(remote, new RemoteStatus(remote.Id, remote.Name, RemoteState.Stopped, RemoteReason.Bug, e.Message.TrimEnd('.')));
             LogStoppedRunning(e, remote.Id);
         }
     }
@@ -336,7 +336,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
                 catch (InvalidOperationException e)
                 {
                     LogCantStart(e, remote.Id);
-                    return (null, new Problem(RemoteReason.CouldntStart, e.Message));
+                    return (null, new Problem(RemoteReason.CouldntStart, e.Message.TrimEnd('.')));
                 }
 
                 if (secret is null)
@@ -382,7 +382,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
             or Win32Exception or EngineException or InvalidDataException)
         {
             LogCantStart(e, remote.Id);
-            return (null, new Problem(RemoteReason.CouldntStart, e.Message));
+            return (null, new Problem(RemoteReason.CouldntStart, e.Message.TrimEnd('.')));
         }
     }
 
@@ -426,7 +426,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     [LoggerMessage(Level = LogLevel.Information, Message = "The secret store is unlocked, so remote {Id} carries on")]
     private partial void LogSecretsUnlocked(string id);
 
-    // Why it's waiting to try again
+    // Why it's waiting to try again. An error's message is put in without its full stop, because it's said mid-sentence
     private sealed record Problem(RemoteReason Reason, string Value);
 
     private sealed class Remote(string id, string name, CancellationToken engineStopping)

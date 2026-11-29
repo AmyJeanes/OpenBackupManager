@@ -93,7 +93,7 @@
     <value>rclone stopped with exit code {0}</value>
   </data>
   <data name="RemoteReason_CouldntStart" xml:space="preserve">
-    <value>rclone couldn't start: {0}</value>
+    <value>of an error: {0}</value>
     <comment>{0} is the error's own message, which is only in English</comment>
   </data>
   <data name="RemoteReason_SecretStoreLocked" xml:space="preserve">

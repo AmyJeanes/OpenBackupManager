@@ -71,6 +71,8 @@ public class RemoteTests
     [TestCase(RemoteState.Running, null, null, "Added and started remote \"NAS\".", false)]
     [TestCase(RemoteState.Starting, null, null, "Added remote \"NAS\", but it's still starting. obm status shows when it's running.", false)]
     [TestCase(RemoteState.Retrying, RemoteReason.Exited, "1", "Added remote \"NAS\", but it couldn't start because rclone stopped with exit code 1. It'll try again in 4s.", true)]
+    [TestCase(RemoteState.Retrying, RemoteReason.CouldntStart, "Access is denied", "Added remote \"NAS\", but it couldn't start because of an error: Access is denied. It'll try again in 4s.", true)]
+    [TestCase(RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "secret-service", "Added remote \"NAS\", but it couldn't start because Secret Service is locked. It'll carry on once it's unlocked.", true)]
     [TestCase(RemoteState.NeedsSetup, RemoteReason.NoConfig, null, "Added remote \"NAS\", but it couldn't start because it has no rclone config.", true)]
     public void TheEnd_SaysWhetherItStarted(RemoteState state, RemoteReason? reason, string? value, string said, bool isWarning)
     {
