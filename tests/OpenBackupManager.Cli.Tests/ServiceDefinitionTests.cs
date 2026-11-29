@@ -135,7 +135,7 @@ public class ServiceDefinitionTests
         }
     }
 
-    // As macOS's usual file system ignores case, which Linux's don't
+    // macOS's usual file system ignores case. Linux's don't
     [Test]
     public void AHome_WrittenInAnotherCase_IsTheSameHome_WhereCaseIsIgnored()
     {
@@ -161,6 +161,6 @@ public class ServiceDefinitionTests
     private static Dictionary<string, string> Entries(XElement dict) =>
         dict.Elements("key").ToDictionary(key => key.Value, key => key.ElementsAfterSelf().First() is { IsEmpty: true } flag ? flag.Name.LocalName : key.ElementsAfterSelf().First().Value);
 
-    // As the unit quotes it, as a path made on Windows has backslashes
+    // As the unit quotes it, because a path made on Windows has backslashes
     private static string Quoted(string path) => '"' + path.Replace(@"\", @"\\", StringComparison.Ordinal) + '"';
 }

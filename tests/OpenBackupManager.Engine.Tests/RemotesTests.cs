@@ -74,7 +74,7 @@ public class RemotesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(pids, Is.Unique);
-            // Each quit rather than was killed, as that leaves its socket
+            // Each quit rather than was killed, because being killed leaves its socket
             Assert.That(sockets.Where(File.Exists), Is.Empty);
         }
     }
@@ -94,7 +94,7 @@ public class RemotesTests
 
         clock.Advance(await NextAsync(clock.Waits));
 
-        // Rather than a new process ID, as Windows can give the new one the same
+        // Rather than a new process ID, because Windows can give the new one the same
         Assert.That(await log.LineAsync("Started rclone"), Does.Contain("onedrive"));
     }
 
@@ -252,7 +252,7 @@ public class RemotesTests
         Assert.That(() => remotes.Retry("nas"), Throws.TypeOf<EngineException>().With.Message.EqualTo("There's no remote called nas"));
     }
 
-    // Checking again every 10 s, as it never asks for it to be unlocked
+    // Checking again every 10 s, because it never asks for it to be unlocked
     [Test]
     public async Task WhenItsSecretStoreIsLocked_ItWaits_AndSaysSo()
     {
@@ -351,7 +351,7 @@ public class RemotesTests
         }
     }
 
-    // Not while its last one is still quitting, which starting stops first, as it still answers on its socket
+    // Not while its last one is still quitting. Starting stops that first because it still answers on its socket
     [Test]
     public async Task TakenOutAndPutBack_ItStartsAgain_AfterItsLastRcloneHasGone()
     {
@@ -367,7 +367,7 @@ public class RemotesTests
         Reload();
 
         using var second = await RcloneAsync(remotes, log, "onedrive");
-        // Allowing for when this sees it go, as rcd takes over a second to quit
+        // Allowing for when this sees it go, because rcd takes over a second to quit
         Assert.That(second.StartTime, Is.GreaterThan(await gone - TimeSpan.FromMilliseconds(500)));
     }
 
@@ -465,7 +465,7 @@ public class RemotesTests
         }
     }
 
-    // Without quoting it, as a damaged line may be part of a token
+    // Without quoting it, because a damaged line may be part of a token
     [Test]
     public async Task WhenItsConfigIsDamaged_ItNeedsSettingUp()
     {
@@ -548,7 +548,7 @@ public class RemotesTests
         Assert.That(await log.LineAsync("onedrive"), Does.StartWith("Started rclone"));
     }
 
-    // So it's never in the volume, which is the point of giving it
+    // So it's never in the volume. That's the point of giving it
     [Test]
     public async Task PasswordForSetup_FromItsVariable_SavesNothing()
     {
@@ -654,7 +654,7 @@ public class RemotesTests
         }
     }
 
-    // As nothing could read them with a new one. Not its own, which a cancelled setup keeps
+    // Because nothing could read them with a new one. Not its own, which a cancelled setup keeps
     [Test]
     public async Task PasswordForSetup_WithNone_StartingAfresh_DeletesTheOthersEncryptedConfigs()
     {
@@ -694,7 +694,7 @@ public class RemotesTests
         Assert.That(File.Exists(Path.Combine(elsewhere, "onedrive.conf")), Is.True);
     }
 
-    // Its own is replaced as it's set up, so it's no reason to keep the old password, though it's kept until then
+    // Its own is replaced as it's set up, so it's no reason to keep the old password. It's kept until then
     [Test]
     public async Task PasswordForSetup_WithNone_ButItsOwnEncryptedConfig_StartsItAfresh_KeepingIt()
     {
@@ -739,7 +739,7 @@ public class RemotesTests
         return _engine;
     }
 
-    // With the engine's config and secrets, but its own clock, as the engine's timers would move with it
+    // With the engine's config and secrets, but its own clock, because the engine's timers would move with it
     private (Remotes Remotes, Clock Clock, LogLines Log) Unstarted(ISecretStore? fileStore = null)
     {
         _services = EngineHost.Build(_home, platform: fileStore is null ? null : services => services.AddKeyedSingleton(SecretStoreKind.File, fileStore));

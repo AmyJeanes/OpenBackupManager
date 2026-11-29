@@ -137,7 +137,7 @@ public class RemoteFoldersTests
         Assert.That(found.Path, Is.EqualTo(composed + "/"));
     }
 
-    // As S3's and the others' folders are only part of their files' names, so one that isn't there lists as empty
+    // S3's and the others' folders are only part of their files' names, so one that isn't there lists as empty
     [Test]
     public async Task AFolderThatIsntThere_InABucket_IsMissing()
     {

@@ -31,7 +31,7 @@ internal sealed class Backends(AppPaths paths)
 
     private async Task<IReadOnlyList<BackendInfo>> AskRcloneAsync()
     {
-        // Its names can't be a remote's id, which has no underscores, and no config, as it only lists backends
+        // Its names can't be a remote's id (those have no underscores). No config, because it only lists backends
         var options = new RcdOptions(
             BundledRclone.FilePath,
             RunFolder.Socket(paths, "backends.sock"),
@@ -42,7 +42,7 @@ internal sealed class Backends(AppPaths paths)
         RunFolder.Create(paths);
         PrivateFiles.CreateFolder(paths.Logs);
 
-        // Not stopped by whoever asked first, as the next to ask waits on the same answer
+        // Not stopped by whoever asked first, because the next to ask waits on the same answer
         await using var rcd = await Rcd.StartAsync(options, CancellationToken.None);
         var providers = (await rcd.Client.ProvidersAsync(CancellationToken.None)).Providers;
         return
@@ -56,8 +56,8 @@ internal sealed class Backends(AppPaths paths)
     }
 
     // Not a wrapper, such as crypt, which comes later as part of setting up a remote; not an old name for another; not
-    // one rclone no longer maintains (tier 5) or rates some other way; and not one its tests can't run on, as only the
-    // read-only ones are
+    // one rclone no longer maintains (tier 5) or rates some other way; and not one its tests can't run on (only the
+    // read-only ones)
     private static bool Offered(Provider provider) =>
         !provider.Overview.Virtual && !provider.Hide && Tier(provider.Overview.Tier) < 5 && provider.Overview.IntegrationTests != "N/A";
 

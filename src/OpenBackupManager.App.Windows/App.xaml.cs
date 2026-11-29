@@ -39,12 +39,12 @@ public sealed partial class App : Application
         var crashes = _services.GetRequiredService<CrashReports>();
         var actions = _services.GetRequiredService<AppActions>();
         var engine = _services.GetRequiredService<EngineConnection>();
-        // Taken before the engine starts. The engine the last run started is usually still running and reached at once,
-        // and reaching it could otherwise take this report first, before startup gets to showing it
+        // Taken before the engine starts. The engine the last run started is usually still running and reached at once.
+        // Reaching it could otherwise take this report first, before startup gets to showing it
         var crash = crashes.TakeNew();
         // An engine that crashed while the app was running has a report by the time the app reaches it again, written
         // as it crashed, or by the engine started after it from what Windows recorded. A new report of the app's own is
-        // this run's, written while it's crashing, which is left for the next start to show
+        // this run's, written while it's crashing. The next start shows it
         engine.Connected += (_, _) =>
         {
             if (crashes.TakeNew(CrashReports.Engine) is { } report)
@@ -59,7 +59,7 @@ public sealed partial class App : Application
         {
             actions.ShowCrash(crash);
         }
-        // Not when started to deliver a notification's click, which opens what was clicked instead
+        // Not when started to deliver a notification's click, because that opens what was clicked instead
         else if (!WindowsNotifier.StartedByClick && !Program.StartedAtLogin)
         {
             tray.ShowFlyout();

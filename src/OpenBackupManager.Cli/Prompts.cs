@@ -3,8 +3,8 @@ using Spectre.Console;
 namespace OpenBackupManager.Cli;
 
 // obm's questions: Spectre.Console's, choosing with the arrows and searching as you type, or plain ones a line at a
-// time, for screen readers and braille displays, as GitHub's CLI has. Everything shown is escaped, as Spectre reads
-// square brackets as styles and rclone's words have them
+// time, for screen readers and braille displays, the same as GitHub's CLI. Everything shown is escaped, because
+// Spectre reads square brackets as styles and rclone's words have them
 internal sealed class Prompts(IAnsiConsole console, bool plain)
 {
     // Set to anything but 0 or false
@@ -26,7 +26,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
 
     public void Say(string text) => console.WriteLine(text);
 
-    // A spinner while it waits, or the line once in plain, as Spectre's status prints without ANSI
+    // A spinner while it waits, or the line once in plain, because that's how Spectre's status prints without ANSI
     public Task<T> WaitAsync<T>(string text, Task<T> work) => console.Status().StartAsync(Markup.Escape(text), _ => work);
 
     // Each said in words as well as its colour, for whoever can't see the colour. Plain has none
@@ -105,7 +105,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         return console.Prompt(defaultAnswer is null ? prompt : prompt.DefaultValue(defaultAnswer));
     }
 
-    // Plain shows nothing as it's typed, as a screen reader reads each * aloud
+    // Plain shows nothing as it's typed, because a screen reader reads each * aloud
     public string AskSecret(string question) =>
         console.Prompt(new TextPrompt<string>(Markup.Escape(question)).AllowEmpty().Secret(plain ? null : '*'));
 

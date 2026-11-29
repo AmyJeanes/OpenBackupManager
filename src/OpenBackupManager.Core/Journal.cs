@@ -21,7 +21,7 @@ internal static class Journal
         return printed is null ? null : CrashReports.Ending(printed.Value.Output);
     }
 
-    // Null if it isn't there, as without systemd, or doesn't finish in time
+    // Null if it isn't there, such as without systemd, or doesn't finish in time
     internal static (string Output, string Errors)? Run(TimeSpan timeout, params string[] arguments)
     {
         var start = new ProcessStartInfo(SystemPrograms.Find("journalctl"), arguments)

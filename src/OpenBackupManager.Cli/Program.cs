@@ -186,7 +186,7 @@ return await command.Parse(args).InvokeAsync();
 
 AppPaths Paths(ParseResult parseResult) => AppHome.CommandLinePaths(parseResult.GetValue(homeOption), Installed);
 
-// The service is given the home as a path, as it gets none of the shell's environment
+// The service is given the home as a path, because it gets none of the shell's environment
 EngineService? ServiceFor(ParseResult parseResult) =>
     EngineService.ForThisOS(AppHome.Chosen(parseResult.GetValue(homeOption), Environment.GetEnvironmentVariable("OBM_HOME")));
 

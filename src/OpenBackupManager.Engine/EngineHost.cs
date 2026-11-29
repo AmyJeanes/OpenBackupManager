@@ -31,7 +31,7 @@ public static class EngineHost
             .AddSingleton<Setups>()
             .AddSingleton<Backends>()
             .AddSingleton<Listener>()
-            // Before the engine, as they stop in reverse, so the engine stops answering first
+            // Before the engine. They stop in reverse, so the engine stops answering first
             .AddSingleton<UpdateWatcher>()
             .AddHostedService(services => services.GetRequiredService<UpdateWatcher>())
             .AddHostedService<EngineService>()

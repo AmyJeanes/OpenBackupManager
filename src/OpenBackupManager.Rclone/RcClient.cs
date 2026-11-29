@@ -136,7 +136,7 @@ public sealed class RcClient : IDisposable
     {
         if (!response.IsSuccessStatusCode)
         {
-            // Only its message, as rclone sends the call's parameters back with it, which can hold a password
+            // Only its message, because rclone sends the call's parameters back with it. They can hold a password
             var error = await response.Content.ReadFromJsonAsync(RcJson.Default.RcError, cancellationToken);
             throw new RcloneException($"rclone's {method} failed: {error?.Error ?? response.ReasonPhrase}")
             {
@@ -205,7 +205,7 @@ internal sealed record CreateConfigParams(string Name, string Type, IReadOnlyDic
 
 internal sealed record UpdateConfigParams(string Name, IReadOnlyDictionary<string, string> Parameters, ConfigOpt Opt);
 
-// Obscure is for passwords among the parameters, as otherwise rclone leaves one that looks obscured as it is. Not
+// Obscure is for passwords among the parameters, because otherwise rclone leaves one that looks obscured as it is. Not
 // for the result, which is saved as given
 internal sealed record ConfigOpt(bool NonInteractive, bool Obscure, bool All = false, bool Continue = false, string? State = null, string? Result = null);
 
@@ -236,7 +236,7 @@ internal sealed record NoResult;
 
 internal sealed record RcError(string? Error);
 
-// Case-insensitive, as rclone answers config steps with Go's own field names, such as State
+// Case-insensitive, because rclone answers config steps with Go's own field names, such as State
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true)]
 [JsonSerializable(typeof(CreateConfigParams))]
 [JsonSerializable(typeof(UpdateConfigParams))]

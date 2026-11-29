@@ -81,7 +81,7 @@ internal sealed class FakeGitHub : IDisposable
         }
     }
 
-    // The programs as they are, as they're what runs, but dated later as a newer build's would be, with licences to
+    // The programs as they are because they're what runs, but dated later as a newer build's would be, with licences to
     // tell it apart
     [UnsupportedOSPlatform("windows")]
     public static byte[] NewVersionOf(string programs, string? alsoNamed = null)
@@ -153,7 +153,7 @@ internal sealed class FakeGitHub : IDisposable
                         continue;
                     }
 
-                    // Nothing more until it's disposed, as a connection that died silently
+                    // Nothing more until it's disposed, like a connection that died silently
                     lock (_stalled)
                     {
                         _stalled.Add(response);

@@ -51,7 +51,7 @@ public sealed partial class AppActions(IHost host, AppPaths paths, ILogger<AppAc
         Show(window);
     }
 
-    // So quitting by mistake doesn't stop the engine. Async, as what it says depends on who started the engine
+    // So quitting by mistake doesn't stop the engine. Async, because what it says depends on who started the engine
     public async void AskToQuit()
     {
         if (_askingToQuit is not null)
@@ -85,7 +85,7 @@ public sealed partial class AppActions(IHost host, AppPaths paths, ILogger<AppAc
         Show(_askingToQuit);
     }
 
-    // Async, as stopping the engine waits for it. A second Quit while it does changes nothing
+    // Async, because stopping the engine waits for it. A second Quit while it does changes nothing
     public async void Quit()
     {
         if (_quitting)
@@ -121,7 +121,7 @@ public sealed partial class AppActions(IHost host, AppPaths paths, ILogger<AppAc
     }
 
     // When Windows signs out or shuts down, it can end the app once this returns, so the clean end is noted first.
-    // The rest of quitting follows if there's time, but not installing an update, which Windows could cut off part way.
+    // The rest of quitting follows if there's time, but not installing an update: Windows could cut it off part way.
     // A waiting update installs at the next start instead
     public void EndSession()
     {
@@ -130,7 +130,7 @@ public sealed partial class AppActions(IHost host, AppPaths paths, ILogger<AppAc
         SynchronizationContext.Current!.Post(_ => Exit(), null);
     }
 
-    // Async, as the engine is stopped first, which it waits for
+    // Async, because it stops the engine first and waits for it
     public async void RestartToUpdate()
     {
         var updater = _host.Services.GetRequiredService<Updater>();
@@ -150,7 +150,7 @@ public sealed partial class AppActions(IHost host, AppPaths paths, ILogger<AppAc
     // Opens the folder with the file selected, since .toml files often have no app to open them
     public void ShowConfigFile() => Process.Start(SystemPrograms.Find("explorer.exe"), $"/select,\"{_paths.ConfigFile}\"")?.Dispose();
 
-    // The installed copies, which match this version, unlike GitHub's, which can list what this version doesn't have
+    // The installed copies, which match this version. GitHub's can list what this version doesn't have
     public void ShowLicence() => OpenBesideTheApp("LICENSE.txt");
 
     public void ShowThirdPartyNotices() => OpenBesideTheApp("THIRD-PARTY-NOTICES.txt");

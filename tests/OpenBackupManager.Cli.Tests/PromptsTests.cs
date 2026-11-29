@@ -6,7 +6,7 @@ public class PromptsTests
 {
     private static readonly string[] Backends = ["OneDrive", "Local folder or NAS", "Dropbox", "Drive [Google]"];
 
-    // As a terminal gives it, as TestConsole's own gives it the character (, which searching takes as typed
+    // As a terminal gives it. TestConsole's own gives it the character (, which searching takes as typed
     private static readonly ConsoleKeyInfo Down = new('\0', ConsoleKey.DownArrow, shift: false, alt: false, control: false);
 
     private TestConsole _console = null!;
@@ -36,7 +36,7 @@ public class PromptsTests
         Assert.That(Prompts(plain: false).Choose("Where should backups go?", Backends, backend => backend), Is.EqualTo("Drive [Google]"));
     }
 
-    // Read by a screen reader once, as it's never redrawn
+    // Read by a screen reader once because it's never redrawn
     [TestCase("2", "Local folder or NAS")]
     [TestCase("dropbox", "Dropbox")]
     [TestCase("one", "OneDrive")]
@@ -111,7 +111,7 @@ public class PromptsTests
         Assert.That(_console.Output, Does.StartWith("Where should backups go?\nTested [ones] first."));
     }
 
-    // Without ANSI, as plain has, so a screen reader reads it once rather than a spinner redrawn
+    // Without ANSI, the same as plain, so a screen reader reads it once rather than a spinner redrawn
     [Test]
     public async Task Waiting_SaysWhatFor()
     {

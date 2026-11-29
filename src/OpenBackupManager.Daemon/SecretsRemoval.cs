@@ -5,10 +5,10 @@ using OpenBackupManager.Core.Platform;
 
 namespace OpenBackupManager.Daemon;
 
-// obmd --remove-secrets, which obm data remove runs once the engine has stopped, as only obmd has the OS's stores.
-// From each of them, as moving them can leave some behind. Not secrets.json, which goes with the rest of the data, even
-// if it's too broken to read. It exits with 1 if a store may still hold some, so obm data remove keeps the rest, with
-// the settings saying where they are, for when it's run again
+// obmd --remove-secrets, which obm data remove runs once the engine has stopped, because only obmd has the OS's
+// stores. From each of them, because moving them can leave some behind. Not secrets.json, which goes with the rest of
+// the data, even if it's too broken to read. It exits with 1 if a store may still hold some, so obm data remove keeps
+// the rest, with the settings saying where they are, for when it's run again
 internal static class SecretsRemoval
 {
     public static async Task<int> RunAsync(AppPaths paths, Action<IServiceCollection> platform, CancellationToken cancellationToken)
@@ -78,7 +78,7 @@ internal static class SecretsRemoval
         return left ? 1 : 0;
     }
 
-    // As config.toml says, or this OS's store when it says none. Null if it can't be read, as it may be what's wrong
+    // As config.toml says, or this OS's store when it says none. Null if it can't be read: it may be what's wrong
     private static SecretStoreKind? Chosen(AppPaths paths)
     {
         try

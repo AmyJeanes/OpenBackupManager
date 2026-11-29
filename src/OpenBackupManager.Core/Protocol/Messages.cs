@@ -24,7 +24,7 @@ public static class EngineProtocol
     public const string AnswerSetup = "answerSetup";
     public const string CancelSetup = "cancelSetup";
 
-    // LSP's, as StreamJsonRpc's is too. A notification, so it's never answered, but the call it names is, as cancelled
+    // LSP's, like StreamJsonRpc's. A notification, so it's never answered, but the call it names is, as cancelled
     public const string CancelRequest = "$/cancelRequest";
 
 #if DEBUG
@@ -35,7 +35,7 @@ public static class EngineProtocol
     public static byte[] Line<T>(T message, JsonTypeInfo<T> type) => [.. JsonSerializer.SerializeToUtf8Bytes(message, type), (byte)'\n'];
 }
 
-// Anything may be missing from what a client sends, which the engine answers with an error
+// Anything may be missing from what a client sends. The engine answers that with an error
 public sealed record RpcRequest(
     [property: JsonPropertyName("jsonrpc")] string? JsonRpc = null,
     JsonElement? Id = null,
@@ -57,15 +57,15 @@ public sealed record RpcError(int Code, string Message)
     public const int MethodNotFound = -32601;
     public const int InvalidParams = -32602;
 
-    // Ours, from the range JSON-RPC leaves for servers. The app words some itself, so a code keeps its meaning,
-    // `hello` and this reply keep their shape in every version, as they're how two different versions find out
+    // Ours, from the range JSON-RPC leaves for servers. The app words some itself, so a code keeps its meaning.
+    // `hello` and this reply keep their shape in every version, because they're how two different versions find out
     public const int ProtocolMismatch = -32000;
     public const int HelloFirst = -32001;
 
     // It couldn't do what was asked, and the message says why
     public const int Failed = -32002;
 
-    // A remote can't be set up without a new config password, which would leave the others' configs unreadable, so
+    // A remote can't be set up without a new config password. That would leave the others' configs unreadable, so
     // the person chooses whether to start afresh, setting them all up again
     public const int NoConfigPassword = -32003;
 
@@ -116,7 +116,7 @@ public sealed record BackendInfo(string Type, string Description, bool Tested, i
 
 // Sets a remote up through rclone's own questions, or one that needs setting up again. Parameters answer any question
 // by its name, over the engine's preset for the backend, such as someone's own client ID. A new one is then asked for
-// its root, and the name is only for a new one, which is added to config.toml once it's set up
+// its root, and the name is only for a new one. It's added to config.toml once it's set up
 public sealed record SetupRemoteParams(
     string Id,
     string Type,
@@ -145,7 +145,7 @@ public sealed record SetupQuestion(
     RootFolder? Folder = null,
     Uri? Link = null)
 {
-    // Ours, after rclone's, which clients word themselves, as no rclone question's name starts with obm-. The root is
+    // Ours, after rclone's, which clients word themselves. No rclone question's name starts with obm-. The root is
     // the path inside the remote, as rclone takes it, such as OpenBackupManager/, or empty for the whole remote.
     // listFolders helps choose it
     public const string Root = "obm-root";
@@ -159,8 +159,8 @@ public sealed record SetupQuestion(
 }
 
 // Path is the root in the remote's own case. NearMiss is a folder that's there, for one that isn't, that it may have
-// been meant to be. AboveUnlisted is when a folder above couldn't be listed, so a backup there, which would be refused,
-// or the case of its name, couldn't be checked
+// been meant to be. AboveUnlisted is when a folder above couldn't be listed, so a backup there (which would be
+// refused), or the case of its name, couldn't be checked
 public sealed record RootFolder(string Path, RootFolderState State, int Folders, int Files, string? NearMiss = null, bool AboveUnlisted = false);
 
 public enum RootFolderState
@@ -216,7 +216,7 @@ public sealed record CrashParams(string How)
 {
     public const string OnAnotherThread = "on-another-thread";
 
-    // Skips .NET's handlers, as a crash inside Windows' own code would
+    // Skips .NET's handlers, the same as a crash inside Windows' own code would
     public const string FailFast = "fail-fast";
 }
 
@@ -265,6 +265,6 @@ public sealed record CrashResult;
 #endif
 public sealed partial class ProtocolJson : JsonSerializerContext;
 
-// By name, as a number would change meaning when a value's added before it
+// By name, because a number would change meaning when a value's added before it
 public sealed class CamelCaseEnumConverter<T>() : JsonStringEnumConverter<T>(JsonNamingPolicy.CamelCase)
     where T : struct, Enum;

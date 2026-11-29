@@ -188,7 +188,7 @@ internal sealed partial class Listener(
             }
             catch (OperationCanceledException)
             {
-                // Stopping, or it went away during a call, as a connection answers anything else cancelled as failed
+                // Stopping, or it went away during a call: a connection answers anything else cancelled as failed
             }
             catch (IOException)
             {

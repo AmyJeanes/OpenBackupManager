@@ -6,7 +6,7 @@ using SetupQuestion = OpenBackupManager.Core.Protocol.SetupQuestion;
 namespace OpenBackupManager.Engine;
 
 // One of the questions Open Backup Manager asks itself, after rclone's, once the account can be reached. Clients word
-// each by its name, as rclone's own questions come with rclone's words
+// each by its name. rclone's own questions come with rclone's words
 internal abstract class OwnQuestion
 {
     public abstract SetupQuestion Ask();
@@ -42,8 +42,8 @@ internal sealed class RootQuestion(RemoteFolders folders, SetupChoices choices) 
     public override SetupQuestion Ask() =>
         new(SetupQuestion.Root, "", "", [], Required: false, IsPassword: false, Exclusive: false, "string");
 
-    // Asked again with rclone's reason when it can't be looked at, as a wrong folder needs no new sign-in. A backup's
-    // folder, or one inside it, is refused, as two backups never share files
+    // Asked again with rclone's reason when it can't be looked at, because a wrong folder needs no new sign-in. A
+    // backup's folder, or one inside it, is refused, because two backups never share files
     public override async Task<Answered> AnswerAsync(string answer, CancellationToken cancellationToken)
     {
         FoundFolder found;

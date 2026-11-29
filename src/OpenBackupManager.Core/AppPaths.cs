@@ -8,7 +8,7 @@ namespace OpenBackupManager.Core;
 /// </summary>
 public sealed record AppPaths(string Config, string State, string Logs, string Cache)
 {
-    // What the programs write in Logs, as a home's logs folder may hold someone's own files too
+    // What the programs write in Logs, because a home's logs folder may hold someone's own files too
     public static readonly string[] LogFiles = ["app-*.log", "engine-*.log", "obmd-stderr.log"];
 
     public string ConfigFile => Path.Combine(Config, "config.toml");
@@ -28,7 +28,7 @@ public sealed record AppPaths(string Config, string State, string Logs, string C
         }
 
         var home = Required(environment, "HOME");
-        // Config goes where command line tools like rclone and gh keep theirs, which suits dotfiles
+        // Config goes where command line tools like rclone and gh keep theirs. That suits dotfiles
         var config = Join('/', Xdg(environment, "XDG_CONFIG_HOME") ?? Join('/', home, ".config"), "openbackupmanager");
         if (os == OSPlatform.OSX)
         {

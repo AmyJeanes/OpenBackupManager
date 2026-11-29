@@ -22,7 +22,7 @@ internal sealed class Tool : IDisposable
         _process = process;
     }
 
-    // A folder from tools/Publish-App.ps1, which CI tests instead of the build, as it's what ships
+    // A folder from tools/Publish-App.ps1. CI tests it instead of the build because it's what ships
     public static string? Published { get; } = Environment.GetEnvironmentVariable("OBM_TEST_PUBLISHED") is { Length: > 0 } published ? published : null;
 
     public int Id => _process.Id;
@@ -176,7 +176,7 @@ internal sealed class Tool : IDisposable
     {
         if (!_process.WaitForExit(Timeout))
         {
-            // Ended first, since inside Assert.EnterMultipleScope failing doesn't stop the wait below
+            // Ended first because inside Assert.EnterMultipleScope failing doesn't stop the wait below
             Kill();
             Assert.Fail($"{_name} didn't exit. It printed:{Environment.NewLine}{Output}");
         }

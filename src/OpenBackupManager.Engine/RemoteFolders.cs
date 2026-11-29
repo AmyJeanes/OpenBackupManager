@@ -56,7 +56,7 @@ internal sealed partial class RemoteFolders(RcClient rclone, string remote, bool
                 {
                     items = await rclone.ListAsync(remote + top + string.Join(separator, found), "", dirsOnly: !root, cancellationToken);
                     // In a bucket a folder is only part of its files' names, so one that isn't there lists empty. Not a
-                    // bucket itself, which may be another account's and so not listed
+                    // bucket itself, because it may be another account's and so not listed
                     if (unseen && _features.BucketBased && found.Count > 1)
                     {
                         items = null;
@@ -98,7 +98,7 @@ internal sealed partial class RemoteFolders(RcClient rclone, string remote, bool
                 backupAbove ??= Joined(top, found, separator);
             }
 
-            // As given before another form of it, as a remote that minds case can hold both
+            // As given before another form of it, because a remote that minds case can hold both
             var name = folders?.FirstOrDefault(folder => folder == part)
                 ?? folders?.FirstOrDefault(folder => Same(folder, part, ignoreCase: false))
                 ?? (_features.CaseInsensitive ? folders?.FirstOrDefault(folder => Same(folder, part, ignoreCase: true)) : null);
@@ -148,8 +148,8 @@ internal sealed partial class RemoteFolders(RcClient rclone, string remote, bool
         }
     }
 
-    // Even once what asked has gone, though not for long, as the setup's rclone stops once the check returns. Quietly,
-    // such as when the file never got there, which would hide why
+    // Even once what asked has gone, though not for long, because the setup's rclone stops once the check returns.
+    // Quietly, such as when the file never got there, which would hide why
     private async Task DeleteAfterAFailureAsync(string fs, string name)
     {
         using var deleting = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -203,7 +203,7 @@ internal sealed partial class RemoteFolders(RcClient rclone, string remote, bool
         return row[b.Length];
     }
 
-    // Only Windows' own paths take \ for /, as elsewhere it can be in a name. Joined as they were given
+    // Only Windows' own paths take \ for /, because elsewhere it can be in a name. Joined as they were given
     private static (string Top, string[] Parts, char Separator) Split(string path, bool windows)
     {
         var top = (windows ? WindowsTop() : Top()).Match(path).Value;

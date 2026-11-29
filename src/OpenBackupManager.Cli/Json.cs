@@ -7,8 +7,8 @@ using OpenBackupManager.Core;
 
 namespace OpenBackupManager.Cli;
 
-// --json: the records the engine sends, and obm's own, whose field names are a contract for scripts, kept as the
-// protocol's are
+// --json: the records the engine sends, and obm's own. Their field names are a contract for scripts, the same as the
+// protocol's
 internal static class Json
 {
     // The default escapes characters such as + and accented letters, for JSON put inside HTML

@@ -35,7 +35,7 @@ internal static class Config
         }
     }
 
-    // On its own by default, as a service, the app or CI would read it, as none of them has this shell's variables
+    // On its own by default, like a service, the app or CI would read it, because none has this shell's variables
     public static int Validate(AppPaths paths, string? path, bool withEnvironment, bool json, TextWriter output, TextWriter error)
     {
         var file = new ConfigFile(path is null ? paths.ConfigFile : Path.GetFullPath(path), withEnvironment ? Environment.GetEnvironmentVariable : _ => null);

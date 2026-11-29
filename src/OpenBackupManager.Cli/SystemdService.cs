@@ -27,7 +27,7 @@ internal sealed class SystemdService(
     private string ConfigFolder =>
         systemdEnvironment("XDG_CONFIG_HOME") is { Length: > 0 } config && config.StartsWith('/') ? config : Path.Combine(Environment("HOME")!, ".config");
 
-    // Asked for once it's needed. Empty where systemd isn't running, which installing then reports
+    // Asked for once it's needed. Empty where systemd isn't running. Installing then reports it
     public static Func<string, string?> SystemdEnvironment()
     {
         var variables = new Lazy<Dictionary<string, string>>(() =>
@@ -73,8 +73,8 @@ internal sealed class SystemdService(
     // Restarted rather than started, so an engine it started before runs as it's now defined
     public override void Start() => Run("systemctl", "--user", "restart", Unit);
 
-    // Refused without systemd, as in a shell from su, where systemd can still be running the unit, and would keep it
-    // enabled and running with its file gone
+    // Refused without systemd, such as in a shell from su. systemd can still be running the unit there, and would keep
+    // it enabled and running with its file gone
     public override void Uninstall()
     {
         if (!Reachable)

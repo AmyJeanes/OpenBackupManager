@@ -5,8 +5,8 @@ using OpenBackupManager.Core.Protocol;
 
 namespace OpenBackupManager.Cli;
 
-// Before something that saves a secret, as Linux has no store until one is chosen. It asks only in a terminal, so a
-// script stops with what to set rather than waiting for an answer
+// Before something that saves a secret, because Linux has no store until one is chosen. It asks only in a terminal,
+// so a script stops with what to set rather than waiting for an answer
 internal static class StoreChoice
 {
     // Input is null with no terminal. Returns false when none was chosen, having said why

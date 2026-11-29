@@ -42,7 +42,7 @@ public class SecretsTests
     public void TheChosenStore_IsUsed() =>
         Assert.That(SecretsWith("secret-store = \"file\"").Chosen, Is.EqualTo(SecretStoreKind.File));
 
-    // Keeping a different one, as that's the one that works, and the variable the mistake
+    // Keeping a different one, because that's the one that works and the variable is the mistake
     [Test]
     public async Task Read_WithItsVariable_UsesIt_RatherThanTheStore()
     {
@@ -59,7 +59,7 @@ public class SecretsTests
         }
     }
 
-    // Such as one setup made before it was given, as the point of giving it is that it's not kept there
+    // Such as one setup made before it was given. The point of giving it is that it's not kept there
     [Test]
     public async Task Read_WithItsVariable_RemovesTheSameOneFromTheStore()
     {
@@ -76,7 +76,7 @@ public class SecretsTests
         }
     }
 
-    // Without the newlines at its end, as an editor or echo leaves, but with any spaces
+    // Without the newlines an editor or echo leaves at its end, but with any spaces
     [TestCase("given\n", "given")]
     [TestCase("given\r\n", "given")]
     [TestCase("given\n\n", "given")]
@@ -135,7 +135,7 @@ public class SecretsTests
         Assert.That(secrets.Status().FromEnvironment, Is.EqualTo(["OBM_HEARTBEAT_SECRET_FILE"]));
     }
 
-    // As only Windows ignores case in their names, so only there is it used
+    // Only Windows ignores case in their names, so only there is it used
     [Test]
     public void Status_NamesOneInLowerCase_OnlyOnWindows()
     {
@@ -217,7 +217,7 @@ public class SecretsTests
         }
     }
 
-    // As Secret Service with no default keyring, which nothing would otherwise try until a secret is saved
+    // Such as Secret Service with no default keyring, which nothing would otherwise try until a secret is saved
     [Test]
     public void AStoreThatCantBeUsed_IsRefused_EvenWithNothingToMove()
     {
@@ -300,7 +300,7 @@ public class SecretsTests
         }
     }
 
-    // Such as one in a keyring that's since been locked, which removing them all would take, losing the only copy
+    // Such as one in a keyring that's since been locked. Removing them all would take it, losing the only copy
     [Test]
     public async Task ASecretListedButNotRead_StopsTheMove_AndNothingIsRemoved()
     {

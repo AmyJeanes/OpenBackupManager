@@ -186,7 +186,7 @@ public class CrashesTests
         }
     }
 
-    // In a folder of its own, as the temp folder may be shared, even where the umask would let others in
+    // In a folder of its own, even where the umask would let others in. The temp folder may be shared
     [Test]
     [Platform(Exclude = "Win")]
     [UnsupportedOSPlatform("windows")]

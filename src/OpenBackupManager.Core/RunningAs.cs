@@ -15,7 +15,7 @@ public static class RunningAs
     private const int TokenElevationType = 18;
     private const int TokenElevationTypeFull = 2;
 
-    // Such as from a terminal opened as administrator. Where the admin token is the only one, as with UAC off, the
+    // Such as from a terminal opened as administrator. Where the admin token is the only one, such as with UAC off, the
     // built-in Administrator or SSH, there's no normal token to run with instead
     [SupportedOSPlatform("windows")]
     public static bool AdministratorWithNormalTokenToo()
@@ -29,8 +29,8 @@ public static class RunningAs
         return type == TokenElevationTypeFull;
     }
 
-    // Through sudo, doas, pkexec or run0, which say who ran them. Real root, as with a root login, su - or a container,
-    // has none of these
+    // Through sudo, doas, pkexec or run0, which say who ran them. Real root, such as with a root login, su - or a
+    // container, has none of these
     [UnsupportedOSPlatform("windows")]
     public static bool SwitchedFromAnotherUser() =>
         SwitchedFromAnotherUser(Environment.GetEnvironmentVariable, NativeMethods.geteuid(), Environment.UserName);

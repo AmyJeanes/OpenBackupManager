@@ -28,7 +28,7 @@ public class WindowsNotifierTests
         Assert.That(WindowsNotifier.Toast(notification).ToString(), Is.EqualTo(expected.ToString()));
     }
 
-    // As when Windows' notification services are turned off, which closed the app at every start
+    // Such as when Windows' notification services are turned off. That closed the app at every start
     [Test]
     public void WithoutTheNotificationPlatform_ItStillStarts_AndShowsNothing()
     {

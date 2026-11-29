@@ -7,10 +7,10 @@ namespace OpenBackupManager.Core;
 /// <summary>
 /// Reports of the app or the engine closing unexpectedly, in the state folder's crashes folder, where the app and obm
 /// show both. Each is plain English text, so it can be read and shared as is. A running file in the state folder notes
-/// the copy that's running, so the next start can tell when a run ended without stopping or writing a report, as one
-/// that crashed outside .NET does
+/// the copy that's running, so the next start can tell when a run ended without stopping or writing a report, such
+/// as one that crashed outside .NET
 /// </summary>
-/// <param name="name">Which program's: app or engine, which its log files and running file are named after</param>
+/// <param name="name">Which program's: app or engine. Its log files and running file are named after it</param>
 public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
 {
     public const string App = "app";
@@ -42,7 +42,7 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
     // This copy, once it has started
     public Run? Current { get; private set; }
 
-    // Set as this copy starts to crash, before it writes its report, as other threads keep running while it does
+    // Set as this copy starts to crash, before it writes its report, because other threads keep running while it does
     public void Crashing() => _crashing = true;
 
     // Notes this copy as running, with where its log starts, and returns the last run if it didn't end by quitting or
@@ -54,7 +54,7 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
         Current = new Run(processId, started, version, log?.Name, log?.Length ?? 0, BootId.Current());
         PrivateFiles.CreateFolder(paths.State);
 
-        // Private, as another user holding one left by a crash would stop the next start reading it
+        // Private, because another user holding one left by a crash would stop the next start reading it
         using (var writer = new StreamWriter(PrivateFiles.Open(RunningFile, FileMode.Create, FileAccess.Write, FileShare.Read)))
         {
             foreach (var line in Current.Lines())
@@ -74,7 +74,7 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
     public string Write(string program, Run run, string details, DateTimeOffset? closedAt = null) =>
         Write($"{program} closed unexpectedly at {Local(closedAt ?? time.GetUtcNow())}", run, details);
 
-    // The report a run repeats, if it closed within a minute of starting, soon after it, as one that can't start does
+    // The report a run repeats, if it closed within a minute of starting, soon after it, like one that can't start does
     // when started again and again. That first report says why, and this keeps the others from replacing older ones
     public string? RepeatOf(Run run)
     {
@@ -83,7 +83,7 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
             return null;
         }
 
-        // One it can't read the time from, as one renamed by hand, is no repeat, so it can't stop a start
+        // One it can't read the time from, such as one renamed by hand, is no repeat, so it can't stop a start
         var name = Path.GetFileName(newest);
         var stamp = name["crash-".Length..];
         return stamp.Length >= Stamp.Length
@@ -93,14 +93,14 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
 
     // For a run that didn't stop, from what Windows recorded, which catches crashes .NET never sees. Null if there's
     // nothing, and always on macOS and Linux. Throws EventLogException or UnauthorizedAccessException if the event log
-    // can't be read, as over SSH
+    // can't be read, such as over SSH
     public string? WriteRecorded(string program, Run run) =>
         OperatingSystem.IsWindows() && CrashEvents.Find(Path.GetFileName(Environment.ProcessPath!), run.ProcessId, run.Started) is { } recorded
             ? Write(program, run, WindowsRecorded + Environment.NewLine + recorded.Text, recorded.Time)
             : null;
 
     // For a run on macOS or Linux that ended without stopping, with what the OS kept: macOS's own crash report, and
-    // what it printed as it ended, which is the only place a FailFast's message goes
+    // what it printed as it ended (the only place a FailFast's message goes)
     public string WriteEnded(string program, Run run)
     {
         var exe = Path.GetFileName(Environment.ProcessPath!);
@@ -163,7 +163,7 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
     }
 
     // The newest report, if it hasn't been seen, so each crash is shown once. Given a program, only if it's that one's.
-    // None while this copy is crashing, as it would never show it, checked after listing so a crash meanwhile counts
+    // None while this copy is crashing: it would never show it. Checked after listing so a crash meanwhile counts
     public CrashReport? TakeNew(string? program = null)
     {
         if (List(paths) is not [{ New: true } newest, ..] || _crashing || program is not null && newest.Program != program)
@@ -175,8 +175,8 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
         return new CrashReport(newest.Program, File.ReadAllText(newest.File));
     }
 
-    // Newest first, numbered from 1. Those not yet seen are always the newest, as the app and obm crashes show share
-    // the one marker, the newest seen
+    // Newest first, numbered from 1. Those not yet seen are always the newest, because the app and obm crashes show
+    // share the one marker, the newest seen
     public static IReadOnlyList<SavedReport> List(AppPaths paths)
     {
         var folder = FolderIn(paths);
@@ -212,7 +212,7 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
     }
 
     // The first line of what went wrong. What Windows recorded starts by naming the program, so the line of .NET's
-    // entry that says why is used instead, which .NET writes in English whatever the PC's language
+    // entry that says why is used instead (.NET writes it in English whatever the PC's language)
     internal static string Summary(string[] lines)
     {
         var details = lines.SkipWhile(line => !line.StartsWith(".NET: ", StringComparison.Ordinal)).Skip(1)
@@ -267,7 +267,7 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
         return file;
     }
 
-    // In this PC's time zone, but in the Gregorian calendar whatever the region, as the rest of a report is in English
+    // In this PC's time zone, but in the Gregorian calendar whatever the region: the rest of a report is in English
     private string Local(DateTimeOffset when) =>
         TimeZoneInfo.ConvertTime(when, time.LocalTimeZone).ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
 
@@ -288,7 +288,7 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
         return Ending(reader.ReadToEnd());
     }
 
-    // coredumpctl is only named, not read, as its stacks for obmd are bare addresses. In a container, the host's
+    // coredumpctl is only named, not read, because its stacks for obmd are bare addresses. In a container, the host's
     // systemd-coredump keeps a crash under the host's process ID, which the container never sees
     private static string? WhereToLook(Run run) =>
         OperatingSystem.IsMacOS() ? "If it ran as a service, /var/log/com.apple.xpc.launchd/launchd.log may say what closed it."

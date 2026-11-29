@@ -56,8 +56,8 @@ internal static class Remote
 
         switch (question.Name)
         {
-            // The link's always given, as a browser said to have opened may not be one they can see, such as on another
-            // screen
+            // The link's always given, because a browser said to have opened may not be one they can see, such as on
+            // another screen
             case SetupQuestion.SignIn:
                 var link = question.Link!.ToString();
                 var opened = Browser.CanOpen(Environment.GetEnvironmentVariable) && Browser.TryOpen(link);
@@ -79,7 +79,7 @@ internal static class Remote
                 }
 
                 // Such as with an S3 key kept to one bucket, where it's normal, so the default stays. Never for the
-                // whole remote, as nothing above it is looked at
+                // whole remote, because nothing above it is looked at
                 if (folder.AboveUnlisted)
                 {
                     prompts.Warn($"Couldn't check whether any folder above \"{Named(folder.Path)}\" has another remote's \".obm\" folder. If one does, choose a different folder.");
@@ -118,7 +118,7 @@ internal static class Remote
 
     private static readonly SetupChoice SomethingElse = new("", "Something else");
 
-    // Only for the answers the engine takes a while over, as a spinner for the rest would just flicker
+    // Only for the answers the engine takes a while over, because a spinner for the rest would just flicker
     private static string? Waiting(SetupQuestion question, string answer) => question.Name switch
     {
         // The engine only answers once they've signed in in their browser
@@ -141,8 +141,8 @@ internal static class Remote
         return described + ".";
     }
 
-    // Without the slash rclone ends a folder with, such as obm-e2e-test1/ or C:\Backups\, unless it's all there is, as
-    // in / or C:\
+    // Without the slash rclone ends a folder with, such as obm-e2e-test1/ or C:\Backups\, unless it's all there is,
+    // such as / or C:\
     private static string Named(string path) =>
         path.TrimEnd('/', '\\') is { Length: > 0 } named && !named.EndsWith(':') ? named : path;
 

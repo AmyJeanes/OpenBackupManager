@@ -9,7 +9,7 @@ namespace OpenBackupManager.App.Windows;
 
 public sealed partial class CrashWindow : Window
 {
-    // CLIPBRD_E_CANT_OPEN, as another app has the clipboard open. Clipboard managers and remote desktop do, for moments
+    // CLIPBRD_E_CANT_OPEN: another app has the clipboard open. Clipboard managers and remote desktop do, for moments
     private const int ClipboardBusy = unchecked((int)0x800401D0);
     private const int CopyTries = 5;
     private static readonly TimeSpan CopyRetry = TimeSpan.FromMilliseconds(50);

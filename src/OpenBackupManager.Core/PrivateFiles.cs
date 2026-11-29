@@ -1,7 +1,8 @@
 namespace OpenBackupManager.Core;
 
-// Folders and files only this user can open on macOS and Linux, as the XDG spec asks for its folders, so another local
-// user can't take an flock on one and keep the engine from starting. Windows keeps each user's own folders to them
+// Folders and files only this user can open on macOS and Linux, as the XDG spec asks for its folders. That way,
+// another local user can't take an flock on one and keep the engine from starting. Windows keeps each user's
+// own folders to them
 public static class PrivateFiles
 {
     private const UnixFileMode PrivateFolder = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
@@ -9,8 +10,8 @@ public static class PrivateFiles
     private const UnixFileMode Others = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
         | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
 
-    // With any folders above it that aren't there yet. One that's there already is left as it is, as a folder chosen
-    // as a home may be shared on purpose
+    // With any folders above it that aren't there yet. One that's there already is left as it is, because a folder
+    // chosen as a home may be shared on purpose
     public static void CreateFolder(string path)
     {
         if (OperatingSystem.IsWindows())
@@ -44,7 +45,7 @@ public static class PrivateFiles
                 File.SetUnixFileMode(stream.SafeFileHandle, changed);
             }
         }
-        // Best effort, as one that belongs to someone else, or is on a read-only disk, may still be usable
+        // Best effort, because one that belongs to someone else, or is on a read-only disk, may still be usable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
         }
@@ -52,7 +53,7 @@ public static class PrivateFiles
         return stream;
     }
 
-    // For a new file taking another's place, which keeps who it was shared with, as that may have been chosen
+    // For a new file taking another's place: it keeps who it was shared with, because that may have been chosen
     public static void CopyMode(string from, string to)
     {
         if (!OperatingSystem.IsWindows())

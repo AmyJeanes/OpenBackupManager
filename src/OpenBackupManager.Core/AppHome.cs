@@ -9,7 +9,7 @@ namespace OpenBackupManager.Core;
 /// </summary>
 public static class AppHome
 {
-    // --home command line arg, then OBM_HOME env var. Null when neither is given, which leaves it to the app's default
+    // --home command line arg, then OBM_HOME env var. Null when neither is given. That leaves it to the app's default
     public static string? Chosen(string? argument, string? environment)
     {
         if (!string.IsNullOrEmpty(argument))
@@ -50,7 +50,7 @@ public static class AppHome
 
     private static string InstalledHome(string localAppData) => Path.Combine(localAppData, "OpenBackupManager");
 
-    // Case is ignored on Windows and macOS, as their usual file systems and rclone do, so there homes differing only in
+    // Case is ignored on Windows and macOS, like their usual file systems and rclone. So there, homes differing only in
     // case share secrets even on a case-sensitive volume. The key is needed before the folder exists to ask it
     public static string Normalize(string home)
     {

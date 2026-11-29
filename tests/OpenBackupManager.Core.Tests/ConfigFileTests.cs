@@ -228,7 +228,7 @@ public class ConfigFileTests
     public void Parse_AnEmptyEnvVar_IsLeftOut() =>
         Assert.That(ConfigFile.Parse("secret-store = \"file\"", EnvVars(("OBM_SECRET_STORE", ""))).Config!.SecretStore, Is.EqualTo("file"));
 
-    // Hand-written files often end without a line break, which editors such as VS Code and Notepad leave out
+    // Hand-written files often end without a line break, because editors such as VS Code and Notepad leave it out
     [TestCase("version = 1")]
     [TestCase("version = 1 # mine")]
     public void Parse_AnEnvVar_AfterALastLineWithNoLineBreak(string text) =>
@@ -343,7 +343,7 @@ public class ConfigFileTests
         Assert.That(new ConfigFile(FilePath).Read().Config!.Remotes.Select(remote => remote.Id), Is.EquivalentTo(ids));
     }
 
-    // As TOML takes a backslash in a quoted string as the start of an escape, which a Windows root is full of
+    // TOML takes a backslash in a quoted string as the start of an escape. A Windows root is full of them
     [TestCase(@"D:\Backups\new\")]
     [TestCase(@"\\nas\share\Back ups\")]
     [TestCase("Mine \"quoted\"\twith # in it/")]

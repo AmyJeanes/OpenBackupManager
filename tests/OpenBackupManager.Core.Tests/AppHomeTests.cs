@@ -68,7 +68,7 @@ public class AppHomeTests
     public void InstanceKey_IsTheSameForTheSameFolderWrittenDifferently() =>
         Assert.That(AppHome.InstanceKey(@"d:\homes\a\"), Is.EqualTo(AppHome.InstanceKey(@"D:\Homes\A")));
 
-    // Linux' file systems tell them apart, so they're different homes, which mustn't share secrets
+    // Linux' file systems tell them apart, so they're different homes and mustn't share secrets
     [Test]
     [Platform("Linux")]
     public void InstanceKey_DiffersBetweenFoldersThatOnlyDifferInCase() =>

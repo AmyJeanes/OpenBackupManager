@@ -49,7 +49,7 @@ public enum RemoteState
     // By a bug, until it's asked to try again
     Stopped,
 
-    // Until the secret store with its password is unlocked, which it never asks for
+    // Until the secret store with its password is unlocked. It never asks for that
     WaitingForSecrets,
 }
 

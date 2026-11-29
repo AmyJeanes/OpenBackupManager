@@ -223,7 +223,7 @@ public class SetupsTests
         Assert.That(File.Exists(Path.Combine(elsewhere, "notes.conf.bak")), Is.True);
     }
 
-    // Left by an engine that ended in the middle of a setup, such as by crashing, which on macOS leaves its rclone
+    // Left by an engine that ended in the middle of a setup, such as by crashing. On macOS, that leaves its rclone
     // running
     [Test]
     public async Task Starting_ClearsWhatASetupLeft()
@@ -665,7 +665,7 @@ public class SetupsTests
         Assert.That((await SetUpAgainAsync(client, "nas").WaitAsync(Timeout)).Question, Is.Not.Null);
     }
 
-    // Rather than asking for the root again forever, as nothing can reach the remote
+    // Rather than asking for the root again forever, because nothing can reach the remote
     [Test]
     public async Task OneWhoseRcloneHasStopped_Ends()
     {
@@ -705,7 +705,7 @@ public class SetupsTests
         }
     }
 
-    // Such as local's nounc, which suggests only true though it's false unless changed, so false can only be typed
+    // Such as local's nounc. It suggests only true though it's false unless changed, so false can only be typed
     [Test]
     public void RclonesSuggestions_AlwaysHaveTheDefault_AndBothAnswersToAYesOrNo()
     {
@@ -728,8 +728,8 @@ public class SetupsTests
             new("question", "Question", defaultAnswer, choices, Required: false, IsPassword: false, Exclusive: false, type);
     }
 
-    // The client opens the link, as it's where the person is. Cancelling stops rclone waiting, so its web server's port
-    // is free for the next
+    // The client opens the link because it's where the person is. Cancelling stops rclone waiting, so its web server's
+    // port is free for the next
     [Test]
     public async Task SigningInWithABrowser_IsAskedWithItsLink_AndCancellingStopsIt()
     {

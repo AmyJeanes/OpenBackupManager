@@ -79,7 +79,7 @@ public class DaemonTests
         }
         finally
         {
-            // Asked to stop, as TearDown's kill would leave its rclone running too
+            // Asked to stop because TearDown's kill would leave its rclone running too
             if (OperatingSystem.IsMacOS() && next is not null)
             {
                 next.Signal(PosixSignal.SIGTERM);
@@ -235,7 +235,7 @@ public class DaemonTests
         }
     }
 
-    // As on a read-only disk, which is no sign of another engine. A lock file linked to itself can't be opened either
+    // As on a read-only disk (no sign of another engine). A lock file linked to itself can't be opened either
     [Test]
     [Platform(Exclude = "Win")]
     public void ALockFileItCantOpen_IsntTakenForARunningEngine()

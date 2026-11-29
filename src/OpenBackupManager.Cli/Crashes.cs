@@ -96,7 +96,7 @@ internal static class Crashes
         return 0;
     }
 
-    // For obm status, which never marks them seen, so a script running it doesn't use them up
+    // For obm status. It never marks them seen, so a script running it doesn't use them up
     public static IEnumerable<string> New(AppPaths paths)
     {
         var reports = CrashReports.List(paths).Where(report => report.New).ToList();
@@ -114,7 +114,7 @@ internal static class Crashes
         ];
     }
 
-    // In a new folder only this user can open, as the temp folder may be shared
+    // In a new folder only this user can open, because the temp folder may be shared
     private static string SaveCopy(SavedReport report, string text)
     {
         var file = Path.Combine(Directory.CreateTempSubdirectory("obm-crash-report-").FullName, Path.GetFileName(report.File));

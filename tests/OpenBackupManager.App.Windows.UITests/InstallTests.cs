@@ -12,8 +12,8 @@ using OpenBackupManager.Core.Protocol;
 
 namespace OpenBackupManager.App.Windows.UITests;
 
-// Installs, updates and uninstalls the app as a user would. It replaces the installed app, so it only runs when asked
-// for, as CI does. OBM_TEST_RELEASES is a folder of feeds packed by tools/Publish-TestUpdate.ps1, one for each version,
+// Installs, updates and uninstalls the app as a user would. It replaces the installed app. It only runs when asked for,
+// such as by CI. OBM_TEST_RELEASES is a folder of feeds packed by tools/Publish-TestUpdate.ps1, one for each version,
 // each with that version and those before it
 [Explicit("Replaces the installed app")]
 [Category("Install")]
@@ -114,7 +114,7 @@ public sealed class InstallTests : AppTests
     {
         // Only the installed app's own home starts at login without asking, and the test's home is another
         File.WriteAllText(Path.Combine(Home, "config.toml"), "version = 1\nstart-at-login = true\n");
-        // Velopack runs its hooks without --home, so they stop the engine for this home, as the app's copies inherit it
+        // Velopack runs its hooks without --home. The app's copies inherit this, so the hooks stop this home's engine
         Environment.SetEnvironmentVariable("OBM_HOME", Home);
         using (Assert.EnterMultipleScope())
         {
@@ -132,7 +132,7 @@ public sealed class InstallTests : AppTests
         ChooseFromTrayMenu("About");
         var about = WaitForWindow("About " + AppName);
         Assert.That(Text(about, "VersionText"), Is.EqualTo("Version 0.0.1 (test updates)"));
-        // Checks wait for each other, so once this one finishes, the check the app made as it started has too, and
+        // Checks wait for each other. Once this one finishes, the check the app made as it started has too, and
         // only About's next check can find 0.0.2
         CheckForUpdates(about, "You're up to date");
         // As when offline
@@ -282,14 +282,14 @@ public sealed class InstallTests : AppTests
         return status!;
     }
 
-    // Installing ends whatever runs from the install folder, so the engine should stop first, which only a clean stop
-    // logs, and the app should start the new version's once it's back
+    // Installing ends whatever runs from the install folder, so the engine should stop first. Only a clean stop logs
+    // that. The app should start the new version's once it's back
     private void CheckEngineStoppedFirst(StatusResult engine, int stopsBefore, string version)
     {
         var next = EngineOf(version);
         using (Assert.EnterMultipleScope())
         {
-            // Not by process ID, which Windows can give the new engine straight after the old one ends
+            // Not by process ID, because Windows can reuse it for the new engine straight after the old one ends
             Assert.That(next.Started, Is.GreaterThan(engine.Started), "The app should have started a new engine");
             Assert.That(EngineStops(), Is.EqualTo(stopsBefore + 1), $"The {engine.Version} engine should stop before {version} installs");
         }
@@ -298,7 +298,7 @@ public sealed class InstallTests : AppTests
     private int EngineStops() =>
         Directory.GetFiles(AppPaths.InHome(Home).Logs, "engine-*.log").Sum(log =>
         {
-            // Shared, as a running engine has it open
+            // Shared, because a running engine has it open
             using var reader = new StreamReader(new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
             return reader.ReadToEnd().Split('\n').Count(line => line.Contains("Engine stopped", StringComparison.Ordinal));
         });
@@ -311,7 +311,7 @@ public sealed class InstallTests : AppTests
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or ElementNotAvailableException)
         {
-            // UI Automation reports a failure when the app quits before the invoke returns, as this one does
+            // This one quits before the invoke returns. UI Automation reports that as a failure
         }
     }
 
@@ -331,7 +331,7 @@ public sealed class InstallTests : AppTests
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or ElementNotAvailableException)
         {
-            // The app quits to install, which can be before the invoke returns
+            // The app quits to install, sometimes before the invoke returns
         }
     }
 
@@ -520,7 +520,7 @@ public sealed class InstallTests : AppTests
         Assert.That(process.ExitCode, Is.Zero, $"{Path.GetFileName(path)} should succeed");
     }
 
-    // Copied while whatever has it open keeps writing, as Windows does its notification store. Skipped if not there
+    // Copied while whatever has it open keeps writing, like Windows with its notification store. Skipped if not there
     private static void CopyOpen(string from, string to)
     {
         try
@@ -535,7 +535,7 @@ public sealed class InstallTests : AppTests
         }
     }
 
-    // Has each folder open as programs watching it do, which keeps anything from renaming the folders it's in
+    // Has each folder open as programs watching it do. That keeps anything from renaming the folders it's in
     private sealed class OpenFolders(IEnumerable<string> folders) : IDisposable
     {
         private readonly List<FileSystemWatcher> _watchers = [.. folders.Select(folder => new FileSystemWatcher(folder) { EnableRaisingEvents = true })];

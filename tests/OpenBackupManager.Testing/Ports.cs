@@ -5,7 +5,7 @@ namespace OpenBackupManager.Testing;
 
 public static class Ports
 {
-    // One free just now on this computer's loopback, for a listener that can't pick its own, as HttpListener can't
+    // One free just now on this computer's loopback, for a listener that can't pick its own, such as HttpListener
     public static int Free()
     {
         using var socket = new TcpListener(IPAddress.Loopback, 0);

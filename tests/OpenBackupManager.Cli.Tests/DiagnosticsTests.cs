@@ -138,7 +138,7 @@ public class DiagnosticsTests
         }
     }
 
-    // As when the terminal closes, which ends it at once, so the zip it was writing is left as it is
+    // As when the terminal closes and ends it at once, so the zip it was writing is left as it is
     [Test]
     public void Export_EndedWhileItsWriting_LeavesNoZipUnderItsName()
     {
@@ -166,7 +166,7 @@ public class DiagnosticsTests
 
     private string Saved() => Directory.GetFiles(_saveIn, "obm-diagnostics-*.zip").Single();
 
-    // Without macOS's own crash reports, which depend on what else has crashed on the machine this week
+    // Without macOS's own crash reports because they depend on what else has crashed on the machine this week
     private static List<string> Entries(string zip)
     {
         using var archive = ZipFile.OpenRead(zip);

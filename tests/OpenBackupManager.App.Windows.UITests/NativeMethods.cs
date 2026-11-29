@@ -44,7 +44,7 @@ internal static class NativeMethods
         _ = PInvoke.SendMessageTimeout(hwnd, PInvoke.WM_ENDSESSION, 1, logOff, SEND_MESSAGE_TIMEOUT_FLAGS.SMTO_ABORTIFHUNG, 5000, out _);
     }
 
-    // As an app reading the clipboard does, which keeps every other app from setting it until it's let go. Waits for
+    // As an app reading the clipboard does. That keeps every other app from setting it until it's let go. Waits for
     // another that has it, such as remote desktop passing on what was last copied
     public static void HoldClipboard()
     {

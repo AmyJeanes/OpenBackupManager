@@ -30,11 +30,11 @@ public sealed class CrashTests : AppTests
 
         crash.Close();
         Quit();
-        // Opens the flyout, which it only does when there's no new crash to show
+        // Opens the flyout. It only does that when there's no new crash to show
         LaunchAgain();
     }
 
-    // Clipboard managers and remote desktop have the clipboard open for moments, which can be as Copy report is clicked
+    // Clipboard managers and remote desktop have the clipboard open for moments, sometimes as Copy report is clicked
     [Test]
     public void CopyReport_WhileAnotherAppHasTheClipboard_SaysSo_AndCopiesOnceItsFree()
     {
@@ -105,7 +105,7 @@ public sealed class CrashTests : AppTests
             .And.Not.Contain("The last run"));
     }
 
-    // Only there while it's shown, as UI Automation leaves out what's collapsed
+    // Only there while it's shown, because UI Automation leaves out what's collapsed
     private static AutomationElement? CantCopy(Window crash) => crash.FindFirstDescendant(c => c.ByAutomationId("CantCopyText"));
 
     private void Crash(string item)

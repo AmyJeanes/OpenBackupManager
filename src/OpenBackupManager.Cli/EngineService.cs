@@ -28,7 +28,7 @@ internal abstract class EngineService(string? home, string obmd, string obm, Fun
     // Whether the service manager has stopped starting an engine that keeps failing. launchd never does
     public virtual bool HasGivenUp => false;
 
-    // Whether the user has switched it off in the OS's settings, which only macOS has, in WhereToSwitchOn
+    // Whether the user has switched it off in the OS's settings, at WhereToSwitchOn. Only macOS has this
     public virtual bool SwitchedOff => false;
 
     public virtual string? WhereToSwitchOn => null;

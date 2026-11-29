@@ -30,7 +30,7 @@ internal static class Diagnostics
         var crashes = CrashReports.List(paths);
         var config = File.Exists(paths.ConfigFile);
 
-        // Named once it's complete, so one cut off, as by Ctrl+C or the terminal closing, isn't taken for it
+        // Named once it's complete, so one cut off, such as by Ctrl+C or the terminal closing, isn't taken for it
         var partial = file + ".partial";
         FileStream stream;
         try
@@ -174,7 +174,7 @@ internal static class Diagnostics
     }
 
     // The installed app's updates, and why one didn't install. Every app Velopack updates logs to the same folder, so
-    // only the files named after the app's package, which Velopack rolls over to .old at 1 MB
+    // only the files named after the app's package. Velopack rolls them over to .old at 1 MB
     private static IEnumerable<string> VelopackLogs(Func<bool> installed)
     {
         if (!OperatingSystem.IsWindows() || !installed())

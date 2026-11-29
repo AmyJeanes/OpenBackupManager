@@ -6,8 +6,8 @@ using OpenBackupManager.Core.Platform;
 
 namespace OpenBackupManager.Platform.MacOS;
 
-// Through Apple's security tool rather than Security.framework, as macOS lets the tool read what it saved after an
-// update without a password prompt, which it doesn't for an unsigned build
+// Through Apple's security tool rather than Security.framework, because macOS lets the tool read what it saved
+// after an update without a password prompt. It doesn't for an unsigned build
 [SupportedOSPlatform("macos")]
 public sealed class Keychain(string prefix, string file) : ISecretStore
 {
@@ -47,7 +47,7 @@ public sealed class Keychain(string prefix, string file) : ISecretStore
             throw new ArgumentException($"The Keychain's security tool takes commands of up to {MaxCommand} bytes, and saving this secret needs more", nameof(secret));
         }
 
-        // Through its input, as any program can see a command line
+        // Through its input, because any program can see a command line
         var (exitCode, _, error) = await SecurityAsync("save", name, command + "\n", ["-i"], cancellationToken);
         if (exitCode != 0)
         {
@@ -98,8 +98,8 @@ public sealed class Keychain(string prefix, string file) : ISecretStore
         return [.. names.Distinct().Order(StringComparer.Ordinal)];
     }
 
-    // Base64, as -w prints a secret with anything outside printable ASCII as hex, which can't be told apart from text.
-    // Quoted all the same, as an empty secret would leave -w with no value, and the tool would ask for one
+    // Base64, because -w prints a secret with anything outside printable ASCII as hex. That can't be told apart from
+    // text. Quoted all the same, because an empty secret would leave -w with no value, and the tool would ask for one
     internal string SaveCommand(string name, Secret secret) =>
         string.Join(' ',
             "add-generic-password", "-U", "-s", Quote(Service(name)), "-a", Quote(name),

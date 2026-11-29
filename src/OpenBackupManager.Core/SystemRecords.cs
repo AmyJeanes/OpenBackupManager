@@ -12,8 +12,9 @@ public static class SystemRecords
 
     private static readonly TimeSpan JournalTimeout = TimeSpan.FromSeconds(30);
 
-    // Their crashes, hangs and .NET's errors in Windows' Application log, oldest first. Only those of the programs in
-    // folders, such as this user's profile, as the log is the whole PC's and redaction only knows this user's details
+    // Their crashes, hangs and .NET's errors in Windows' Application log, oldest first. Only those of the programs
+    // in folders, such as this user's profile, because the log is the whole PC's and redaction only knows this user's
+    // details
     [SupportedOSPlatform("windows")]
     public static string WindowsEvents(IReadOnlyList<string> exes, IReadOnlyList<string> folders, DateTimeOffset since)
     {

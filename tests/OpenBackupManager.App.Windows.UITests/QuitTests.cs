@@ -50,7 +50,7 @@ public sealed class QuitTests : AppTests
         Quit(asks: false);
     }
 
-    // The flyout stays, as signing out is heard through its window
+    // The flyout stays, because signing out is heard through its window
     [Test]
     public void AltF4OnTheFlyout_Asks_AndAfterCancelTheTrayAndSigningOutStillWork()
     {
@@ -70,7 +70,7 @@ public sealed class QuitTests : AppTests
         }
     }
 
-    // As taskkill without /f does, which a question would keep waiting
+    // As taskkill without /f does. A question would keep it waiting
     [Test]
     public void ACloseFromAnotherProgram_QuitsWithoutAsking()
     {

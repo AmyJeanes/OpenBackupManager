@@ -24,7 +24,7 @@ var homeOption = new Option<string>("--home")
 // The tray app starts it with app, so its Quit stops only an engine it started, and obm service install with service
 var startedByOption = new Option<EngineStarter>("--started-by") { Hidden = true };
 
-// The service's own definition, which the engine removes if obmd is removed, as nothing else would
+// The service's own definition, which the engine removes if obmd is removed, because nothing else would
 var serviceFileOption = new Option<string?>("--service-file") { Hidden = true };
 
 // For obm data remove, which runs it once the engine has stopped
@@ -46,8 +46,8 @@ command.SetAction((parseResult, cancellationToken) =>
 });
 
 // The host handles Ctrl+C and SIGTERM itself. System.CommandLine's own handling would end the process if stopping took
-// over 2 seconds, so it's turned off. Its error handler too, which would print an error and exit rather than let it
-// crash, so it's reported
+// over 2 seconds, so it's turned off. Its error handler is too, because it would print an error and exit rather than
+// let it crash and be reported
 return await command.Parse(args).InvokeAsync(new InvocationConfiguration { ProcessTerminationTimeout = null, EnableDefaultExceptionHandler = false });
 
 static async Task<int> RunAsync(AppPaths paths, EngineOptions options, CancellationToken cancellationToken)
@@ -64,8 +64,8 @@ static async Task<int> RunAsync(AppPaths paths, EngineOptions options, Cancellat
         return 1;
     }
 
-    // Made first so one it can't make or write to is explained, as when a file has its name or it belongs to someone
-    // else, rather than crashing it
+    // Made first so one it can't make or write to is explained, such as when a file has its name or it belongs to
+    // someone else, rather than crashing it
     ProcessLock? taken;
     try
     {
@@ -141,7 +141,7 @@ static async Task<int> RunAsync(AppPaths paths, EngineOptions options, Cancellat
     return update.ExitCode;
 }
 
-// The log's file can't write its last lines as it's closed when the disk is full, which shouldn't crash an engine that
+// The log's file can't write its last lines as it's closed when the disk is full. That shouldn't crash an engine that
 // has already stopped
 static void Dispose(IHost host)
 {

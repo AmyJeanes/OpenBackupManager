@@ -12,7 +12,7 @@ internal static class CrashEvents
     internal const string ApplicationHang = "Application Hang";
 
     // Windows reuses process IDs, so only events from after the process started count. Windows' own entries can be
-    // turned off, as they are on GitHub's runners, so .NET's entry will do on its own
+    // turned off (they are on GitHub's runners), so .NET's entry will do on its own
     [SupportedOSPlatform("windows")]
     public static CrashEvent? Find(string exe, int processId, DateTimeOffset started)
     {
@@ -45,9 +45,9 @@ internal static class CrashEvents
         return null;
     }
 
-    // Why .NET ended the process, with the stack, as for a stack overflow or FailFast. The crashing process writes it
-    // itself, so it's the event's own process. Windows can give the ID to another process once the app ends, so the
-    // exe must be named in it too, which it is whatever language the rest is in
+    // Why .NET ended the process, with the stack, such as for a stack overflow or FailFast. The crashing process
+    // writes it itself, so it's the event's own process. Windows can give the ID to another process once the app ends,
+    // so the exe must be named in it too. It is, whatever language the rest is in
     [SupportedOSPlatform("windows")]
     private static CrashEvent? RuntimeEntry(string exe, int processId, DateTimeOffset started)
     {
@@ -86,8 +86,8 @@ internal static class CrashEvents
     internal static bool IsOf(string? provider, IReadOnlyList<object?> values, string exe, int processId) =>
         values.Any(v => v is string name && name.Equals(exe, StringComparison.OrdinalIgnoreCase)) && ProcessIdIn(provider, values) == processId;
 
-    // From its place in Application Error's or Application Hang's data, as other values look like IDs too. A number in
-    // Windows 11's entries, and hex in Windows 10's, without the 0x their message adds
+    // From its place in Application Error's or Application Hang's data, because other values look like IDs too.
+    // A number in Windows 11's entries, and hex in Windows 10's, without the 0x their message adds
     internal static int? ProcessIdIn(string? provider, IReadOnlyList<object?> values) =>
         ValueIn(provider, values, error: 8, hang: 2) switch
         {

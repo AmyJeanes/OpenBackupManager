@@ -282,8 +282,8 @@ public class ServiceTests
         }
     }
 
-    // A folder in its place stands in for one it can't write to, as when a tool run with sudo left its folder belonging
-    // to root, without changing the folder other services are in
+    // A folder in its place stands in for one it can't write to, such as when a tool run with sudo left its folder
+    // belonging to root, without changing the folder other services are in
     [Test]
     public void Install_WhereItsFileCantBeWritten_SaysSo_AndLeavesAnEngineStartedByHandRunning()
     {
@@ -309,7 +309,7 @@ public class ServiceTests
         }
     }
 
-    // As when the engine was stopped and then started by hand, which would otherwise keep running
+    // As when the engine was stopped and then started by hand. It would otherwise keep running
     [Test]
     public async Task Uninstall_StopsAnEngineStartedAnotherWay()
     {
@@ -380,7 +380,7 @@ public class ServiceTests
     [Test]
     public async Task WithoutAHome_TheEngineUsesTheShellsFolders()
     {
-        // Kept until after the service is uninstalled, which finds it through them
+        // Kept until after the service is uninstalled because uninstalling finds it through them
         using var config = new EnvironmentVariable("XDG_CONFIG_HOME", Path.Combine(_home, "XDG_CONFIG_HOME"));
         using var state = new EnvironmentVariable("XDG_STATE_HOME", Path.Combine(_home, "XDG_STATE_HOME"));
         using var cache = new EnvironmentVariable("XDG_CACHE_HOME", Path.Combine(_home, "XDG_CACHE_HOME"));
@@ -425,7 +425,7 @@ public class ServiceTests
         }
     }
 
-    // Until it exits, as one still stopping takes a connection and closes it
+    // Until it exits because one still stopping takes a connection and closes it
     private async Task StopAsync()
     {
         using var engine = await EngineClient.ConnectAsync(AppPaths.InHome(_home), TimeSpan.FromSeconds(2), CancellationToken.None);

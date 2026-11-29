@@ -11,11 +11,11 @@ using SetupQuestion = OpenBackupManager.Core.Protocol.SetupQuestion;
 namespace OpenBackupManager.Engine;
 
 // Sets remotes up through rclone's own questions, each with an rcd of its own while it lasts. It writes a copy of the
-// remote's config, which replaces its own only once it's set up, so one stopped part way, or one being set up again,
-// leaves what was there. A new one is added to config.toml last, which starts its own rcd
+// remote's config. The copy replaces its own only once it's set up, so one stopped part way, or one being set up
+// again, leaves what was there. A new one is added to config.toml last, which starts its own rcd
 internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, RcloneConfig rcloneConfig, Remotes remotes, ILogger<Setups> logger)
 {
-    // The account's section in the remote's config, as crypt over it would be [crypt]
+    // The account's section in the remote's config, named the way crypt over it would be [crypt]
     internal const string Section = "remote";
 
     private readonly HashSet<string> _settingUp = [];
@@ -64,7 +64,7 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
                 var started = await Rcd.StartAsync(options, cancellationToken);
                 try
                 {
-                    // Before anything's written, as without it rclone writes the config in plain text
+                    // Before anything's written, because without it rclone writes the config in plain text
                     await started.Client.UnlockConfigAsync(password.Reveal(), cancellationToken);
                 }
                 catch
@@ -115,7 +115,7 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
         }
     }
 
-    // A step's failure, as rclone's and the engine's own both say what's wrong
+    // A step's failure: rclone's and the engine's own both say what's wrong
     internal static async Task<T> RcloneAsync<T>(string id, Func<Task<T>> step)
     {
         try
@@ -215,13 +215,13 @@ internal sealed class Setup(
     Rcd rcd,
     string copy) : IAsyncDisposable
 {
-    // How often it looks whether rclone's step is waiting for a sign-in, as rclone doesn't say
+    // How often it looks whether rclone's step is waiting for a sign-in, because rclone doesn't say
     private static readonly TimeSpan SignInCheck = TimeSpan.FromMilliseconds(100);
 
     // rclone's, for a sign-in pasted from rclone authorize on another device
     private const string PastedSignIn = "config_token";
 
-    // Cancelled as it ends, as rclone's step can outlast the client's call, such as one waiting for a sign-in
+    // Cancelled as it ends, because rclone's step can outlast the client's call, such as one waiting for a sign-in
     private readonly CancellationTokenSource _ending = new();
 
     private bool _ended;
@@ -229,7 +229,7 @@ internal sealed class Setup(
     // rclone's latest, which may still be going
     private Task<Rclone.SetupQuestion?>? _step;
 
-    // Once rclone's questions are done, as only then can it reach the remote
+    // Once rclone's questions are done, because only then can it reach the remote
     private bool _signedIn;
 
     // Which of our own it's at
@@ -286,7 +286,7 @@ internal sealed class Setup(
         _ending.Dispose();
     }
 
-    // A blank sign-in is asked for again, as rclone would take it as nothing to change and carry on without one
+    // A blank sign-in is asked for again, because rclone would take it as nothing to change and carry on without one
     private Task AnswerRcloneAsync(string answer, CancellationToken cancellationToken)
     {
         if (Question is { Name: PastedSignIn } question && string.IsNullOrWhiteSpace(answer))
@@ -324,8 +324,8 @@ internal sealed class Setup(
     private async Task SignedInAsync(CancellationToken cancellationToken) =>
         await NextAsync(await _step!.WaitAsync(cancellationToken), cancellationToken);
 
-    // rclone often suggests only the answer that changes something, such as true alone for local's nounc, which is
-    // false unless changed, so the default is added, and a yes or no always has both, as nothing else is taken
+    // rclone often suggests only the answer that changes something, such as true alone for local's nounc (false unless
+    // changed), so the default is added. A yes or no always has both, because nothing else is taken
     internal static SetupQuestion Offered(Rclone.SetupQuestion asked)
     {
         var choices = asked.Choices.Select(choice => new SetupChoice(choice.Value, choice.Help)).ToList();
@@ -369,8 +369,8 @@ internal sealed class Setup(
         await AskOwnAsync(null, cancellationToken);
     }
 
-    // Now rather than as its rcd stops, which frees rclone's sign-in port for the next, and seen to end, or the engine
-    // would log its failure as one nothing saw
+    // Now rather than as its rcd stops, to free rclone's sign-in port for the next. Seen to end, or the engine would
+    // log its failure as one nothing saw
     private async Task StopAsync(Task step)
     {
         try

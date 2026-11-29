@@ -21,14 +21,14 @@ public sealed class RemoteSetup
         _client = client;
         _name = name;
         // Advanced options are hidden until other backends are offered, and each backend has some. rclone doesn't open
-        // a browser to sign in, as the client does, where the person is, which rclone may not be, such as in a service
+        // a browser to sign in. The client opens it where the person is. rclone may not be there, such as in a service
         _parameters = new Dictionary<string, string>(parameters) { ["config_fs_advanced"] = "false", ["config_auth_no_browser"] = "true" };
     }
 
     public async Task<SetupQuestion?> StartAsync(string type, CancellationToken cancellationToken) =>
         await NextAsync(await _client.CreateConfigAsync(_name, type, _parameters, cancellationToken), cancellationToken);
 
-    // An empty password stays empty, as obscuring makes it something
+    // An empty password stays empty, because obscuring makes it something
     public async Task<SetupQuestion?> AnswerAsync(string answer, CancellationToken cancellationToken)
     {
         var asked = _asked ?? throw new InvalidOperationException("There's no question waiting for an answer");
@@ -40,8 +40,8 @@ public sealed class RemoteSetup
         return await NextAsync(await _client.ContinueConfigAsync(_name, _parameters, _state!, answer, cancellationToken), cancellationToken);
     }
 
-    // A step with no question goes straight on, as rclone's own prompt does, and its error comes with the next. One
-    // that's followed by another error rather than a question stops it, as nothing new would be asked to fix it
+    // A step with no question goes straight on, like rclone's own prompt, and its error comes with the next. One
+    // that's followed by another error rather than a question stops it, because nothing new would be asked to fix it
     private async Task<SetupQuestion?> NextAsync(ConfigStep step, CancellationToken cancellationToken)
     {
         _asked = null;
@@ -87,7 +87,7 @@ public sealed class RemoteSetup
 }
 
 /// <summary>
-/// One of rclone's setup questions, in its own words, which are only in English. Choices are the answers it suggests,
+/// One of rclone's setup questions, in its own words (only in English). Choices are the answers it suggests,
 /// and Exclusive says it has to be one of them. Error is what rclone said about the step before, if anything
 /// </summary>
 public sealed record SetupQuestion(

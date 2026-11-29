@@ -5,7 +5,7 @@ using OpenBackupManager.Core.Protocol;
 
 namespace OpenBackupManager.Cli.Tests;
 
-// With what the engine does standing in for it, as only on Linux is there no store until one is chosen
+// With what the engine does standing in for it, because only on Linux is there no store until one is chosen
 public class StoreChoiceTests
 {
     private const string File = "/home/amy/.local/state/openbackupmanager/secrets.json";

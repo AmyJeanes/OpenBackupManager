@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace OpenBackupManager.Rclone;
 
 /// <summary>
-/// An rclone rcd, which the engine runs one of for each remote, reached through rc on a Unix socket in a folder only
+/// An rclone rcd. The engine runs one for each remote. It's reached through rc on a Unix socket in a folder only
 /// the user can open, so it needs no password
 /// </summary>
 public sealed class Rcd : IAsyncDisposable
@@ -36,14 +36,14 @@ public sealed class Rcd : IAsyncDisposable
     public static async Task<Rcd> StartAsync(RcdOptions options, CancellationToken cancellationToken)
     {
         // Only this home's engine starts one here, so one answering was left by an engine that ended without
-        // stopping it, as on macOS, which has no KillOnParentExit. A killed one leaves its socket, which stops the
-        // next binding it
+        // stopping it, such as on macOS (it has no KillOnParentExit). A killed one leaves its socket, which stops
+        // the next binding it
         await ClearLeftBehindAsync(options.Socket, cancellationToken);
 
         using var none = File.OpenNullHandle();
         var start = new ProcessStartInfo(options.Rclone)
         {
-            // Its own config and cache, as rclone's defaults are the user's own rclone's
+            // Its own config and cache, because rclone's defaults are the user's own rclone's
             ArgumentList =
             {
                 "rcd", "--rc-addr", "unix://" + options.Socket, "--rc-no-auth", "--config", options.Config,
@@ -53,7 +53,7 @@ public sealed class Rcd : IAsyncDisposable
                 // As much as the engine keeps of its own
                 "--log-file-max-size", "10M", "--log-file-max-backups", "7",
             },
-            // None of the engine's, not even its console, as rclone writes everything to its log file, its crashes too
+            // None of the engine's, not even its console: rclone writes everything to its log file, its crashes too
             StandardInputHandle = none,
             StandardOutputHandle = none,
             StandardErrorHandle = none,
@@ -62,7 +62,7 @@ public sealed class Rcd : IAsyncDisposable
         };
 
         // rclone reads these as settings, and any set are for the user's own rclone. With a _ before it, it's where a
-        // parent rclone left its config's key, which would win over the password. OBM_ secrets are the engine's, such
+        // parent rclone left its config's key. That would win over the password. OBM_ secrets are the engine's, such
         // as the config password, kept from rclone as config/unlock keeps the password from its environment
         var leftOut = start.Environment.Keys.Where(name =>
             name.TrimStart('_').StartsWith("RCLONE_", StringComparison.OrdinalIgnoreCase)

@@ -12,7 +12,7 @@
     // No more than it needs: shared folders need the all-files scope. SharePoint would also need Sites.Read.All, which
     // the registration doesn't have
     "access_scopes": "Files.ReadWrite.All offline_access",
-    // Your own OneDrive, personal or work or school, as SharePoint isn't offered yet
+    // Your own OneDrive, personal or work or school, because SharePoint isn't offered yet
     "config_type": "onedrive"
   },
 

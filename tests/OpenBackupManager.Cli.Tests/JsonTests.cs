@@ -4,7 +4,7 @@ using OpenBackupManager.Core.Protocol;
 
 namespace OpenBackupManager.Cli.Tests;
 
-// Scripts read these names, so a change here breaks them, as one to the protocol would break the app
+// Scripts read these names, so a change here breaks them the same as one to the protocol would break the app
 public class JsonTests
 {
     [Test]

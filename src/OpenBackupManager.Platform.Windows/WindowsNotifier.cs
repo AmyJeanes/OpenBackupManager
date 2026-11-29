@@ -14,8 +14,8 @@ namespace OpenBackupManager.Platform.Windows;
 // isn't running
 public sealed partial class WindowsNotifier : INotifier, IDisposable
 {
-    // WPN_E_PLATFORM_UNAVAILABLE, as when Windows' notification services are off, which debloating tools and some
-    // organisations' policies do
+    // WPN_E_PLATFORM_UNAVAILABLE, such as when Windows' notification services are off. Debloating tools and some
+    // organisations' policies turn them off
     private const int PlatformUnavailable = unchecked((int)0x803E0105);
 
     // Windows groups notifications by the app's ID. Velopack gives the installed app its Start menu shortcut's ID,

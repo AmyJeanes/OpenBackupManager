@@ -34,7 +34,7 @@ public class ConfigWatcherTests
         Assert.That(watcher.Config.Updates.Prereleases, Is.True);
     }
 
-    // Or another user holding it would stop it being read. Made before, as in a home others can reach
+    // Or another user holding it would stop it being read. Made before, such as in a home others can reach
     [Test]
     [Platform(Exclude = "Win")]
     [UnsupportedOSPlatform("windows")]

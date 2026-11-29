@@ -269,7 +269,7 @@ public class SecretServiceTests
         return (Value("label"), Value("secret"));
     }
 
-    // Only what's put on it, without starting anything else when a name is called, as a session bus would
+    // Only what's put on it. Unlike a session bus, it starts nothing else when a name is called
     private (Process Bus, string Address) StartBus(string socket)
     {
         var config = Path.Combine(_folder, socket + ".conf");

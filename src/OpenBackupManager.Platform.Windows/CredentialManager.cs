@@ -113,7 +113,7 @@ public sealed unsafe class CredentialManager(string prefix) : ISecretStore
         }
     }
 
-    // So what goes wrong comes back in the task, as from any other store
+    // So what goes wrong comes back in the task, the same as with any other store
     private static Task<T> Run<T>(Func<T> call, CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)

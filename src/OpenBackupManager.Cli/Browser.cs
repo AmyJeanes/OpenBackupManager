@@ -14,8 +14,8 @@ internal static class Browser
         && string.IsNullOrEmpty(environment("SSH_TTY"))
         && (!OperatingSystem.IsLinux() || !string.IsNullOrEmpty(environment("DISPLAY")) || !string.IsNullOrEmpty(environment("WAYLAND_DISPLAY")));
 
-    // False if it couldn't, as when xdg-open has nothing to open it with. xdg-open can wait for a browser it starts,
-    // so one still running after a few seconds counts as opened
+    // False if it couldn't, such as when xdg-open has nothing to open it with. xdg-open can wait for a browser it
+    // starts, so one still running after a few seconds counts as opened
     public static bool TryOpen(string link)
     {
         var start = OperatingSystem.IsWindows() ? new ProcessStartInfo(link) { UseShellExecute = true }

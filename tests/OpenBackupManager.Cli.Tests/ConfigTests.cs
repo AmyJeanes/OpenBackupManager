@@ -145,7 +145,7 @@ public class ConfigTests
         }
     }
 
-    // In the order they're found, rather than errors first, as a script can sort them itself
+    // In the order they're found, rather than errors first, because a script can sort them itself
     [Test]
     public void Validate_Json_HasEveryProblem()
     {
@@ -176,7 +176,7 @@ public class ConfigTests
         }
     }
 
-    // As a service would read it, as it doesn't have them
+    // As a service would read it, because it doesn't have them
     [Test]
     public void Validate_LeavesOutEnvVars_UnlessAsked()
     {

@@ -6,7 +6,7 @@ using OpenBackupManager.Core.Protocol;
 
 namespace OpenBackupManager.Cli.Tests;
 
-// Answers hello on a home's socket as an engine of another protocol does, until disposed
+// Answers hello on a home's socket like an engine of another protocol, until disposed
 internal sealed class AnotherProtocolEngine : IDisposable
 {
     private readonly string _name;

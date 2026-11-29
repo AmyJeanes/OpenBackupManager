@@ -76,8 +76,8 @@ public static class UserPath
         return true;
     }
 
-    // Unexpanded, as writing back an expanded value would fix every %VARIABLE% in it. Null for a value that isn't a
-    // string, which writing a string over would destroy
+    // Unexpanded, because writing back an expanded value would fix every %VARIABLE% in it. Null for a value that
+    // isn't a string, because writing a string over it would destroy it
     private static (string Value, RegistryValueKind Kind)? Read(RegistryKey key)
     {
         if (key.GetValue(Name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) is not { } value)

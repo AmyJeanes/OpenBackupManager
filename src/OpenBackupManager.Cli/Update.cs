@@ -71,9 +71,9 @@ internal static class Update
             }
 
             Console.WriteLine($"Updating from {current} to {newest.Version}");
-            // Noted before obmd is replaced, as the engine may restart soon after
+            // Noted before obmd is replaced, because the engine may restart soon after
             var before = await RunningAsync(paths, cancellationToken);
-            // In a folder only this user can open, as the temp folder may be shared
+            // In a folder only this user can open, because the temp folder may be shared
             DirectoryInfo temp;
             try
             {
@@ -136,7 +136,7 @@ internal static class Update
         }
     }
 
-    // From installed-by, which a package or image puts beside the programs, as they're updated another way
+    // From installed-by, which a package or image puts beside the programs because they're updated another way
     private static string? HowToUpdateInstead(string folder, SemanticVersion current, SemanticVersion newest)
     {
         if (InstalledBy(folder) is not { } by)
@@ -181,7 +181,7 @@ internal static class Update
         string.Equals(Convert.ToHexStringLower(hash), digest["sha256:".Length..], StringComparison.OrdinalIgnoreCase);
 
     // Each file unpacked beside the one it replaces, then renamed over it, so a program is never half written. obmd
-    // goes last, as the engine acts on it. Nothing is renamed unless the bytes unpacked have the hash GitHub gives
+    // goes last, because the engine acts on it. Nothing is renamed unless the bytes unpacked have the hash GitHub gives
     [UnsupportedOSPlatform("windows")]
     internal static void Replace(string tarball, string folder, string name, string digest)
     {
@@ -231,8 +231,8 @@ internal static class Update
         using var reader = new TarReader(gzip);
         while (reader.GetNextEntry() is { } entry)
         {
-            // Only files at its top level, as the guide unpacks it into a folder of its own, which keeps a name such as
-            // ../x from writing outside it
+            // Only files at its top level, because the guide unpacks it into a folder of its own. That keeps a name
+            // such as ../x from writing outside it
             if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile) || entry.Name.Contains('/'))
             {
                 continue;
@@ -242,7 +242,7 @@ internal static class Update
             var from = Path.Combine(folder, $".{entry.Name}.update");
             entry.ExtractToFile(from, overwrite: true);
             unpacked.Add((from, to));
-            // Who can run or read it stays as it was, as unpacking applies this process's umask, which may be stricter
+            // Who can run or read it stays as it was: unpacking applies this process's umask, which may be stricter
             File.SetUnixFileMode(from, File.Exists(to) ? File.GetUnixFileMode(to) : entry.Mode);
         }
     }
@@ -255,7 +255,7 @@ internal static class Update
     }
 
     // A service restarts the engine into the new obmd once its UpdateWatcher notices it. One started another way only
-    // says so, as nothing would start it again
+    // says so, because nothing would start it again
     private static async Task<int> RestartedAsync(AppPaths paths, EngineService? service, StatusResult? before, SemanticVersion version, CancellationToken cancellationToken)
     {
         if (before is null)
@@ -270,7 +270,7 @@ internal static class Update
             return 0;
         }
 
-        // As a new engine wouldn't start with it, the engine waits for it to be fixed before restarting
+        // The engine waits for it to be fixed before restarting, because a new engine wouldn't start with it
         if (before.ConfigProblems.Any(p => p.IsError))
         {
             Console.WriteLine($"The engine is still running {before.Version.Split('+')[0]} because config.toml has an error. obm status says what it is. Once it's fixed, the engine restarts to run {version}");

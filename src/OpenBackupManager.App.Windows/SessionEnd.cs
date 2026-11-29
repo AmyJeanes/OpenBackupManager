@@ -4,7 +4,7 @@ using WinUIEx.Messaging;
 
 namespace OpenBackupManager.App.Windows;
 
-// Windows' notice that it's signing out or shutting down. A window app gets no signal as a console one does, only this
+// Windows' notice that it's signing out or shutting down. A window app gets no signal like a console one, only this
 // message to each of its top-level windows, after which Windows ends it. The flyout's window hears it, since it's open
 // for as long as the app runs, while the tray icon's window is message-only and doesn't
 public sealed class SessionEnd : IDisposable

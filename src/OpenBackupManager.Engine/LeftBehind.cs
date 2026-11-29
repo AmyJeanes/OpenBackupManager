@@ -13,7 +13,7 @@ internal static partial class LeftBehind
 {
     public static async Task ClearAsync(AppPaths paths, ILogger logger, CancellationToken cancellationToken)
     {
-        // First, as another user's link could lead anywhere, and a socket there name a process of this user's to stop
+        // First: another user's link could lead anywhere, and a socket there name a process of this user's to stop
         RunFolder.Create(paths);
         var run = RunFolder.Path(paths);
         var sockets = Directory.EnumerateFiles(run, "rc-*.sock")

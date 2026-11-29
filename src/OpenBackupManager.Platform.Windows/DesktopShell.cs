@@ -44,7 +44,7 @@ public static class DesktopShell
             view.GetItemObject(_SVGIO.SVGIO_BACKGROUND, out IDispatch dispatch);
             var folderView = (IShellFolderViewDual)dispatch;
 
-            // So the program can open its window in front, as this one could since the user just started it
+            // So the program can open its window in front. This one could, because the user just started it
             PInvoke.AllowSetForegroundWindow(PInvoke.ASFW_ANY);
             using var argumentsText = ComVariant.Create(arguments);
             ((IShellDispatch2)folderView.get_Application()).ShellExecute((BSTR)fileText, argumentsText, default, default, default);
@@ -60,7 +60,7 @@ public static class DesktopShell
         }
     }
 
-    // Not when this process runs as another user, as with Run as different user, when Explorer would start it as them
+    // Not when this process runs as another user, such as with Run as different user. Explorer would start it as them
     private static bool ShellIsThisUsers()
     {
         var shell = PInvoke.GetShellWindow();

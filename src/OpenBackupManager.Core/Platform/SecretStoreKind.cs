@@ -28,7 +28,7 @@ public static class SecretStoreKinds
     // For a sentence, such as "Secrets are kept in Credential Manager"
     public static string Title(this SecretStoreKind kind) => All.Single(k => k.Kind == kind).Title;
 
-    // Linux has none, as Secret Service can't be read while you're not signed in with your password
+    // Linux has none, because Secret Service can't be read while you're not signed in with your password
     public static SecretStoreKind? DefaultOn(OSPlatform os) =>
         os == OSPlatform.Windows ? SecretStoreKind.CredentialManager : os == OSPlatform.OSX ? SecretStoreKind.Keychain : null;
 

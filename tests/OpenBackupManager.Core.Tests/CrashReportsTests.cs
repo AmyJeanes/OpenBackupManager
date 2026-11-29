@@ -152,7 +152,7 @@ public class CrashReportsTests
         }
     }
 
-    // As the app's UI thread can while a crash on another thread is closing it, which would never show it
+    // As the app's UI thread can while a crash on another thread is closing it. That would never show it
     [Test]
     public void TakeNew_WhileThisCopyIsCrashing_LeavesTheReportForTheNextStart()
     {
@@ -298,7 +298,7 @@ public class CrashReportsTests
         }
     }
 
-    // Or another user holding one left by a crash would stop the next start reading it. Made before, as in a home
+    // Or another user holding one left by a crash would stop the next start reading it. Made before, such as in a home
     // others can reach
     [Test]
     [Platform(Exclude = "Win")]
@@ -389,7 +389,7 @@ public class CrashReportsTests
         Assert.That(_reports.RepeatOf(RunFrom(TimeSpan.FromSeconds(10))), Is.EqualTo(Path.GetFileName(report)));
     }
 
-    // Also when the report came after it started, as the next start writes one about a run that left its running file
+    // Also when the report came after it started. The next start writes one about a run that left its running file
     [Test]
     public void RepeatOf_ARunThatReportedTheLastOne()
     {
@@ -436,7 +436,7 @@ public class CrashReportsTests
     [Test]
     public void RepeatOf_NotTheFirst() => Assert.That(_reports.RepeatOf(RunFrom(TimeSpan.Zero)), Is.Null);
 
-    // As one renamed by hand, which mustn't stop the next start
+    // Such as one renamed by hand, which mustn't stop the next start
     [Test]
     public void RepeatOf_NotAReportItCantReadTheTimeOf()
     {

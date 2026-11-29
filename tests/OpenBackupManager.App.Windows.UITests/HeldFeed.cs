@@ -26,7 +26,7 @@ public sealed class HeldFeed : IDisposable
     public void Dispose()
     {
         _release.Cancel();
-        // Before the listener closes, as answers that are held abort through it
+        // Before the listener closes, because answers that are held abort through it
         Task[] answering;
         lock (_answering)
         {

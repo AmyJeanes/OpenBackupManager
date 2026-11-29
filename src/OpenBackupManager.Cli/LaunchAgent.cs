@@ -29,12 +29,12 @@ internal sealed class LaunchAgent(string? home, string obmd, string obm, Func<st
 
     private string Target => $"{Domain}/{Label}";
 
-    // launchd sends stderr nowhere unless told, and it's where a FailFast's message, or why it couldn't start, goes
+    // launchd sends stderr nowhere unless told. It's where a FailFast's message, or why it couldn't start, goes
     private string ErrorOutput => CrashReports.ErrorOutput(Home is null ? AppPaths.ForOS(OSPlatform.OSX, Environment) : AppPaths.InHome(Home));
 
     public override void Install()
     {
-        // As over SSH while nobody's signed in at the Mac, where bootstrap would fail
+        // Such as over SSH while nobody's signed in at the Mac, where bootstrap would fail
         if (TryRun("launchctl", "print", Domain).ExitCode != 0)
         {
             throw new ServiceException("you aren't signed in at this Mac, so launchd can't run the engine as a service. Sign in at the Mac first, or run obmd yourself instead");
@@ -70,8 +70,8 @@ internal sealed class LaunchAgent(string? home, string obmd, string obm, Func<st
         OnDisk(File, () => System.IO.File.Delete(File));
     }
 
-    // Started again if it crashes or fails, as KeepAlive does when the engine doesn't exit cleanly, but not once it's
-    // stopped on purpose
+    // Started again if it crashes or fails, but not once it's stopped on purpose. KeepAlive does this when the engine
+    // doesn't exit cleanly
     internal string Definition()
     {
         var variables = Variables("XDG_CONFIG_HOME").ToList();
@@ -126,7 +126,7 @@ internal sealed class LaunchAgent(string? home, string obmd, string obm, Func<st
     }
 
     // SMAppService.statusForLegacyURL, from macOS 13, which says if Login Items lets any agent's plist run. Reached
-    // through the Objective-C runtime, as .NET has no binding for it
+    // through the Objective-C runtime, because .NET has no binding for it
     private static class ServiceManagement
     {
         // SMAppServiceStatusRequiresApproval, which is what switching it off in Login Items gives

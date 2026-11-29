@@ -24,16 +24,16 @@ public abstract class AppTests
     // The app's Tray.IconId
     private const uint TrayIconId = 1;
 
-    // OBM_TEST_PUBLISHED is a folder from Publish-App.ps1, which CI tests instead of the build, as it's what ships.
-    // In full, as Windows keeps the tray icon's settings under the exe's path with only backslashes
+    // OBM_TEST_PUBLISHED is a folder from Publish-App.ps1. CI tests it instead of the build because it's what ships.
+    // In full, because Windows keeps the tray icon's settings under the exe's path with only backslashes
     private static readonly string BuiltAppPath = Environment.GetEnvironmentVariable("OBM_TEST_PUBLISHED") is { Length: > 0 } published
         ? Path.GetFullPath(Path.Combine(published, "OpenBackupManager.App.Windows.exe"))
         : typeof(AppTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "AppPath").Value!;
 
     private UIA3Automation _automation = null!;
 
-    // The flyout the app opens as it starts. Tests wait for it before using the tray, since it takes focus as it opens,
-    // which closes the tray menu
+    // The flyout the app opens as it starts. Tests wait for it before using the tray. Taking focus as it opens closes
+    // the tray menu
     protected Window LaunchFlyout { get; private set; } = null!;
 
     protected string Home { get; private set; } = "";
@@ -155,7 +155,7 @@ public abstract class AppTests
         return engine?.StatusAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    // As someone would from a terminal, rather than the app. With none of the test's handles, as its output would keep
+    // As someone would from a terminal, rather than the app. With none of the test's handles, or its output would keep
     // dotnet test waiting for it
     protected Process StartEngineByHand() =>
         Process.Start(new ProcessStartInfo(Path.Combine(Path.GetDirectoryName(AppPath)!, "obmd.exe"), ["--home", Home])
@@ -223,7 +223,7 @@ public abstract class AppTests
         }
     }
 
-    // Notifications are found in the notification centre rather than as they pop up, as CI has Do Not Disturb enabled.
+    // Notifications are found in the notification centre rather than as they pop up, because CI has Do Not Disturb on.
     // It shows every line after the title as one block of text, so the text can be any of those lines
     protected AutomationElement FindNotification(string title, string? text = null)
     {
@@ -288,7 +288,7 @@ public abstract class AppTests
     // Answering the question it asks first, unless config.toml says not to
     protected void Quit(bool asks = true)
     {
-        // Counted once its icon is on the taskbar and among them, which it isn't for a moment while its tooltip changes
+        // Counted once its icon is on the taskbar and among them. It isn't for a moment while its tooltip changes
         var icon = TrayIcon();
         var icons = Retry.While(TrayIcons, all => !all.Any(i => i.Contains(icon)), Timeout, throwOnTimeout: true, ignoreException: true).Result!.Count;
         ChooseFromTrayMenu("Quit");
@@ -352,13 +352,13 @@ public abstract class AppTests
     private Window WaitForWindow(Func<Window, bool> match) =>
         Retry.WhileNull(() => Windows().FirstOrDefault(w => match(w) && !NativeMethods.IsCloaked(w)), Timeout, throwOnTimeout: true, ignoreException: true).Result!;
 
-    // Its title is the app's name, as the main window's is
+    // Its title is the app's name, the same as the main window's
     private static bool IsQuitQuestion(Window window) => window.FindFirstDescendant(c => c.ByAutomationId("QuitButton")) is not null;
 
     private static bool IsFlyout(Window window) => window.FindFirstDescendant(c => c.ByAutomationId("Caption")) is not null;
 
     // UI Automation can list part of a window, such as where its content takes input, as a window of its own, so each
-    // is taken to its window. It can also report every window's process as 0, as it does in Windows Sandbox, so Windows
+    // is taken to its window. It can also report every window's process as 0 (it does in Windows Sandbox), so Windows
     // is asked instead. A window can close while they're listed, such as the notification centre after a click, so
     // callers that wait try again
     private IEnumerable<Window> Windows() =>
@@ -375,7 +375,7 @@ public abstract class AppTests
 
     private AutomationElement Taskbar() => _automation.GetDesktop().FindFirstChild(c => c.ByClassName("Shell_TrayWnd"))!;
 
-    // Including any left behind by copies that were ended, which stay until the mouse passes over them. An icon that
+    // Including any left behind by copies that were ended. They stay until the mouse passes over them. An icon that
     // goes while they're listed throws, so callers try again rather than count it as gone
     private List<Rectangle> TrayIcons() =>
         [.. Taskbar().FindAllDescendants(c => c.ByAutomationId("NotifyItemIcon"))

@@ -10,8 +10,8 @@ namespace OpenBackupManager.Engine;
 
 // Notices when an update, such as a .deb or .rpm, has replaced obmd under the running engine. Its service restarts it
 // into the new one, once config.toml has no error the new one would refuse to start with, but an engine started another
-// way only says so, as nothing would start it again. If obmd is removed, the engine removes its service, if it has one,
-// and stops. Not on Windows, where Velopack ends whatever runs from its folder before updating it
+// way only says so, because nothing would start it again. If obmd is removed, the engine removes its service, if it
+// has one, and stops. Not on Windows, where Velopack ends whatever runs from its folder before updating it
 public sealed partial class UpdateWatcher(
     EngineOptions options,
     ConfigWatcher config,
@@ -27,7 +27,7 @@ public sealed partial class UpdateWatcher(
 
     private static readonly TimeSpan VersionTimeout = TimeSpan.FromSeconds(10);
 
-    // Read as it's made, before the engine starts, as ExecuteAsync runs later on the thread pool, by when an update may
+    // Read as it's made, before the engine starts. ExecuteAsync runs later on the thread pool, by when an update may
     // already have replaced it. One in the moment before this, as the process starts, is missed until a restart
     private readonly (DateTime, long)? _started = options.Obmd is { } obmd ? Identity(obmd) : null;
 
@@ -36,7 +36,7 @@ public sealed partial class UpdateWatcher(
     // The version an update installed, while this engine still runs the one before it
     public string? Installed { get; private set; }
 
-    // The obmd this process runs, to watch. Not when run through dotnet, as in development
+    // The obmd this process runs, to watch. Not when run through dotnet, such as in development
     public static string? Running()
     {
         if (OperatingSystem.IsWindows() || Environment.ProcessPath is not { } path || Path.GetFileName(path) != "obmd")
@@ -125,7 +125,7 @@ public sealed partial class UpdateWatcher(
 
     // Or the service manager would fail to start it at each sign-in, such as once its package is removed, and only the
     // engine knows it's there. It's not stopped through the service manager, which would stop this engine as it stops;
-    // the engine exits with 0, which neither restarts. The file goes even if systemd can't be told, as without it
+    // the engine exits with 0, which neither restarts. The file goes even if systemd can't be told, because without it
     // there's nothing to start
     private void RemoveService(string file)
     {
@@ -180,7 +180,7 @@ public sealed partial class UpdateWatcher(
     }
 
     // An update brings a file built at another time, so it's told apart without reading all of it. Null once it's gone.
-    // Throws when it can't be told, as FileInfo.Exists is false for a file that can't be read as well as a missing one
+    // Throws when it can't be told: FileInfo.Exists is false for a file that can't be read as well as a missing one
     internal static (DateTime, long)? Identity(string path)
     {
         var file = new FileInfo(path);

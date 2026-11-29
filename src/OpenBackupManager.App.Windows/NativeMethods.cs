@@ -40,7 +40,7 @@ internal static class NativeMethods
         _ = PInvoke.SetWindowPos((HWND)hwnd, PInvoke.FindWindow("Shell_TrayWnd", null), 0, 0, 0, 0,
             SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
 
-    // Windows identifies a tray icon by the window that owns it and its ID, and WinUIEx keeps that window private,
+    // Windows identifies a tray icon by the window that owns it and its ID. WinUIEx keeps that window private,
     // so this asks with each of this thread's windows until one owns it.
     // Replace with TrayIcon.GetBounds once https://github.com/dotMorten/WinUIEx/issues/281 is released
     public static unsafe RectInt32? TrayIconBounds(uint id)

@@ -35,8 +35,8 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
 
     public void Start() => _running = Task.Run(() => KeepConnectedAsync(_stopping.Token));
 
-    // Stops trying to connect, and stops the engine if the app started it, as Quit does. Before an update installs, it
-    // stops it however it was started, as installing would end it anyway
+    // Stops trying to connect, and stops the engine if the app started it, the same as Quit. Before an update
+    // installs, it stops it however it was started, because installing would end it anyway
     public async Task QuitAsync(bool updating = false)
     {
         await StopConnectingAsync();
@@ -68,7 +68,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
         }
     }
 
-    // Whether Quit would stop the engine, as it does one the app started. Null when none is reached
+    // Whether Quit would stop the engine: it does if the app started it. Null when none is reached
     public async Task<EngineStarter?> StartedByAsync()
     {
         if (_engine is not { } engine)
@@ -87,7 +87,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
         }
     }
 
-    // For Velopack's hooks, as it ends whatever runs from the install folder after them. They have 15 seconds
+    // For Velopack's hooks, because it ends whatever runs from the install folder after them. They have 15 seconds
     public static void StopFor(string home)
     {
         try
@@ -115,7 +115,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
     // Until it exits it holds its lock, so a copy started straight after would find it still running
     private static async Task StopAsync(EngineClient engine, int processId, CancellationToken cancellationToken)
     {
-        // Already gone, as it can be since it said which process it is
+        // It can have exited since it said which process it is
         if (!Process.TryGetProcessById(processId, out var found))
         {
             return;
@@ -207,7 +207,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
                 return engine;
             }
 
-            // Exited during startup: another engine took the lock first, which one more try finds, or it can't run
+            // Exited during startup: another engine took the lock first (one more try finds it), or it can't run
             if (started.HasExited)
             {
                 LogExited(started.ExitCode);
@@ -219,7 +219,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
         return null;
     }
 
-    // With no console and none of the app's handles, which would keep whatever started the app waiting for the engine
+    // With no console and none of the app's handles. Those would keep whatever started the app waiting for the engine
     private Process StartEngine()
     {
         var obmd = Path.Combine(AppContext.BaseDirectory, "obmd.exe");

@@ -100,7 +100,7 @@ internal static class Service
     }
 
     // The service's engine wouldn't start, and its service manager would try again until it gave up. Without this
-    // shell's variables, as the service doesn't have them
+    // shell's variables, because the service doesn't have them
     private static void CheckConfig(AppPaths paths)
     {
         ConfigProblem? error;
@@ -119,8 +119,8 @@ internal static class Service
         }
     }
 
-    // An engine started another way would keep the service's from starting, as only one runs for each home. The
-    // service's own is left for installing again to restart
+    // An engine started another way would keep the service's from starting, because only one runs for each home.
+    // The service's own is left for installing again to restart
     private static async Task TakeOverAsync(AppPaths paths, CancellationToken cancellationToken)
     {
         using var engine = await EngineClient.ConnectAsync(paths, cancellationToken);
@@ -142,7 +142,7 @@ internal static class Service
     // It closes the connection as it stops, but holds its lock until it exits, so this waits for that
     internal static async Task StopAsync(EngineClient engine, int processId, CancellationToken cancellationToken)
     {
-        // Already gone, as it can be since it said which process it is
+        // It can have gone since it said which process it is
         if (!Process.TryGetProcessById(processId, out var found))
         {
             return;

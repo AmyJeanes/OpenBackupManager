@@ -74,7 +74,7 @@
             Content="{x:Bind res:Strings.Crash_Report}"
             Style="{StaticResource AccentButtonStyle}" />
         </StackPanel>
-        <!-- A margin rather than row spacing, which would leave a gap while it's hidden -->
+        <!-- A margin rather than row spacing, because spacing would leave a gap while it's hidden -->
         <TextBlock
           x:Name="CantCopyText"
           Grid.Row="1"

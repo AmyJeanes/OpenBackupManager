@@ -29,10 +29,10 @@ internal sealed class UiSynchronizationContext(DispatcherQueue queue, CrashCaptu
         }
     });
 
-    // As the app exits. Work queued after that is dropped, as WinUI throws from the windows it's taking down
+    // As the app exits. Work queued after that is dropped, because WinUI throws from the windows it's taking down
     public static void Stop() => _stopped = true;
 
-    // As DispatcherQueue's own context does, since waiting on the UI thread for itself would never finish
+    // Like DispatcherQueue's own context, since waiting on the UI thread for itself would never finish
     public override void Send(SendOrPostCallback callback, object? state) => throw new NotSupportedException();
 
     public override SynchronizationContext CreateCopy() => new UiSynchronizationContext(queue, crashes);

@@ -27,7 +27,7 @@ public sealed partial class CrashCapture(CrashReports reports, AppInfo app, ILog
             using var process = Process.GetCurrentProcess();
             previous = reports.Start(process.Id, process.StartTime, Version);
         }
-        // Such as when the disk is full. The app still runs, as only finding a crash outside .NET needs the note
+        // Such as when the disk is full. The app still runs, because only finding a crash outside .NET needs the note
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             LogCantNoteRun(e);
@@ -67,7 +67,7 @@ public sealed partial class CrashCapture(CrashReports reports, AppInfo app, ILog
         }
         else
         {
-            // As when the app was ended from Task Manager or the power went, which aren't crashes
+            // Such as when the app was ended from Task Manager or the power went, which aren't crashes
             LogEndedWithoutSayingWhy();
         }
     }
@@ -110,7 +110,7 @@ public sealed partial class CrashCapture(CrashReports reports, AppInfo app, ILog
 #pragma warning restore CA1031
     }
 
-    // A task's error that nothing waited for, which doesn't close the app but would otherwise go unseen
+    // A task's error that nothing waited for. It doesn't close the app but would otherwise go unseen
     public void Unobserved(Exception error) => LogUnobserved(error);
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "Closing because of an error nothing caught")]

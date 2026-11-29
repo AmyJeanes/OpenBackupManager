@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 namespace OpenBackupManager.Platform.Linux;
 
-// Encrypts secrets on their way over D-Bus, as libsecret does, in the steps section 7.3 of the Secret Service spec sets
+// Encrypts secrets on their way over D-Bus like libsecret, in the steps section 7.3 of the Secret Service spec sets
 internal sealed class Session(string path, byte[] key)
 {
     private const string Algorithm = "dh-ietf1024-sha256-aes128-cbc-pkcs7";
@@ -28,7 +28,7 @@ internal sealed class Session(string path, byte[] key)
         var (output, path) = await openSession(Algorithm, ourPublicKey.ToByteArray(isUnsigned: true, isBigEndian: true));
         var theirPublicKey = new BigInteger(output, isUnsigned: true, isBigEndian: true);
 
-        // These would let anyone work out the shared value. Its length isn't checked, as KDE Wallet puts a zero
+        // These would let anyone work out the shared value. Its length isn't checked because KDE Wallet puts a zero
         // byte in front when the top bit is set, which libsecret accepts. Newer KDE no longer does, but older KDE still
         // will (https://bugs.kde.org/show_bug.cgi?id=514194)
         if (theirPublicKey < 2 || theirPublicKey > Prime - 2)
@@ -38,7 +38,7 @@ internal sealed class Session(string path, byte[] key)
 
         var shared = BigInteger.ModPow(theirPublicKey, privateKey, Prime).ToByteArray(isUnsigned: true, isBigEndian: true);
 
-        // Padded to the prime's length, as libsecret does, or a value with a leading zero byte would give another key
+        // Padded to the prime's length like libsecret, or a value with a leading zero byte would give another key
         var padded = new byte[PrimeLength];
         shared.CopyTo(padded, PrimeLength - shared.Length);
 

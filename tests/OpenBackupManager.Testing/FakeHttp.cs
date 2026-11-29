@@ -60,7 +60,7 @@ public sealed class FakeHttp : IAsyncDisposable
         return _ => (200, queue.Dequeue());
     }
 
-    // Each connection on its own, as HttpClient opens another while one it gave up on is still closing
+    // Each connection on its own, because HttpClient opens another while one it gave up on is still closing
     private async Task ServeAsync()
     {
         var connections = new List<Task>();
@@ -106,7 +106,7 @@ public sealed class FakeHttp : IAsyncDisposable
         }
     }
 
-    // HttpClient sends JSON in chunks, as it doesn't know its length first, and an uploaded file with its length
+    // HttpClient sends an uploaded file with its length, and JSON in chunks because it doesn't know its length first
     private static async Task<(string Path, string Body, bool Head)?> ReadRequestAsync(NetworkStream stream)
     {
         if (await ReadLineAsync(stream) is not { } requestLine)

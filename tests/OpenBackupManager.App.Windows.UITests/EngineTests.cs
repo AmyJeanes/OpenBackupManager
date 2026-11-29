@@ -76,7 +76,7 @@ public sealed class EngineTests : AppTests
         first.Kill();
         first.WaitForExit();
 
-        // Not by process ID, which Windows can give the new engine straight after the old one ends
+        // Not by process ID, because Windows can reuse it for the new engine straight after the old one ends
         Assert.That(Retry.WhileFalse(() => EngineStatus() is { } status && status.Started > firstStarted, Timeout, ignoreException: true).Result, Is.True);
         WaitUntilConnected();
     }

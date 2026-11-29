@@ -29,7 +29,7 @@ public static class Program
     // Marks a copy started again without admin rights
     private const string RestartedArgument = "--restarted";
 
-    // Held until the app ends, as only one copy for each home may start and stop its engine
+    // Held until the app ends, because only one copy for each home may start and stop its engine
     private static ProcessLock? _instanceLock;
 
     // Marks a copy that wasn't installed, such as a dev build, so it's easy to tell from the installed app
@@ -43,14 +43,14 @@ public static class Program
 
     private static string PackagedCommandLineFolder => Path.Combine(AppContext.BaseDirectory, "bin");
 
-    // Only obm, outside current, as VS Code holds every PATH folder open, which stops Velopack replacing current. With
-    // Velopack's sq.version, as its locator looks beside the exe, which obm needs to find the installed app's home
+    // Only obm, outside current, because VS Code holds every PATH folder open and stops Velopack replacing current.
+    // With sq.version, because obm finds the installed app's home with Velopack's locator, which looks beside the exe
     private static string CommandLineFolder => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "bin"));
 
     private static string HookHome => AppHome.Chosen(null, Environment.GetEnvironmentVariable("OBM_HOME")) ?? AppHome.WindowsDefault(true, LocalAppData);
 
-    // Windows starts the app with this at login, when it stays in the tray rather than opening its flyout, which would
-    // take focus from whatever the user opened first
+    // Windows starts the app with this at login, when it stays in the tray rather than opening its flyout, because that
+    // would take focus from whatever the user opened first
     internal static bool StartedAtLogin { get; private set; }
 
     // Velopack starts the app again once it has tried to install an update, whether or not it could
@@ -60,9 +60,9 @@ public static class Program
     private static void Main(string[] args)
     {
         // Velopack's installer runs the app with hook arguments, which are handled here and then exit. After the hook
-        // before an update, it ends whatever runs from the install folder, so the hook stops the engine first, though
-        // only the one for the home this copy uses without --home, as a hook gets only the new version, not the app's
-        // arguments. Uninstalling ends it before its hook runs
+        // before an update, it ends whatever runs from the install folder, so the hook stops the engine first. It only
+        // stops the one for the home this copy uses without --home, because a hook gets only the new version, not the
+        // app's arguments. Uninstalling ends it before its hook runs
         VelopackApp.Build()
             .OnAfterInstallFastCallback(_ =>
             {
@@ -93,7 +93,7 @@ public static class Program
         StartedAtLogin = args.Contains(AtLoginArgument);
         Home = AppHome.Chosen(HomeArgument(args), Environment.GetEnvironmentVariable("OBM_HOME"))
             ?? AppHome.WindowsDefault(Installed, LocalAppData);
-        // Before taking the lock, which the copy started again needs
+        // Before taking the lock, because the copy started again needs it
         if (RunningAs.AdministratorWithNormalTokenToo())
         {
             if (!StartAgainWithoutAdmin(args, Home, DesktopShell.TryStart))
@@ -104,7 +104,7 @@ public static class Program
             return;
         }
 
-        // Off the UI thread, as Microsoft's single-instance guidance does, so it never blocks on the handover
+        // Off the UI thread, like Microsoft's single-instance guidance, so it never blocks on the handover
         var instanceKey = AppHome.InstanceKey(Home);
         (_instanceLock, var handedOver, var error) = Task.Run(() => TakeLockOrHandOver(instanceKey, StartedAtLogin)).Result;
         if (_instanceLock is null)
@@ -144,7 +144,7 @@ public static class Program
         });
     }
 
-    // Velopack has ended the copy's obm, if it was running, as it does whatever runs from the install
+    // Velopack has ended the copy's obm, if it was running, because it ends whatever runs from the install
     private static void PutCommandLine()
     {
         Directory.CreateDirectory(CommandLineFolder);
@@ -187,7 +187,7 @@ public static class Program
             .AddSingleton<ConfigNotices>()
             .AddSingleton(services => new CrashReports(paths, services.GetRequiredService<TimeProvider>(), CrashReports.App))
             .AddSingleton<CrashCapture>()
-            // App opens the crash window through AppActions itself, which view models never need
+            // App opens the crash window through AppActions itself. View models never need to
             .AddSingleton<AppActions>()
             .AddSingleton<IAppActions>(services => services.GetRequiredService<AppActions>())
             .AddSingleton<INotifier>(services => new WindowsNotifier(
@@ -239,12 +239,12 @@ public static class Program
         return at >= 0 && at < args.Length - 1 ? args[at + 1] : null;
     }
 
-    // False if there's no copy to hand over to here, as when it runs in another session or is another exe, with the
-    // error that stopped it taking the lock, if it wasn't held
-    // Looks for a running copy first, as one in this session is usual, and hands over to it at once. The lock is
+    // False if there's no copy to hand over to here, such as when it runs in another session or is another exe, with
+    // the error that stopped it taking the lock, if it wasn't held
+    // Looks for a running copy first and hands over to it at once, because one in this session is usual. The lock is
     // global, unlike AppInstance, so it also finds a copy in another session or of another exe. Both are tried for a
-    // moment, as a copy launched at the same time registers just after it takes the lock, and something else, such as a
-    // backup program, may have the lock's file open
+    // moment, because a copy launched at the same time registers just after it takes the lock, and something else, such
+    // as a backup program, may have the lock's file open
     private static (ProcessLock? Lock, bool HandedOver, Exception? Error) TakeLockOrHandOver(string instanceKey, bool atLogin)
     {
         var until = DateTime.UtcNow + TimeSpan.FromSeconds(2);
@@ -293,8 +293,8 @@ public static class Program
         running.RedirectActivationToAsync(AppInstance.GetCurrent().GetActivatedEventArgs()).AsTask().Wait();
     }
 
-    // As administrator, the engine the app starts refuses to run. A copy started again with admin rights, as when
-    // Explorer has them too, explains rather than starting yet another
+    // As administrator, the engine the app starts refuses to run. A copy started again with admin rights, such as
+    // when Explorer has them too, explains rather than starting yet another
     internal static bool StartAgainWithoutAdmin(string[] args, string home, Func<string, string, bool> start)
     {
         if (args.Contains(RestartedArgument))
@@ -307,7 +307,7 @@ public static class Program
         return start(Environment.ProcessPath!, args.Contains(AtLoginArgument) ? $"{arguments} {AtLoginArgument}" : arguments);
     }
 
-    // For a command line, with any backslashes at its end doubled, as a drive root such as E:\ has, since Windows reads
+    // For a command line, with any backslashes at its end doubled (a drive root such as E:\ has one). Windows reads
     // one before the closing quote as escaping it
     internal static string HomeArgument(string home)
     {
@@ -316,7 +316,7 @@ public static class Program
     }
 
     // Null if there's nothing to say: it handed over, or another copy has the lock at sign-in, when nobody launched it.
-    // A folder it can't use is said even then, as it wouldn't start at any sign-in
+    // A folder it can't use is said even then, because it wouldn't start at any sign-in
     internal static string? NotStartedMessage(bool handedOver, bool atLogin, Exception? error, string folder) =>
         error is not null ? Text.Format(Strings.Launch_CantUseFolder, AppName, error.Message, folder)
         : handedOver || atLogin ? null

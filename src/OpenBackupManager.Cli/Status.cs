@@ -11,7 +11,7 @@ namespace OpenBackupManager.Cli;
 internal static class Status
 {
     // The service, on macOS and Linux, is only for saying when it should have started the engine. Crash reports are
-    // listed whether it's running or not, as they may say why it isn't. Scripts get them from obm crashes list
+    // listed whether it's running or not, because they may say why it isn't. Scripts get them from obm crashes list
     public static async Task<int> RunAsync(AppPaths paths, EngineService? service, bool json, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         var exitCode = await EngineAsync(paths, service, json, output, error, cancellationToken);
@@ -116,8 +116,8 @@ internal static class Status
             : "in " + SecretStoreKinds.Parse(secrets.Store)!.Value.Title();
     }
 
-    // Those given by the environment, and in Docker, a password kept beside the rclone configs it opens, which a copy
-    // of the volume, such as a NAS's appdata backup, would hold both of
+    // Those given by the environment, and in Docker, a password kept beside the rclone configs it opens. A copy of
+    // the volume, such as a NAS's appdata backup, would hold both
     internal static IEnumerable<string> SecretNotes(StatusResult status, bool inDocker)
     {
         var fromEnvironment = status.Secrets.FromEnvironment ?? [];

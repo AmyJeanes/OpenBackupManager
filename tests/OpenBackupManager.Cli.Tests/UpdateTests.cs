@@ -63,7 +63,7 @@ public class UpdateTests
         }
     }
 
-    // And the licences, as the folder is theirs alone
+    // And the licences, because the folder is theirs alone
     [Test]
     public void Update_ReplacesThemWithTheNewest()
     {
@@ -113,7 +113,7 @@ public class UpdateTests
         }
     }
 
-    // As the tarball's hash matches, it would otherwise be renamed into place there
+    // Because the tarball's hash matches, it would otherwise be renamed into place there
     [Test]
     public void Update_WritesNothingOutsideItsFolder()
     {
@@ -146,7 +146,7 @@ public class UpdateTests
         }
     }
 
-    // Its engine waits for the error to be fixed, as a new one wouldn't start with it
+    // Its engine waits for the error to be fixed because a new one wouldn't start with it
     [Test]
     public void Update_WithTheServicesEngine_AndAnErrorInConfigToml_SaysItRestartsOnceFixed()
     {

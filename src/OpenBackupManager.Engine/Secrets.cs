@@ -63,8 +63,8 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
             : new SecretsStatus(FromEnvironment: fromEnvironment);
     }
 
-    // Such as one setup made before it was given, as the point of giving it is that it's not kept here. Only the same
-    // value, as a different one is the one that works. Once each run, or again after a failed look
+    // Such as one setup made before it was given, because the point of giving it is that it's not kept here. Only the
+    // same value, because a different one is the one that works. Once each run, or again after a failed look
     private async Task RemoveStoredCopyAsync(string name, Secret given, CancellationToken cancellationToken)
     {
         if (!_tidied.TryAdd(name, true))
@@ -117,7 +117,7 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
             throw new EngineException($"{variable}_FILE names {file}, but it can't be read: {e.Message}", e);
         }
 
-        // As an editor or echo adds them, and as Docker images' own _FILE variables do. Not spaces, which may be in it
+        // An editor or echo adds them. Docker images' own _FILE variables trim them too. Not spaces, which may be in it
         text = text.TrimEnd('\r', '\n');
         return text.Length > 0 ? new Secret(text) : throw new EngineException($"{variable}_FILE names {file}, but it's empty");
     }
@@ -184,7 +184,7 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
             {
                 try
                 {
-                    // Even if the engine is stopping, as the new store is already in use
+                    // Even if the engine is stopping, because the new store is already in use
                     await StoreFor(from).RemoveAsync(name, CancellationToken.None);
                 }
                 catch (Exception)
@@ -202,7 +202,7 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
     }
 
     // Returns the names copied and read back, so only they are removed from the old store. One listed that can't be
-    // read, such as from a keyring that's locked since, stops it, as the new store would be used without it
+    // read, such as from a keyring that's locked since, stops it, because the new store would be used without it
     private async Task<IReadOnlyList<string>> CopyAsync(SecretStoreKind from, SecretStoreKind to, CancellationToken cancellationToken)
     {
         var source = StoreFor(from);

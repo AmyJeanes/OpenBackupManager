@@ -7,7 +7,7 @@ public class BundledRcloneTests
     [Test]
     public void FilePath_RunsThePinnedVersion()
     {
-        // A config of its own, as without one rclone makes its config folder in the real home
+        // A config of its own, because without one rclone makes its config folder in the real home
         var folder = Directory.CreateTempSubdirectory("obm-rclone-").FullName;
         try
         {

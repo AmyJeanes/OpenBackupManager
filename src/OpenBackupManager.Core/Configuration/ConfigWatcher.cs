@@ -6,7 +6,7 @@ namespace OpenBackupManager.Core.Configuration;
 /// <summary>
 /// Keeps this device's settings up to date with config.toml, so a hand edit applies as soon as it's saved. An edit
 /// with an error, or a file that can't be read, leaves the last good settings in use until it's fixed. An error in the
-/// first read throws a ConfigException instead, as there are no good settings to fall back on
+/// first read throws a ConfigException instead, because there are no good settings to fall back on
 /// </summary>
 public sealed partial class ConfigWatcher : IDisposable
 {
@@ -58,7 +58,7 @@ public sealed partial class ConfigWatcher : IDisposable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // Such as when other programs have used up the user's inotify instances, which a restart wouldn't fix
+            // Such as when other programs have used up the user's inotify instances. A restart wouldn't fix that
             LogCantWatch(file.Path, e.Message);
         }
     }
@@ -85,7 +85,7 @@ public sealed partial class ConfigWatcher : IDisposable
         Reload();
     }
 
-    // When the setting's env var is set, which wins over the file, so changing the file wouldn't change the setting
+    // When the setting's env var is set. It wins over the file, so changing the file wouldn't change the setting
     public string? EnvVarOverriding(string path) =>
         Settings.Find(path)?.EnvVar is { } envVar && _file.Environment(envVar) is { Length: > 0 } ? envVar : null;
 
@@ -167,7 +167,7 @@ public sealed partial class ConfigWatcher : IDisposable
         {
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
         };
-        // Before it starts, which can fail, so it's still disposed
+        // Before it starts, so it's still disposed if starting fails
         _watchers.Add(watcher);
         watcher.Changed += (_, _) => ReloadSoon();
         watcher.Created += (_, _) => ReloadSoon();
@@ -194,7 +194,7 @@ public sealed partial class ConfigWatcher : IDisposable
         }
     }
 
-    // Each change starts the wait again, as one save raises several
+    // Each change starts the wait again, because one save raises several
     private void ReloadSoon()
     {
         lock (_lock)

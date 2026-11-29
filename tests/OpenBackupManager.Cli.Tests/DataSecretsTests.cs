@@ -160,7 +160,7 @@ public class DataSecretsTests
         keyring.StandardInput.Write("test");
         keyring.StandardInput.Close();
 
-        // With a timeout, as a bus that won't answer, such as one whose policy refuses its replies, would wait forever
+        // With a timeout. A bus that won't answer, such as one whose policy refuses its replies, would wait forever
         using var connection = new DBusConnection(_environment["DBUS_SESSION_BUS_ADDRESS"]);
         await connection.ConnectAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));

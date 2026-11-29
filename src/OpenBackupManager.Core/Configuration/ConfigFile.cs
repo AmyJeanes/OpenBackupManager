@@ -7,8 +7,8 @@ namespace OpenBackupManager.Core.Configuration;
 
 /// <summary>
 /// Reads and writes config.toml. A write changes one value in place, or adds an entry at the end, so comments and
-/// layout written by hand stay, and moves the new file over the old one in one step, keeping the last one as
-/// config.toml.bak. Reading applies each setting's environment variable over the file, which writing leaves out
+/// layout written by hand stay. It moves the new file over the old one in one step, keeping the last one as
+/// config.toml.bak. Reading applies each setting's environment variable over the file. Writing leaves them out
 /// </summary>
 public sealed class ConfigFile(string path, Func<string, string?>? environment = null)
 {
@@ -27,8 +27,8 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
 
         """;
 
-    // Shared by every instance in the program, as in the engine two setups can finish at once, or one while secrets are
-    // moved. Each change reads the file afresh under it, so none is lost, and two don't meet at .tmp
+    // Shared by every instance in the program, because in the engine two setups can finish at once, or one while
+    // secrets are moved. Each change reads the file afresh under it, so none is lost, and two don't meet at .tmp
     private static readonly Lock Writing = new();
 
     public string Path { get; } = path;
@@ -258,7 +258,7 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
                 {
                     problems.Add(new ConfigProblem(Line(id), ConfigProblemKind.RemoteIdUsedTwice, IsError: true, value));
                 }
-                // As its rclone config holds no path, so it'd mean what each backend makes of none
+                // Because its rclone config holds no path, it'd mean what each backend makes of none
                 else if (table.Items.All(kv => Name(kv.Key) != "root"))
                 {
                     problems.Add(new ConfigProblem(Line(table), ConfigProblemKind.RemoteNeedsRoot, IsError: true, value));
@@ -291,7 +291,7 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
             return;
         }
 
-        // A section on one line, as updates = { ... }, has to be [updates], where each of its settings is checked
+        // A section on one line, such as updates = { ... }, has to be [updates], where each of its settings is checked
         if (setting.IsSection)
         {
             problems.Add(new ConfigProblem(
@@ -353,7 +353,7 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
         _ => throw new ArgumentException($"config.toml can't hold a {value.GetType().Name}", nameof(value)),
     };
 
-    // Only plain values are changed in place, which every setting so far is
+    // Only plain values are changed in place. Every setting so far is one
     private static SyntaxToken Token(ValueSyntax value) => value switch
     {
         BooleanValueSyntax b => b.Token!,
@@ -380,8 +380,8 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
     {
         PrivateFiles.CreateFolder(System.IO.Path.GetDirectoryName(Path)!);
 
-        // A link, as dotfiles managers make, stays one, and the file it links to is changed. The new file goes beside
-        // that, as a rename can't move it between folders, so one that can't be written to is an error
+        // A link, such as dotfiles managers make, stays one, and the file it links to is changed. The new file goes
+        // beside that, because a rename can't move it between folders. So one that can't be written to is an error
         var file = LinkedFile() ?? Path;
         var temporary = file + ".tmp";
         WriteToDisk(temporary, Encoding.UTF8.GetBytes(text));
@@ -425,8 +425,8 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
     }
 
     // Flushed, or after a power cut the rename can be kept without what was written. Made afresh, so a file or link
-    // left in its place is never written through. Private, as another user holding config.toml would stop the engine
-    // reading it
+    // left in its place is never written through. Private, because another user holding config.toml would stop the
+    // engine reading it
     private static void WriteToDisk(string path, byte[] contents)
     {
         File.Delete(path);

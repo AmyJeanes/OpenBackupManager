@@ -5,7 +5,7 @@ using OpenBackupManager.Core;
 
 namespace OpenBackupManager.Engine;
 
-// Writes a crash report when an error nothing caught is about to end the engine, as the tray app's CrashCapture does
+// Writes a crash report when an error nothing caught is about to end the engine, like the tray app's CrashCapture does
 // for the app, into the same crashes folder, where the app shows it. Crashes .NET never sees are found at the next
 // start, from what Windows recorded in its event log, or on macOS and Linux from the running file the run left
 public sealed partial class CrashCapture(CrashReports reports, ILogger<CrashCapture> logger)

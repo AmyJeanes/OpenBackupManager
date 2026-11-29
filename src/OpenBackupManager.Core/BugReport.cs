@@ -4,11 +4,11 @@ using System.Text.RegularExpressions;
 namespace OpenBackupManager.Core;
 
 // The repository's crash report template, filled in with a crash report, as a link to open. Nothing is sent until the
-// person submits it. It's a Markdown template with the bug report form's headings rather than the form, as GitHub puts
+// person submits it. It's a Markdown template with the bug report form's headings rather than the form: GitHub puts
 // back a form field filled in from a link whenever it's edited (https://github.com/orgs/community/discussions/212206)
 public static partial class BugReport
 {
-    // Someone not signed in to GitHub goes through its sign-in page, which carries the link encoded again, and GitHub
+    // Someone not signed in to GitHub goes through its sign-in page, which carries the link encoded again. GitHub
     // fails once that's about 7,000 characters (tried Nov 2026). So a link is measured as it is there, by Length
     public const int LongestLink = 6500;
 
@@ -18,7 +18,7 @@ public static partial class BugReport
     // GitHub's limit for an issue's title
     private const int LongestTitle = 256;
 
-    // The bug report form's labels, and its hints as comments, which don't show in the issue, so needn't be removed
+    // The bug report form's labels, and its hints as comments. They don't show in the issue, so they needn't be removed
     private static readonly (string Heading, string Hint)[] Sections =
     [
         ("What happened", "What were you doing when it closed?"),
@@ -50,7 +50,7 @@ public static partial class BugReport
         logs = logs.ReplaceLineEndings("\n").TrimEnd();
         // Longer than any run of backticks in the logs, so none of them ends it
         var fence = new string('`', Math.Max(3, Backticks().Matches(logs).Select(match => match.Length + 1).DefaultIfEmpty().Max()));
-        // Folded away, as GitHub shows a code block at its full length
+        // Folded away, because GitHub shows a code block at its full length
         var folded = $"<details>\n<summary>Crash report</summary>\n\n{fence}text\n{logs}\n{fence}\n\n</details>";
         string[] filledIn = ["", "", "", Line(lines, "Version: "), Line(lines, "OS: "), "", folded, ""];
         var body = string.Join("\n\n", Sections.SelectMany((section, i) => new[]

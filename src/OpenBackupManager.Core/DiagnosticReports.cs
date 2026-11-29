@@ -123,7 +123,7 @@ internal static class DiagnosticReports
         return string.Create(CultureInfo.InvariantCulture, $"{image ?? "???"}  {symbol}{source}");
     }
 
-    // Such as 2026-11-04 02:09:14.8012 +0000, whose offset has no colon, which .NET's formats all have
+    // Such as 2026-11-04 02:09:14.8012 +0000, whose offset has no colon, unlike all of .NET's formats
     private static bool TryParseTime(string text, out DateTimeOffset time) =>
         DateTimeOffset.TryParseExact(
             text.Length > 2 ? text[..^2] + ":" + text[^2..] : text, "yyyy-MM-dd HH:mm:ss.FFFF zzz", CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
@@ -145,12 +145,12 @@ internal sealed record IpsReport(
 
 internal sealed record IpsException(string Type, string Signal, string? Subtype = null);
 
-// Who sent the signal: itself, as for abort(), another program, or the kernel's exception handler
+// Who sent the signal: itself (such as for abort()), another program, or the kernel's exception handler
 internal sealed record IpsTermination(string? ByProc = null, int? ByPid = null);
 
 internal sealed record IpsThread(IpsFrame[]? Frames = null);
 
-// Symbol is left out where the binary has no names for it, as obmd's own code has without its dSYM
+// Symbol is left out where the binary has no names for it, such as obmd's own code without its dSYM
 internal sealed record IpsFrame(
     int? ImageIndex = null, long? ImageOffset = null, string? Symbol = null, long? SymbolLocation = null, string? SourceFile = null, int? SourceLine = null);
 

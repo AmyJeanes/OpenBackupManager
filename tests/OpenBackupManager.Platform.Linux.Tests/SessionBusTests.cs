@@ -3,7 +3,7 @@ using System.Runtime.Versioning;
 
 namespace OpenBackupManager.Platform.Linux.Tests;
 
-// Where Secret Service is reached, as over SSH or with su, where DBUS_SESSION_BUS_ADDRESS may not be set
+// Where Secret Service is reached, such as over SSH or with su, where DBUS_SESSION_BUS_ADDRESS may not be set
 [Platform(Include = "Linux")]
 [SupportedOSPlatform("linux")]
 public class SessionBusTests
@@ -52,7 +52,7 @@ public class SessionBusTests
     public void NoBus_IsNull() =>
         Assert.That(SecretService.SessionBus(Environment(("XDG_RUNTIME_DIR", _folder)), 1000), Is.Null);
 
-    // A socket, as dbus-daemon makes. Kept open, as .NET removes its file when it's closed
+    // A socket, as dbus-daemon makes. Kept open because .NET removes its file when it's closed
     private string Bus()
     {
         _bus = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);

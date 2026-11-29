@@ -58,7 +58,7 @@ public sealed partial class StatusFlyout : Window
         Slide(0);
         AppWindow.Resize(_size);
         AppWindow.Changed += OnAppWindowChanged;
-        // The reason under the status can come or go while it's open, as just after the app starts
+        // The reason under the status can come or go while it's open, such as just after the app starts
         Detail.SizeChanged += (_, e) =>
         {
             if (e.NewSize.Height != e.PreviousSize.Height)
@@ -191,8 +191,8 @@ public sealed partial class StatusFlyout : Window
 
     private void OnEscape(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) => Dismiss();
 
-    // While it still has focus, which cloaking alone would leave on an invisible window. Hiding hands focus back, and
-    // showing it again without activating keeps it drawn for next time
+    // While it still has focus, because cloaking alone would leave focus on an invisible window.
+    // Hiding hands focus back, and showing it again without activating keeps it drawn for next time
     private void Dismiss()
     {
         HideFlyout();
@@ -200,7 +200,7 @@ public sealed partial class StatusFlyout : Window
         AppWindow.Show(false);
     }
 
-    // Alt+F4 and the window menu ask with this first, where another program, as taskkill does, only closes it
+    // Alt+F4 and the window menu ask with this first, where another program, such as taskkill, only closes it
     private void OnMessage(object? sender, WindowMessageEventArgs e)
     {
         if (e.Message.MessageId == PInvoke.WM_SYSCOMMAND && (e.Message.WParam & 0xFFF0) == PInvoke.SC_CLOSE)
@@ -209,7 +209,7 @@ public sealed partial class StatusFlyout : Window
         }
     }
 
-    // Kept, as the tray opens it again, and SessionEnd hears Windows signing out through its window
+    // Kept, because the tray opens it again and SessionEnd hears Windows signing out through its window
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         if (_closingForGood)

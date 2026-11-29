@@ -20,9 +20,9 @@ internal sealed class RcloneConfig(AppPaths paths, Secrets secrets, ConfigWatche
     // Where the password is kept, as secret-store names it
     public string? Store => secrets.Chosen?.Name();
 
-    // A new one leaves every other encrypted config unreadable, so they're deleted, only when asked, as bringing the
-    // old store back would keep them. Not the remote being set up's own, which finishing replaces and cancelling keeps.
-    // One taken out of config.toml isn't asked about, as it's no loss
+    // A new one leaves every other encrypted config unreadable. They're deleted, but only when asked, because bringing
+    // the old store back would keep them. Not the remote being set up's own, which finishing replaces and cancelling
+    // keeps. One taken out of config.toml isn't asked about, because it's no loss
     public async Task<Secret> PasswordForSetupAsync(string remoteId, bool startAfresh, CancellationToken cancellationToken)
     {
         await _setup.WaitAsync(cancellationToken);
@@ -64,8 +64,8 @@ internal sealed class RcloneConfig(AppPaths paths, Secrets secrets, ConfigWatche
 
     public void Dispose() => _setup.Dispose();
 
-    // Null if it isn't there. Not a link, as another user's could lead starting afresh, or clearing what a crash left,
-    // to delete what's there
+    // Null if it isn't there. Not a link, because another user's could lead starting afresh, or clearing what a crash
+    // left, to delete what's there
     public static string? ExistingFolder(AppPaths paths)
     {
         var folder = FolderIn(paths);

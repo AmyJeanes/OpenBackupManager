@@ -37,11 +37,11 @@ public sealed class EngineClient : IDisposable
     public static Task<EngineClient?> ConnectAsync(AppPaths paths, CancellationToken cancellationToken) =>
         ConnectAsync(paths, StartingTimeout, cancellationToken);
 
-    // Null if no engine is running, which takes the whole timeout to find out, as one may be starting
+    // Null if no engine is running. Finding that out takes the whole timeout, because one may be starting
     public static async Task<EngineClient?> ConnectAsync(AppPaths paths, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        // .NET's check on Windows expects the pipe to belong to whoever owns what this process makes, which when it's
-        // elevated is Administrators rather than the user, so obm in an admin terminal couldn't reach the engine
+        // .NET's check on Windows expects the pipe to belong to whoever owns what this process makes. When it's
+        // elevated, that's Administrators rather than the user, so obm in an admin terminal couldn't reach the engine
         // (https://github.com/dotnet/runtime/issues/123903)
         var options = PipeOptions.Asynchronous | (OperatingSystem.IsWindows() ? PipeOptions.None : PipeOptions.CurrentUserOnly);
         var pipe = new NamedPipeClientStream(".", EngineSocket.Name(paths), PipeDirection.InOut, options);
@@ -101,7 +101,7 @@ public sealed class EngineClient : IDisposable
     public Task<StatusResult> StatusAsync(CancellationToken cancellationToken) =>
         CallAsync(EngineProtocol.Status, null, ProtocolJson.Default.StatusResult, cancellationToken);
 
-    // Not limited, as the engine answers once it's done, which takes as long as the stores do
+    // Not limited, because the engine answers once it's done. That takes as long as the stores do
     public Task<MigrateSecretsResult> MigrateSecretsAsync(string store, CancellationToken cancellationToken) =>
         CallAsync(
             EngineProtocol.MigrateSecrets,
@@ -120,11 +120,11 @@ public sealed class EngineClient : IDisposable
             ProtocolJson.Default.RetryRemoteResult,
             cancellationToken);
 
-    // Not limited, as the engine's first answer waits on starting rclone to ask it
+    // Not limited, because the engine's first answer waits on starting rclone to ask it
     public Task<ListBackendsResult> ListBackendsAsync(CancellationToken cancellationToken) =>
         CallAsync(EngineProtocol.ListBackends, null, ProtocolJson.Default.ListBackendsResult, cancellationToken, limited: false);
 
-    // Not limited, as a step can wait on a sign-in in the browser. The setup is this connection's, and ends with it
+    // Not limited, because a step can wait on a sign-in in the browser. The setup is this connection's and ends with it
     public Task<SetupStep> SetupRemoteAsync(SetupRemoteParams setup, CancellationToken cancellationToken) =>
         CallAsync(
             EngineProtocol.SetupRemote,
@@ -141,7 +141,7 @@ public sealed class EngineClient : IDisposable
             cancellationToken,
             limited: false);
 
-    // Not limited, as a listing takes as long as the remote does
+    // Not limited, because a listing takes as long as the remote does
     public Task<ListFoldersResult> ListFoldersAsync(string id, string path, CancellationToken cancellationToken) =>
         CallAsync(
             EngineProtocol.ListFolders,
@@ -157,7 +157,7 @@ public sealed class EngineClient : IDisposable
             ProtocolJson.Default.CancelSetupResult,
             cancellationToken);
 
-    // Returns once the engine has closed the connection, as it does as it stops
+    // Returns once the engine has closed the connection. It does that as it stops
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         await CallAsync(EngineProtocol.Stop, null, ProtocolJson.Default.StopResult, cancellationToken);

@@ -12,8 +12,8 @@ using OpenBackupManager.Rclone;
 
 namespace OpenBackupManager.Engine;
 
-// An rclone rcd for each remote in config.toml, as each account has its own sign-in, throttling and limits, and a
-// crash only takes its own folders
+// An rclone rcd for each remote in config.toml, because each account has its own sign-in, throttling and limits,
+// and a crash only takes its own folders
 internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneConfig, AppPaths paths, TimeProvider time, ILogger<Remotes> logger)
     : IHostedService, IDisposable
 {
@@ -42,7 +42,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         return Task.CompletedTask;
     }
 
-    // All at once, as each takes 1.5 s to quit
+    // All at once, because each takes 1.5 s to quit
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         config.Changed -= Follow;
@@ -147,8 +147,8 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     }
 
     // Its files are named from its ID, which config.toml only allows to be letters, digits and hyphens. The socket's is
-    // a hash, as the run folder limits how long its names can be. Setup's has its own socket and a copy of the config,
-    // so the remote's own rcd can start beside it
+    // a hash, because the run folder limits how long its names can be. Setup's has its own socket and a copy of the
+    // config, so the remote's own rcd can start beside it
     internal RcdOptions Options(string id, bool setup = false)
     {
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(id)))[..8];
@@ -265,7 +265,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         }
     }
 
-    // With no rcd and no problem when it needs setting up, which isn't tried again. Its file is left, as putting its
+    // With no rcd and no problem when it needs setting up (not tried again). Its file is left, because putting its
     // password back brings it back
     private async Task<(Rcd? Rcd, Problem? Problem)> StartAsync(Remote remote, CancellationToken stopping)
     {

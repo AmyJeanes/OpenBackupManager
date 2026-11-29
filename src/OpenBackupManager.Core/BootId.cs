@@ -7,7 +7,7 @@ namespace OpenBackupManager.Core;
 // a crash
 internal static class BootId
 {
-    // Null on Windows, which finds crashes in its event log instead, or if it can't be read
+    // Null on Windows (it finds crashes in its event log instead), or if it can't be read
     public static string? Current()
     {
         try

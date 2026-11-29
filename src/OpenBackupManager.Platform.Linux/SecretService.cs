@@ -9,14 +9,14 @@ using Tmds.DBus.Protocol;
 
 namespace OpenBackupManager.Platform.Linux;
 
-// Over D-Bus itself, as go-keyring does, so no native library has to be installed. Only tests pass a bus address
+// Over D-Bus itself, like go-keyring, so no native library has to be installed. Only tests pass a bus address
 [SupportedOSPlatform("linux")]
 public sealed class SecretService(string prefix, string? bus = null) : ISecretStore
 {
     // An unlocked keyring answers in a fraction of a second, so one that doesn't answer in this time isn't going to
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
-    // From the default keyring, or any other, as listing finds them, such as one that was the default when it was saved
+    // From the default keyring or any other, such as one that was the default when it was saved, the same as listing
     public Task<Secret?> ReadAsync(string name, CancellationToken cancellationToken = default) => UseAsync<Secret?>("read", name, async keyring =>
     {
         if (await keyring.SearchAsync(Attributes(name)) is not [var item, ..])
@@ -143,8 +143,8 @@ public sealed class SecretService(string prefix, string? bus = null) : ISecretSt
         }
     }
 
-    // The session bus's address. Without the variable, as over some SSH setups, with su or from cron, it's the bus in
-    // XDG_RUNTIME_DIR, which is /run/user/<uid> under systemd, as sd-bus and GLib find it. Null if there's none
+    // The session bus's address. Without the variable, such as over some SSH setups, with su or from cron, it's the
+    // bus in XDG_RUNTIME_DIR (/run/user/<uid> under systemd), where sd-bus and GLib look for it. Null if there's none
     internal static string? SessionBus(Func<string, string?> environment, uint userId)
     {
         if (environment("DBUS_SESSION_BUS_ADDRESS") is { Length: > 0 } address)
@@ -185,7 +185,7 @@ public sealed class SecretService(string prefix, string? bus = null) : ISecretSt
     private static SecretStoreLockedException Locked(string action, string name, string reason) =>
         new($"Secret Service couldn't {action} {name}: {reason}");
 
-    // The default collection, as secret-tool uses, through the calls the Secret Service API spec describes
+    // The default collection (the one secret-tool uses), through the calls the Secret Service API spec describes
     private sealed class Keyring(DBusConnection connection, string collection, Func<string, Exception> failed, CancellationToken cancellationToken)
     {
         private const string Destination = "org.freedesktop.secrets";
@@ -314,7 +314,7 @@ public sealed class SecretService(string prefix, string? bus = null) : ISecretSt
         public async Task DeleteAsync(string item) =>
             NoPromptNeeded(await CallAsync(item, ItemInterface, "Delete", null, null, (message, _) => message.GetBodyReader().ReadObjectPathAsString()));
 
-        // The keyring is unlocked, so it shouldn't ask, and the engine has nowhere to show a prompt
+        // The keyring is unlocked, so it shouldn't ask. The engine has nowhere to show a prompt
         private void NoPromptNeeded(string prompt)
         {
             if (prompt != None)
@@ -359,7 +359,7 @@ public sealed class SecretService(string prefix, string? bus = null) : ISecretSt
         private Task<T> CallAsync<T>(string path, string @interface, string member, string? signature, Body? body, MessageValueReader<T> reader) =>
             CallAsync(connection, path, @interface, member, signature, body, reader, cancellationToken);
 
-        // The message is written before anything is awaited, as its writer can't be kept across an await
+        // The message is written before anything is awaited, because its writer can't be kept across an await
         private static Task<T> CallAsync<T>(DBusConnection connection, string path, string @interface, string member, string? signature, Body? body,
             MessageValueReader<T> reader, CancellationToken cancellationToken)
         {

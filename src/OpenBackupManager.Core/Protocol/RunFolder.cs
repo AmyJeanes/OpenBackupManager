@@ -23,8 +23,8 @@ public static class RunFolder
         return System.IO.Path.Combine(Path(paths), name);
     }
 
-    // Only this user can open it, as its sockets take no password. One made first by something else is made so too,
-    // unless it's a link, which could lead anywhere
+    // Only this user can open it, because its sockets take no password. One made first by something else is made so
+    // too, unless it's a link, which could lead anywhere
     public static void Create(AppPaths paths)
     {
         var folder = Path(paths);
@@ -64,8 +64,8 @@ public static class RunFolder
         }
     }
 
-    // Rather than what it would inherit, which outside the user's own folders, as on another drive, often lets every
-    // user in
+    // Rather than what it would inherit. Outside the user's own folders, such as on another drive, that often lets
+    // every user in
     [SupportedOSPlatform("windows")]
     private static void CreateOnWindows(string folder)
     {
@@ -78,7 +78,7 @@ public static class RunFolder
             InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
             PropagationFlags.None,
             AccessControlType.Allow));
-        // Then checked whoever made it, as Create quietly leaves one something else made first, even just now
+        // Then checked whoever made it, because Create quietly leaves one something else made first, even just now
         var info = new DirectoryInfo(folder);
         info.Create(security);
         info.Refresh();

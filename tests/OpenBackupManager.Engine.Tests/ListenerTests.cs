@@ -70,7 +70,7 @@ public class ListenerTests
     [Test]
     public async Task Stop_StopsTheEngine()
     {
-        // Run, as obmd does, since only that stops when the engine asks to
+        // Run the same as obmd. Only that stops when the engine asks to
         var running = EngineHost.Build(_home).RunAsync();
         using var client = await ConnectAsync();
 
@@ -127,8 +127,8 @@ public class ListenerTests
         Assert.That(statuses.Select(s => s.ProcessId), Is.All.EqualTo(Environment.ProcessId));
     }
 
-    // From a fake engine, as the real one answers in the order sent. It reads every call first, then answers them in
-    // neither that order nor its reverse
+    // From a fake engine, because the real one answers in the order sent. It reads every call first, then answers them
+    // in neither that order nor its reverse
     [Test]
     public async Task OverlappingCalls_EachGetTheirOwnAnswer_InWhateverOrderItComes()
     {
@@ -338,14 +338,14 @@ public class ListenerTests
         Assert.That(e.Message, Does.Contain("--home"));
     }
 
-    // As a cancelled obm or the app quitting can, which on Windows breaks the pipe the engine is about to wait on
+    // As a cancelled obm or the app quitting can. On Windows, that breaks the pipe the engine is about to wait on
     [Test]
     public async Task ClientsLeavingAsTheyConnect_DontStopItListening()
     {
         await StartAsync();
 
-        // On threads of their own, as connecting blocks its thread on Windows, and with the engine in this process too,
-        // blocking the thread pool would hold it up rather than test it
+        // On threads of their own, because connecting blocks its thread on Windows. With the engine in this process
+        // too, blocking the thread pool would hold it up rather than test it
         await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Factory.StartNew(() =>
         {
             for (var i = 0; i < 250; i++)

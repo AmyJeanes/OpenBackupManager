@@ -8,7 +8,7 @@ namespace OpenBackupManager.Cli;
 // Uninstalling leaves it all, so installing again carries on where it left off
 internal static class Data
 {
-    // What obm, obmd and the app make in a home, as a home is a folder someone chose, which may hold more of theirs
+    // What obm, obmd and the app make in a home, because a home is a folder someone chose and may hold more of theirs
     private static readonly string[] MadeInAHome =
     [
         "config.toml", "config.toml.bak", "config.toml.tmp", "secrets.json", "secrets.json.tmp", "last-version",
@@ -115,7 +115,7 @@ internal static class Data
         return 0;
     }
 
-    // The usual folders are named for it, so they go whole, but not one inside another, as on Windows
+    // The usual folders are named for it, so they go whole, but not one inside another, such as on Windows
     private static IEnumerable<string> Folders(AppPaths paths)
     {
         var folders = new[] { paths.Config, paths.State, paths.Logs, paths.Cache }.Select(Path.TrimEndingDirectorySeparator).Distinct().ToList();
@@ -154,7 +154,7 @@ internal static class Data
             RemoveIfEmpty(folder);
         }
 
-        // Only if the folder it's in allows it, which needn't be, as everything in it is gone
+        // Only if the folder it's in allows it. It needn't, because everything in it is gone
         try
         {
             RemoveIfEmpty(home);
@@ -190,7 +190,7 @@ internal static class Data
         }
     }
 
-    // obmd has the OS's stores, which obm doesn't. It says what it removed, which is passed on
+    // obmd has the OS's stores, which obm doesn't. What it says it removed is passed on
     private static int RemoveSecrets(string obmd, string? home)
     {
         var start = new ProcessStartInfo(obmd, ["--remove-secrets", .. home is null ? Array.Empty<string>() : ["--home", home]])

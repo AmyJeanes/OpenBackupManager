@@ -4,7 +4,7 @@ using OpenBackupManager.Core.Protocol;
 
 namespace OpenBackupManager.Cli.Tests;
 
-// Only what leaves the OS's own store alone, which the engine's tests try with a fake
+// Only what leaves the OS's own store alone. The engine's tests try that with a fake
 public class MigrateTests
 {
     private const string File = "/home/amy/.local/state/openbackupmanager/secrets.json";

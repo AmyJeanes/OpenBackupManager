@@ -26,7 +26,7 @@ public sealed partial class Tray : IDisposable
         _notifications = notifications;
         Flyout = new StatusFlyout(status, IconId);
         Flyout.Update(TaskbarIsLight());
-        // A close from another program, as taskkill sends, asks the app to quit
+        // A close from another program, such as taskkill's, asks the app to quit
         Flyout.CloseRequested += byUser =>
         {
             if (byUser)
@@ -61,7 +61,7 @@ public sealed partial class Tray : IDisposable
         }
 
         // Clicking the icon while the flyout is open should only close it. Pressing the icon gives the taskbar focus,
-        // which hides the flyout, and the click then arrives on release, so a click just after it hides is that one
+        // which hides the flyout. The click then arrives on release, so a click just after it hides is that one
         if (!Flyout.JustHidden)
         {
             ShowFlyout();
@@ -125,11 +125,11 @@ public sealed partial class Tray : IDisposable
             Text = "Crash",
             Items =
             {
-                // Queued, as async code resumes, not thrown by the item, which UI Automation's invoke would catch
+                // Queued, the same as async code resuming. UI Automation's invoke would catch it if the item threw it
                 Item("On the UI thread", () => _ui.Post(_ => throw new InvalidOperationException("Test crash on the UI thread"), null)),
                 Item("In a click", () => throw new InvalidOperationException("Test crash in a click")),
                 Item("On another thread", () => new Thread(() => throw new InvalidOperationException("Test crash on another thread")).Start()),
-                // Ends the app at once without running any handler, as a crash inside Windows' own code does
+                // Ends the app at once without running any handler, like a crash inside Windows' own code
                 Item("Fail fast", () => Environment.FailFast("Test crash that fails fast")),
                 // Queued, so the click finishes before the UI thread stops responding
                 Item("Hang", () => _ui.Post(_ => Thread.Sleep(Timeout.Infinite), null)),

@@ -3,7 +3,7 @@ using OpenBackupManager.Core.Platform;
 namespace OpenBackupManager.Core.Configuration;
 
 /// <summary>
-/// Every section and setting config.toml can have. The file is checked against these, and the user guide's Settings
+/// Every section and setting config.toml can have. The file is checked against these. The user guide's Settings
 /// page is made from them by tools/DocsGen, so their text is Markdown for the guide
 /// </summary>
 public static class Settings
@@ -115,7 +115,7 @@ public sealed record Setting(string Path, SettingKind Kind)
 
     public string? Section => Path.LastIndexOf('.') is var dot and >= 0 ? Path[..dot] : null;
 
-    // A setting in a list of sections has none, as one env var couldn't say which entry it's for
+    // A setting in a list of sections has none, because one env var couldn't say which entry it's for
     public string? EnvVar => IsSection || Section is { } section && Settings.Find(section)!.Kind == SettingKind.SectionList
         ? null
         : "OBM_" + Path.ToUpperInvariant().Replace('.', '_').Replace('-', '_');

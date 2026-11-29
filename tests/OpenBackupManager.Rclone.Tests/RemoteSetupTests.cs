@@ -70,7 +70,7 @@ public class RemoteSetupTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(asked.Where(q => q.IsPassword).Select(q => q.Name), Is.EqualTo(["password", "password2"]));
-            // Only the one answered, as an empty one stays empty
+            // Only the one answered, because an empty one stays empty
             Assert.That(saved, Has.Count.EqualTo(1));
             Assert.That(saved[0], Does.StartWith("password = ").And.Not.Contain(Password));
             // Once, as rclone takes it, not twice
@@ -187,8 +187,8 @@ public class RemoteSetupTests
 
     private string Config() => File.ReadAllText(Path.Combine(_folder, "rclone.conf"));
 
-    // With rclone's own reveal, and no config of the user's. After --, as one in 64 starts with -, which rclone would
-    // take as a flag. Saying how it ended otherwise
+    // With rclone's own reveal, and no config of the user's. After --, because one in 64 starts with -, which rclone
+    // would take as a flag. Saying how it ended otherwise
     private static async Task<string> RevealAsync(string obscured)
     {
         using var reveal = Process.Start(new ProcessStartInfo(BundledRclone.FilePath, ["reveal", "--config", "", "--", obscured])

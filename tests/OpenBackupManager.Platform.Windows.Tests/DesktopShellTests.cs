@@ -1,6 +1,6 @@
 namespace OpenBackupManager.Platform.Windows.Tests;
 
-// Without admin rights here, so this checks Explorer starts it, which the tray app needs when it has them
+// Without admin rights here, so this checks Explorer starts it. The tray app needs that when it has them
 [Explicit("Starts a program through Explorer")]
 [Category("Sandbox")]
 public class DesktopShellTests
@@ -13,7 +13,7 @@ public class DesktopShellTests
     [TearDown]
     public void DeleteFolder() => Directory.Delete(_folder, recursive: true);
 
-    // Through wscript, which opens no window, as a window could take the foreground from the UI tests running alongside
+    // Through wscript, which opens no window. A window could take the foreground from the UI tests running alongside
     [Test]
     public void TryStart_StartsTheProgram_WithItsArguments()
     {

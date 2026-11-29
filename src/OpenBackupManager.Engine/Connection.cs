@@ -240,7 +240,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
         return Result(id, new SetupStep(setup.Question), ProtocolJson.Default.SetupStep);
     }
 
-    // A step that fails or is cancelled ends it, as rclone's own setup can't be told to go back
+    // A step that fails or is cancelled ends it, because rclone's own setup can't be told to go back
     private async Task<RpcResponse> AnswerSetupAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)
     {
         if (Params(parameters, ProtocolJson.Default.AnswerSetupParams) is not { } answer)

@@ -40,10 +40,10 @@ public sealed record RemoteSettings
 
     public string? Name { get; init; }
 
-    // Always given, as config.toml needs it. Empty is the whole remote
+    // Always given, because config.toml needs it. Empty is the whole remote
     public string Root { get; init; } = "";
 
-    // It names the remote's own files, such as its rclone config, on any OS, as config.toml can be copied to another
+    // It names the remote's own files, such as its rclone config, on any OS: config.toml can be copied to another
     public static bool IsValidId(string id) =>
         id.Length is > 0 and <= 32 && id.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-')
         && FileNames.Check(id, allPlatforms: true) is null;

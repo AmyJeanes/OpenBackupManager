@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 // Fails on a comment line longer than 120 characters, naming each, in the files given or every tracked one: // in C#
 // and JSON5, # in scripts, YAML, TOML and git's and EditorConfig's files. A line that's one word, such as a long link,
-// is let through, as it can't be wrapped
+// is let through because it can't be wrapped
 const int Most = 120;
 
 var files = args.Length > 0 ? args : Tracked();
@@ -42,7 +42,7 @@ static string? Marker(string file) => Path.GetExtension(file) switch
     _ => Path.GetFileName(file) is "Dockerfile" or "pre-commit" ? "#" : null,
 };
 
-// Null if git fails, such as outside a checkout or in one owned by another user, which would otherwise pass unchecked
+// Null if git fails, such as outside a checkout or in one owned by another user. Otherwise that would pass unchecked
 static string[]? Tracked()
 {
     using var git = Process.Start(new ProcessStartInfo("git", ["ls-files"]) { RedirectStandardOutput = true })!;

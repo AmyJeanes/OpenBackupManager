@@ -6,7 +6,7 @@ namespace OpenBackupManager.ViewModels;
 
 public sealed partial class AboutViewModel : ObservableObject
 {
-    // A check that finds nothing can finish very quickly, which can look like the button did nothing
+    // A check that finds nothing can finish very quickly. That can look like the button did nothing
     private static readonly TimeSpan MinimumCheckTime = TimeSpan.FromMilliseconds(500);
 
     private readonly IUpdater _updater;

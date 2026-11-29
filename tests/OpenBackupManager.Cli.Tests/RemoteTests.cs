@@ -26,7 +26,7 @@ public class RemoteTests
         }
     }
 
-    // Through the local backend, as it needs no account
+    // Through the local backend because it needs no account
     [Test]
     public async Task Add_SetsItUp_AnsweringEachQuestion()
     {
@@ -35,7 +35,7 @@ public class RemoteTests
         using var daemon = Tool.Start("obmd", "--home", _home);
         daemon.WaitFor("started, process");
         using var console = new TestConsole().Interactive().Width(200);
-        // What kind of remote is it? Searched for, as its place in the list moves with rclone's backends
+        // What kind of remote is it? Searched for because its place in the list moves with rclone's backends
         console.Input.PushTextWithEnter("local");
         // Name: the default, the ID
         console.Input.PushKey(ConsoleKey.Enter);
@@ -131,7 +131,7 @@ public class RemoteTests
         }
     }
 
-    // Likely a typo, so it warns, and no, the engine's default for it, goes back to give the folder meant
+    // Likely a typo, so it warns. No (the engine's default for it) goes back to give the folder meant
     [Test]
     public void TheCheck_OfAFolderNearlyNamedAsOneThatsThere_Warns()
     {
@@ -160,7 +160,7 @@ public class RemoteTests
         }
     }
 
-    // Why the answer before wasn't taken, in the words it came in, as rclone's can't be cut down without reading them
+    // Why the answer before wasn't taken, in the words it came in. rclone's can't be cut down without reading them
     [Test]
     public void AQuestionAskedAgain_SaysWhyFirst()
     {
@@ -236,7 +236,7 @@ public class RemoteTests
             + $"existing files.\n{asked} [y/n] (n):"));
     }
 
-    // As a terminal gives it, as TestConsole's own gives it the character (, which searching takes as typed
+    // As a terminal gives it. TestConsole's own gives it the character (, which searching takes as typed
     private static readonly ConsoleKeyInfo Down = new('\0', ConsoleKey.DownArrow, shift: false, alt: false, control: false);
 
     [Test]

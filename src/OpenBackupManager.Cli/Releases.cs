@@ -19,7 +19,7 @@ internal sealed class Releases : IDisposable
     private static readonly string Repository = new Uri(typeof(Releases).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .Single(a => a.Key == "RepositoryUrl").Value!).AbsolutePath.Trim('/');
 
-    // No timeout of its own, as a download can take minutes on a slow connection
+    // No timeout of its own, because a download can take minutes on a slow connection
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
     private readonly string _api;
 
@@ -59,14 +59,14 @@ internal sealed class Releases : IDisposable
 
         return releases
             .Where(r => !r.Draft)
-            // Only a v tag, as releases are made from, never a release made by hand under some other tag
+            // Only the v tags releases are made from, never a release made by hand under some other tag
             .Select(r => r.TagName.StartsWith('v') && SemanticVersion.TryParse(r.TagName[1..], out var version) ? new Release(version, r.Assets) : null)
             .OfType<Release>()
             .Where(r => prereleases || !r.Version.IsPrerelease)
             .MaxBy(r => r.Version);
     }
 
-    // A download gives up once nothing arrives for this long, as a connection that died silently never ends by itself
+    // A download gives up once nothing arrives for this long: a connection that died silently never ends by itself
     internal TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(1);
 
     // Into a new file only this user can open, with its SHA-256 worked out as it comes

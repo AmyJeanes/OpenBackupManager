@@ -107,7 +107,7 @@ public class DataTests
         }
     }
 
-    // As on a server, where nothing could have been saved there, so there's nothing to warn about
+    // As on a server. Nothing could have been saved there, so there's nothing to warn about
     [Test]
     [Platform("Linux")]
     public void Remove_WithNoSecretService_SaysNothingAboutIt()
@@ -232,6 +232,6 @@ public class DataTests
         }
     }
 
-    // Neither the variable nor a bus in XDG_RUNTIME_DIR, which is the home, so it doesn't fall back to the real one
+    // Neither the variable nor a bus in XDG_RUNTIME_DIR (the home), so it doesn't fall back to the real one
     private Dictionary<string, string> NoSessionBus() => new() { ["DBUS_SESSION_BUS_ADDRESS"] = "", ["XDG_RUNTIME_DIR"] = _home };
 }

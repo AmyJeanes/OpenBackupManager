@@ -93,7 +93,7 @@ public sealed partial class Updater : IUpdater, IDisposable
     }
 
     // Called twice on Quit, since the services dispose it as both Updater and IUpdater. _stop and _checking stay
-    // undisposed, as a check that's still running uses them, and neither holds anything that needs it
+    // undisposed, because a check that's still running uses them, and neither holds anything that needs it
     public void Dispose()
     {
         if (_disposed)
@@ -268,7 +268,7 @@ public sealed partial class Updater : IUpdater, IDisposable
     [LoggerMessage(Level = LogLevel.Information, Message = "Installing version {Version} once the app exits")]
     private partial void LogInstallingOnExit(SemanticVersion version);
 
-    // Velopack clears out other packages even after a download fails or is cancelled, which would delete an update
+    // Velopack clears out other packages even after a download fails or is cancelled. That would delete an update
     // that's waiting to install
     // TODO: remove once a Velopack release has https://github.com/velopack/velopack/pull/1167
     private sealed class Manager : UpdateManager
