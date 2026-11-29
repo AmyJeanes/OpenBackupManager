@@ -200,10 +200,31 @@ public class RemotesTests
         await log.LineAsync("needs setting up");
         await SavePasswordAsync("password");
 
-        remotes.Retry("onedrive");
+        var wasRunning = remotes.Retry("onedrive");
 
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(wasRunning, Is.False);
+            Assert.That((await remotes.StartedAsync("onedrive", CancellationToken.None))?.State, Is.EqualTo(RemoteState.Running));
+        }
+    }
+
+    [Test]
+    public async Task Retry_WhenItsRunning_LeavesIt_AndSaysSo()
+    {
+        await RemotesAsync("onedrive");
+        var (remotes, _, log) = Unstarted();
+        await remotes.StartAsync(CancellationToken.None);
         await log.LineAsync("Started rclone");
-        Assert.That(remotes.Status().Single().State, Is.EqualTo(RemoteState.Running));
+
+        var wasRunning = remotes.Retry("onedrive");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(wasRunning, Is.True);
+            Assert.That((await remotes.StartedAsync("onedrive", CancellationToken.None))?.State, Is.EqualTo(RemoteState.Running));
+            Assert.That(log.All.Count(line => line.Contains("Started rclone", StringComparison.Ordinal)), Is.EqualTo(1));
+        }
     }
 
     [Test]
@@ -232,7 +253,7 @@ public class RemotesTests
         await RemotesAsync("onedrive");
         await EncryptedConfigAsync("onedrive", "password");
         await File.WriteAllTextAsync(Secrets, "not JSON");
-        var (remotes, clock, log) = Unstarted();
+        var (remotes, clock, _) = Unstarted();
         await remotes.StartAsync(CancellationToken.None);
         await NextAsync(clock.Waits);
         File.Delete(Secrets);
@@ -240,7 +261,8 @@ public class RemotesTests
 
         remotes.Retry("onedrive");
 
-        Assert.That(await log.LineAsync("Started rclone"), Does.Contain("onedrive"));
+        // Not the last try's state, which it's still in until its run wakes
+        Assert.That((await remotes.StartedAsync("onedrive", CancellationToken.None))?.State, Is.EqualTo(RemoteState.Running));
     }
 
     [Test]
@@ -304,14 +326,14 @@ public class RemotesTests
         await EncryptedConfigAsync("onedrive", "password");
         await SavePasswordAsync("password");
         using var store = new LockableStore(Secrets) { Locked = true };
-        var (remotes, clock, log) = Unstarted(store);
+        var (remotes, clock, _) = Unstarted(store);
         await remotes.StartAsync(CancellationToken.None);
         await NextAsync(clock.Waits);
         store.Locked = false;
 
         remotes.Retry("onedrive");
 
-        Assert.That(await log.LineAsync("Started rclone"), Does.Contain("onedrive"));
+        Assert.That((await remotes.StartedAsync("onedrive", CancellationToken.None))?.State, Is.EqualTo(RemoteState.Running));
     }
 
     [Test]

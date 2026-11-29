@@ -291,7 +291,23 @@ public class StatusTests
             "  Old (old): stopped because a bug stopped it: Something went wrong. The engine's log has more",
             "  Locked (locked): waiting because Secret Service is locked",
             "Try one again now with obm remote retry <id>",
+            "Set one up again with obm remote add --id <id>",
         ]));
+    }
+
+    // Because only one that needs setting up can be
+    [Test]
+    public void RemotesNoneNeedingSetUp_SayNothingOfSettingUpAgain()
+    {
+        var now = new DateTimeOffset(2026, 11, 24, 12, 0, 0, TimeSpan.Zero);
+
+        Assert.That(
+            Status.Remotes([new RemoteStatus("nas", "NAS", RemoteState.Retrying, RemoteReason.Exited, "1", now.AddSeconds(2))], now, CultureInfo.InvariantCulture),
+            Is.EqualTo((string[])[
+                "Remotes:",
+                "  NAS (nas): trying again in 2s because rclone stopped with exit code 1",
+                "Try one again now with obm remote retry <id>",
+            ]));
     }
 
     [Test]

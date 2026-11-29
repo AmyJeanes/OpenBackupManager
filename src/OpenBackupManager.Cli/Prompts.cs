@@ -15,7 +15,14 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     {
         var plain = IsPlain(Environment.GetEnvironmentVariable(PlainVariable), Environment.GetEnvironmentVariable("TERM"));
         // Without ANSI, Spectre's spinners and progress print lines rather than redrawing, with no colours
-        return new(AnsiConsole.Create(new AnsiConsoleSettings { Ansi = plain ? AnsiSupport.No : AnsiSupport.Detect }), plain);
+        var console = AnsiConsole.Create(new AnsiConsoleSettings { Ansi = plain ? AnsiSupport.No : AnsiSupport.Detect });
+        // Not wrapped at Spectre's 80 columns when it's piped, such as into a script, which reads it a line at a time
+        if (Console.IsOutputRedirected)
+        {
+            console.Profile.Width = int.MaxValue;
+        }
+
+        return new(console, plain);
     }
 
     internal static bool IsPlain(string? asked, string? term) =>

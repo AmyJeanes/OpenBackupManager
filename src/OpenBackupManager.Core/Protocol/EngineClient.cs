@@ -113,7 +113,7 @@ public sealed class EngineClient : IDisposable
     public Task<ReloadConfigResult> ReloadConfigAsync(CancellationToken cancellationToken) =>
         CallAsync(EngineProtocol.ReloadConfig, null, ProtocolJson.Default.ReloadConfigResult, cancellationToken);
 
-    public Task RetryRemoteAsync(string id, CancellationToken cancellationToken) =>
+    public Task<RetryRemoteResult> RetryRemoteAsync(string id, CancellationToken cancellationToken) =>
         CallAsync(
             EngineProtocol.RetryRemote,
             JsonSerializer.SerializeToElement(new RetryRemoteParams(id), ProtocolJson.Default.RetryRemoteParams),

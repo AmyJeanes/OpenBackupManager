@@ -84,7 +84,8 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         }
     }
 
-    // Once it's no longer starting, or still starting after LongestStart. Null when it isn't in config.toml
+    // Once it's no longer starting, or still starting after LongestStart, such as once it's set up or retried. Null
+    // when it isn't in config.toml
     internal async Task<RemoteStatus?> StartedAsync(string id, CancellationToken cancellationToken)
     {
         Remote? remote;
@@ -114,15 +115,16 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         }
     }
 
-    // Starts one again that's stopped trying, such as once its password is back, or tries now one that's waiting to
-    internal void Retry(string id)
+    // Starts one again that's stopped trying, such as once its password is back, or tries now one that's waiting to.
+    // True when it was already running, so nothing was done
+    internal bool Retry(string id)
     {
         lock (_lock)
         {
             var remote = _remotes.Find(remote => remote.Id == id) ?? throw new EngineException($"There's no remote called {id}");
             if (_stopping.IsCancellationRequested)
             {
-                return;
+                return false;
             }
 
             if (remote.Status.State is RemoteState.NeedsSetup or RemoteState.Stopped)
@@ -132,9 +134,13 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
             }
             else if (remote.Status.State is RemoteState.Retrying or RemoteState.WaitingForSecrets)
             {
+                // Starting now, so StartedAsync waits for this try rather than taking the last one's state
+                remote.Status = new RemoteStatus(id, remote.Name, RemoteState.Starting);
                 // Not Cancel, which would carry on its run on this thread, holding the lock
                 _ = remote.TryNow?.CancelAsync();
             }
+
+            return remote.Status.State == RemoteState.Running;
         }
     }
 

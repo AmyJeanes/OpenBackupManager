@@ -148,6 +148,12 @@ internal static class Status
             lines.Add("Try one again now with obm remote retry <id>");
         }
 
+        // Only those can be, and trying again won't fix what it needs, such as its password
+        if (remotes.Any(remote => remote.State == RemoteState.NeedsSetup))
+        {
+            lines.Add("Set one up again with obm remote add --id <id>");
+        }
+
         return lines;
     }
 
@@ -155,12 +161,15 @@ internal static class Status
     {
         RemoteState.Starting => "starting",
         RemoteState.Running => "running",
-        RemoteState.Retrying => string.Create(
-            culture, $"trying again in {Math.Max(1, Math.Ceiling(((remote.NextTry ?? now) - now).TotalSeconds))}s because {remote.Message(culture)}"),
+        RemoteState.Retrying => string.Create(culture, $"trying again in {SecondsToNextTry(remote, now)}s because {remote.Message(culture)}"),
         RemoteState.NeedsSetup => $"needs setting up because {remote.Message(culture)}",
         RemoteState.WaitingForSecrets => $"waiting because {remote.Message(culture)}",
         _ => $"stopped because {remote.Message(culture)}",
     };
+
+    // At least 1, as it's rounded up
+    internal static double SecondsToNextTry(RemoteStatus remote, DateTimeOffset now) =>
+        Math.Max(1, Math.Ceiling(((remote.NextTry ?? now) - now).TotalSeconds));
 
     internal static IEnumerable<string> ConfigProblems(IReadOnlyList<ConfigProblem> problems, CultureInfo culture)
     {

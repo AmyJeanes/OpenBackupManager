@@ -58,20 +58,30 @@ internal static class Remote
     }
 
     // The engine waits for it to start, though only so long
-    internal static (string Said, bool IsWarning) Added(RemoteStatus remote, DateTimeOffset now, CultureInfo culture)
+    internal static (string Said, bool IsWarning) Added(RemoteStatus remote, DateTimeOffset now, CultureInfo culture) => remote.State switch
     {
-        var added = $"Added remote \"{remote.Name}\"";
-        return remote.State switch
+        RemoteState.Running => ($"Added and started remote \"{remote.Name}\".", false),
+        RemoteState.Starting => ($"Added remote \"{remote.Name}\", but it's still starting. obm status shows when it's running.", false),
+        _ => ($"Added remote \"{remote.Name}\", but it {CouldntStart(remote, now, culture)}", true),
+    };
+
+    internal static (string Said, bool IsWarning) Retried(RetryRemoteResult result, DateTimeOffset now, CultureInfo culture) => result.Remote switch
+    {
+        { State: RemoteState.Running } remote when result.WasRunning => ($"Remote \"{remote.Name}\" is already running.", false),
+        { State: RemoteState.Running } remote => ($"Started remote \"{remote.Name}\".", false),
+        { State: RemoteState.Starting } remote => ($"Remote \"{remote.Name}\" is still starting. obm status shows when it's running.", false),
+        var remote => ($"Remote \"{remote.Name}\" {CouldntStart(remote, now, culture)}", true),
+    };
+
+    // Why, and what happens next
+    private static string CouldntStart(RemoteStatus remote, DateTimeOffset now, CultureInfo culture) =>
+        $"couldn't start because {remote.Message(culture)}." + remote.State switch
         {
-            RemoteState.Running => ($"Added and started remote \"{remote.Name}\".", false),
-            RemoteState.Starting => ($"{added}, but it's still starting. obm status shows when it's running.", false),
-            RemoteState.Retrying => (string.Create(
-                culture,
-                $"{added}, but it couldn't start because {remote.Message(culture)}. It'll try again in {Math.Max(1, Math.Ceiling(((remote.NextTry ?? now) - now).TotalSeconds))}s."), true),
-            RemoteState.WaitingForSecrets => ($"{added}, but it couldn't start because {remote.Message(culture)}. It'll carry on once it's unlocked.", true),
-            _ => ($"{added}, but it couldn't start because {remote.Message(culture)}.", true),
+            RemoteState.Retrying => string.Create(culture, $" It'll try again in {Status.SecondsToNextTry(remote, now)}s."),
+            RemoteState.WaitingForSecrets => " It'll carry on once it's unlocked.",
+            RemoteState.NeedsSetup => $" Set it up again with obm remote add --id {remote.Id}.",
+            _ => "",
         };
-    }
 
     // rclone's in its own words, which are its help, and ours in words of our own
     internal static string Answer(SetupQuestion question, Prompts prompts)
@@ -177,7 +187,8 @@ internal static class Remote
     private static string Named(string path) =>
         path.TrimEnd('/', '\\') is { Length: > 0 } named && !named.EndsWith(':') ? named : path;
 
-    public static async Task<int> RetryAsync(AppPaths paths, string id, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    // 1 when it couldn't start, because getting it running is what it's for
+    public static async Task<int> RetryAsync(AppPaths paths, string id, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
     {
         try
         {
@@ -188,8 +199,15 @@ internal static class Remote
                 return 1;
             }
 
-            await engine.RetryRemoteAsync(id, cancellationToken);
-            output.WriteLine($"Trying {id} again. obm status shows how it goes");
+            var result = await prompts.WaitAsync($"Trying {id} again...", engine.RetryRemoteAsync(id, cancellationToken));
+            var (said, isWarning) = Retried(result, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
+            if (isWarning)
+            {
+                prompts.SayAsWarning(said);
+                return 1;
+            }
+
+            prompts.Say(said);
             return 0;
         }
         catch (EngineException e)

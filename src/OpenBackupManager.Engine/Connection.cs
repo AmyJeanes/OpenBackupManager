@@ -124,7 +124,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
                 EngineProtocol.Stop => Stop(id, parameters),
                 EngineProtocol.MigrateSecrets => await MigrateSecretsAsync(id, parameters, cancellationToken),
                 EngineProtocol.ReloadConfig => ReloadConfig(id),
-                EngineProtocol.RetryRemote => RetryRemote(id, parameters),
+                EngineProtocol.RetryRemote => await RetryRemoteAsync(id, parameters, cancellationToken),
                 EngineProtocol.ListBackends => Result(id, new ListBackendsResult(await backends.ListAsync(cancellationToken)), ProtocolJson.Default.ListBackendsResult),
                 EngineProtocol.SetupRemote => await SetupRemoteAsync(id, parameters, cancellationToken),
                 EngineProtocol.AnswerSetup => await AnswerSetupAsync(id, parameters, cancellationToken),
@@ -196,23 +196,30 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
         return Result(id, new ReloadConfigResult(config.Result.Problems), ProtocolJson.Default.ReloadConfigResult);
     }
 
-    private RpcResponse RetryRemote(JsonElement id, JsonElement? parameters)
+    private async Task<RpcResponse> RetryRemoteAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)
     {
         if (Params(parameters, ProtocolJson.Default.RetryRemoteParams) is not { } retry)
         {
             return Error(id, RpcError.InvalidParams, $"{EngineProtocol.RetryRemote} needs the remote's id");
         }
 
+        bool wasRunning;
         try
         {
-            remotes.Retry(retry.Id);
+            wasRunning = remotes.Retry(retry.Id);
         }
         catch (EngineException e)
         {
             return Error(id, RpcError.Failed, e.Message);
         }
 
-        return Result(id, new RetryRemoteResult(), ProtocolJson.Default.RetryRemoteResult);
+        // Taken out of config.toml while it started
+        if (await remotes.StartedAsync(retry.Id, cancellationToken) is not { } remote)
+        {
+            return Error(id, RpcError.Failed, $"There's no remote called {retry.Id}");
+        }
+
+        return Result(id, new RetryRemoteResult(remote, wasRunning), ProtocolJson.Default.RetryRemoteResult);
     }
 
     private async Task<RpcResponse> SetupRemoteAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)

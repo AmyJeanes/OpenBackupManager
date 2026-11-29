@@ -148,7 +148,7 @@ var dataCommand = new Command("data", "Everything Open Backup Manager keeps on t
 var remoteIdArgument = new Argument<string>("id") { Description = "The remote's id in config.toml" };
 var retryCommand = new Command("retry", "Try a remote's rclone again now, such as once its password is back in the secret store") { remoteIdArgument };
 retryCommand.SetAction((parseResult, cancellationToken) =>
-    RefuseUnderSudo() ?? Remote.RetryAsync(Paths(parseResult), parseResult.GetValue(remoteIdArgument)!, Console.Out, Console.Error, cancellationToken));
+    RefuseUnderSudo() ?? Remote.RetryAsync(Paths(parseResult), parseResult.GetValue(remoteIdArgument)!, Prompts.ForThisTerminal(), Console.Error, cancellationToken));
 
 var idOption = new Option<string?>("--id")
 {

@@ -105,7 +105,8 @@ public sealed record MigrateSecretsResult(int Moved, IReadOnlyList<string> Left,
 // Starts a remote again that's stopped trying, or tries now one that's waiting to
 public sealed record RetryRemoteParams(string Id);
 
-public sealed record RetryRemoteResult;
+// Once it's started, or still starting after 30 s. WasRunning when it already was, so nothing was done
+public sealed record RetryRemoteResult(RemoteStatus Remote, bool WasRunning = false);
 
 // The backends a remote can be set up with, those Open Backup Manager is tested with first
 public sealed record ListBackendsResult(IReadOnlyList<BackendInfo> Backends);
