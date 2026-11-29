@@ -19,20 +19,20 @@
 | Command | What it does |
 | --- | --- |
 | `obm --version` | Shows the version. |
-| `obm status` | Shows whether the engine is running, its version and what started it, any errors in `config.toml`, how each remote is doing, and any [crash reports](files.md#crash-reports) you haven't seen. |
-| `obm remote add` | Sets up somewhere new for backups to go, such as your OneDrive, asking its name, rclone's questions and then which folder backups go in. Its id is made from its type, such as `onedrive` or `onedrive-2`, unless you give one with `--id`. The engine has to be running. |
-| `obm remote retry <id>` | Has the engine try a remote again now, such as one that needs setting up once its password is back in the secret store. |
+| `obm status` | Shows how the engine and each remote are doing, any errors in `config.toml`, and any [crash reports](files.md#crash-reports) you haven't seen. |
+| `obm remote add` | Sets up somewhere new for backups to go, such as your OneDrive. |
+| `obm remote retry <id>` | Tries a remote again now, such as once its password is back in the secret store. |
 | `obm service install` | macOS and Linux: starts the engine now and whenever you sign in, and again if it fails. See [The engine](#the-engine). |
 | `obm service uninstall` | macOS and Linux: stops the engine, and stops it starting when you sign in. |
-| `obm secrets migrate <store>` | Moves your secrets to another [store](settings.md#secret-store), such as `file`. The engine has to be running. |
+| `obm secrets migrate <store>` | Moves your secrets to another [store](settings.md#secret-store), such as `file`. |
 | `obm config reload` | Has the engine read `config.toml` again, for where it can't see the file change, such as on a network drive. |
-| `obm config validate` | Checks `config.toml` for errors without the engine. `-f` or `--file <file>` checks another file, and `--env` applies the `OBM_` environment variables too. |
-| `obm crashes list` | Lists the crash reports, newest first and numbered. |
-| `obm crashes show [<number>]` | Shows a crash report, the newest unless you give its number, and counts it as seen. |
-| `obm crashes report [<number>]` | Opens a new GitHub issue with a crash report filled in. `-n` or `--no-browser` prints the link instead. |
-| `obm diagnostics export` | Saves a zip of the logs, crash reports and more to attach to a bug report, as [Sharing diagnostics](files.md#sharing-diagnostics) describes. `-o` or `--output <file>` says where. |
-| `obm data remove` | Stops the engine and removes all of Open Backup Manager's data from this device, secrets included, as [Uninstalling](files.md#uninstalling) describes. It asks first, unless you add `-y` or `--yes`. |
-| `obm update` | macOS and Linux: updates `obm` and `obmd` to the newest version, as [Updates](updates.md) describes. `--check` only says whether there's a newer one. |
+| `obm config validate` | Checks `config.toml` for errors without the engine. |
+| `obm crashes list` | Lists the crash reports. |
+| `obm crashes show [<number>]` | Shows a crash report, the newest unless you give its number. |
+| `obm crashes report [<number>]` | Opens a new GitHub issue with a crash report filled in. |
+| `obm diagnostics export` | Saves a zip of the logs, crash reports and more to attach to a bug report, as [Sharing diagnostics](files.md#sharing-diagnostics) describes. |
+| `obm data remove` | Stops the engine and removes all of Open Backup Manager's data from this device, secrets included, as [Uninstalling](files.md#uninstalling) describes. It asks first. |
+| `obm update` | macOS and Linux: updates `obm` and `obmd` to the newest version, as [Updates](updates.md) describes. |
 | `obm --help` | Lists the commands, and `obm <command> --help` describes one. |
 
 `obm status`, `obm config reload`, `obm config validate` and `obm crashes list` take `--json` too, to print what they found for scripts, as [For scripts](#for-scripts) describes.
