@@ -324,7 +324,7 @@ public abstract class AppTests
         }
 
         using var process = Process.GetProcessById(engine.StatusAsync(CancellationToken.None).GetAwaiter().GetResult().ProcessId);
-        engine.StopAsync(CancellationToken.None).GetAwaiter().GetResult();
+        engine.StopAsync("the test asked", CancellationToken.None).GetAwaiter().GetResult();
         process.WaitForExit(Timeout);
     }
 

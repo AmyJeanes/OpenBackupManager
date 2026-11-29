@@ -21,8 +21,8 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
 
     public bool Closing { get; private set; }
 
-    // Once it's answered stop, which the engine then does
-    public bool Stopping { get; private set; }
+    // Why, once it's answered stop, which the engine then does
+    public string? StoppingBecause { get; private set; }
 
     // As each line arrives, while an earlier call may still be being answered, so cancelRequest is acted on at once
     public Received Receive(string line)
@@ -121,7 +121,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
             {
                 EngineProtocol.Hello => Hello(id, parameters),
                 EngineProtocol.Status => Result(id, status(), ProtocolJson.Default.StatusResult),
-                EngineProtocol.Stop => Stop(id),
+                EngineProtocol.Stop => Stop(id, parameters),
                 EngineProtocol.MigrateSecrets => await MigrateSecretsAsync(id, parameters, cancellationToken),
                 EngineProtocol.ReloadConfig => ReloadConfig(id),
                 EngineProtocol.RetryRemote => RetryRemote(id, parameters),
@@ -331,9 +331,15 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
         _setups.Clear();
     }
 
-    private RpcResponse Stop(JsonElement id)
+    private RpcResponse Stop(JsonElement id, JsonElement? parameters)
     {
-        Stopping = Closing = true;
+        if (Params(parameters, ProtocolJson.Default.StopParams) is not { } stop)
+        {
+            return Error(id, RpcError.InvalidParams, $"{EngineProtocol.Stop} needs the reason");
+        }
+
+        StoppingBecause = stop.Reason;
+        Closing = true;
         return Result(id, new StopResult(), ProtocolJson.Default.StopResult);
     }
 

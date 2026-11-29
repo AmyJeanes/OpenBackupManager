@@ -20,6 +20,9 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
     // Connected for this long counts as working again, so the next retry is quick
     private static readonly TimeSpan Steady = TimeSpan.FromMinutes(1);
 
+    // Why the engine stopped, for its log
+    private const string Updating = "the app is updating";
+
     private readonly string _home = home;
     private readonly AppPaths _paths = paths;
     private readonly StatusViewModel _status = status;
@@ -55,7 +58,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
                 return;
             }
 
-            await StopAsync(engine, status.ProcessId, timeout.Token);
+            await StopAsync(engine, status.ProcessId, updating ? Updating : "the app is quitting", timeout.Token);
             LogStopped();
         }
         catch (OperationCanceledException)
@@ -96,7 +99,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
             using var engine = EngineClient.ConnectAsync(AppPaths.InHome(home), ConnectTimeout, timeout.Token).GetAwaiter().GetResult();
             if (engine is not null)
             {
-                StopAsync(engine, engine.StatusAsync(timeout.Token).GetAwaiter().GetResult().ProcessId, timeout.Token).GetAwaiter().GetResult();
+                StopAsync(engine, engine.StatusAsync(timeout.Token).GetAwaiter().GetResult().ProcessId, Updating, timeout.Token).GetAwaiter().GetResult();
             }
         }
         catch (Exception e) when (e is OperationCanceledException or EngineException or ArgumentException)
@@ -113,7 +116,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
     }
 
     // Until it exits it holds its lock, so a copy started straight after would find it still running
-    private static async Task StopAsync(EngineClient engine, int processId, CancellationToken cancellationToken)
+    private static async Task StopAsync(EngineClient engine, int processId, string reason, CancellationToken cancellationToken)
     {
         // It can have exited since it said which process it is
         if (!Process.TryGetProcessById(processId, out var found))
@@ -122,7 +125,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
         }
 
         using var process = found;
-        await engine.StopAsync(cancellationToken);
+        await engine.StopAsync(reason, cancellationToken);
         await process.WaitForExitAsync(cancellationToken);
     }
 

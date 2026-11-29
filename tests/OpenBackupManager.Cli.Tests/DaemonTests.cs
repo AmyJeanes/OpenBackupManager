@@ -511,7 +511,7 @@ public class DaemonTests
         stopped.WaitFor(Started);
         using (var engine = await ConnectAsync(home))
         {
-            await engine.StopAsync(CancellationToken.None);
+            await engine.StopAsync("the test asked", CancellationToken.None);
         }
 
         stopped.WaitForExit();

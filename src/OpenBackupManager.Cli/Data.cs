@@ -8,6 +8,9 @@ namespace OpenBackupManager.Cli;
 // Uninstalling leaves it all, so installing again carries on where it left off
 internal static class Data
 {
+    // Why the engine stopped, for its log
+    private const string Removing = "obm data remove is removing everything";
+
     // What obm, obmd and the app make in a home, because a home is a folder someone chose and may hold more of theirs
     private static readonly string[] MadeInAHome =
     [
@@ -179,12 +182,12 @@ internal static class Data
         if (service is { IsInstalled: true })
         {
             service.Uninstall();
-            await Service.StopRunningAsync(paths, cancellationToken);
+            await Service.StopRunningAsync(paths, Removing, cancellationToken);
             Console.WriteLine("The engine has stopped, and no longer starts when you sign in");
             return;
         }
 
-        if (await Service.StopRunningAsync(paths, cancellationToken))
+        if (await Service.StopRunningAsync(paths, Removing, cancellationToken))
         {
             Console.WriteLine("The engine has stopped");
         }

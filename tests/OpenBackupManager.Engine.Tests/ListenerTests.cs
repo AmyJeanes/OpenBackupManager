@@ -68,15 +68,28 @@ public class ListenerTests
     }
 
     [Test]
-    public async Task Stop_StopsTheEngine()
+    public async Task Stop_StopsTheEngine_AndLogsWhy()
     {
         // Run the same as obmd. Only that stops when the engine asks to
         var running = EngineHost.Build(_home).RunAsync();
         using var client = await ConnectAsync();
 
-        await client.StopAsync(CancellationToken.None);
+        await client.StopAsync("the test asked", CancellationToken.None);
 
         Assert.That(async () => await running.WaitAsync(Timeout), Throws.Nothing);
+        Assert.That(File.ReadAllText(Directory.GetFiles(_home.Logs, "engine-*.log").Single()), Does.Contain("Stopping because the test asked"));
+    }
+
+    [Test]
+    public async Task AStopMissingItsReason_IsInvalid()
+    {
+        await StartAsync();
+        using var raw = await RawAsync();
+        await raw.HelloAsync();
+
+        var response = await raw.SendAsync("""{"jsonrpc":"2.0","id":2,"method":"stop"}""");
+
+        Assert.That(response.GetProperty("error").GetProperty("code").GetInt32(), Is.EqualTo(RpcError.InvalidParams));
     }
 
     // As FileStore says, rather than the connection closing with no answer and stopping then failing
@@ -89,7 +102,7 @@ public class ListenerTests
         using var client = await ConnectAsync();
 
         Assert.That(() => client.MigrateSecretsAsync("file", CancellationToken.None), Throws.TypeOf<EngineException>().With.Message.Contains("isn't valid JSON"));
-        await client.StopAsync(CancellationToken.None);
+        await client.StopAsync("the test asked", CancellationToken.None);
 
         Assert.That(async () => await running.WaitAsync(Timeout), Throws.Nothing);
     }

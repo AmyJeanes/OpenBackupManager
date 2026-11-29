@@ -430,7 +430,7 @@ public class ServiceTests
     {
         using var engine = await EngineClient.ConnectAsync(AppPaths.InHome(_home), TimeSpan.FromSeconds(2), CancellationToken.None);
         using var process = Process.GetProcessById((await engine!.StatusAsync(CancellationToken.None)).ProcessId);
-        await engine.StopAsync(CancellationToken.None);
+        await engine.StopAsync("the test asked", CancellationToken.None);
         using var timeout = new CancellationTokenSource(Timeout);
         await process.WaitForExitAsync(timeout.Token);
     }

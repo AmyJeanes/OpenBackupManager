@@ -207,7 +207,10 @@ public enum EngineStarter
     Service,
 }
 
-// The engine replies, then stops, closing every connection
+// The engine replies, then stops, closing every connection. The reason finishes "Stopping because" in its log, such
+// as "the app is quitting"
+public sealed record StopParams(string Reason);
+
 public sealed record StopResult;
 
 #if DEBUG
@@ -244,6 +247,7 @@ public sealed record CrashResult;
 [JsonSerializable(typeof(HelloResult))]
 [JsonSerializable(typeof(StatusResult))]
 [JsonSerializable(typeof(SecretsStatus))]
+[JsonSerializable(typeof(StopParams))]
 [JsonSerializable(typeof(StopResult))]
 [JsonSerializable(typeof(MigrateSecretsParams))]
 [JsonSerializable(typeof(MigrateSecretsResult))]

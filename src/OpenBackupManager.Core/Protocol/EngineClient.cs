@@ -158,9 +158,13 @@ public sealed class EngineClient : IDisposable
             cancellationToken);
 
     // Returns once the engine has closed the connection. It does that as it stops
-    public async Task StopAsync(CancellationToken cancellationToken)
+    public async Task StopAsync(string reason, CancellationToken cancellationToken)
     {
-        await CallAsync(EngineProtocol.Stop, null, ProtocolJson.Default.StopResult, cancellationToken);
+        await CallAsync(
+            EngineProtocol.Stop,
+            JsonSerializer.SerializeToElement(new StopParams(reason), ProtocolJson.Default.StopParams),
+            ProtocolJson.Default.StopResult,
+            cancellationToken);
         await Closed.WaitAsync(cancellationToken);
     }
 

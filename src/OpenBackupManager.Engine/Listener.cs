@@ -174,9 +174,9 @@ internal sealed partial class Listener(
                         await pipe.FlushAsync(open.Token);
                     }
 
-                    if (connection.Stopping)
+                    if (connection.StoppingBecause is { } reason)
                     {
-                        LogAskedToStop();
+                        LogAskedToStop(reason);
                         lifetime.StopApplication();
                     }
 
@@ -227,8 +227,8 @@ internal sealed partial class Listener(
     [LoggerMessage(Level = LogLevel.Information, Message = "Listening at {Socket}")]
     private partial void LogListening(string socket);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Stopping because a client asked")]
-    private partial void LogAskedToStop();
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stopping because {Reason}")]
+    private partial void LogAskedToStop(string reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Refused a connection from another user")]
     private partial void LogRefused();

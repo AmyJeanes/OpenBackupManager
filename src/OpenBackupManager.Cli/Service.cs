@@ -74,7 +74,7 @@ internal static class Service
         try
         {
             service.Uninstall();
-            await StopRunningAsync(paths, cancellationToken);
+            await StopRunningAsync(paths, "obm service uninstall removed the service", cancellationToken);
         }
         catch (Exception e) when (e is ServiceException or EngineException)
         {
@@ -87,7 +87,7 @@ internal static class Service
     }
 
     // An engine can still be running once its service has stopped, such as one started by hand. False if none was
-    internal static async Task<bool> StopRunningAsync(AppPaths paths, CancellationToken cancellationToken)
+    internal static async Task<bool> StopRunningAsync(AppPaths paths, string reason, CancellationToken cancellationToken)
     {
         using var engine = await EngineClient.ConnectAsync(paths, cancellationToken);
         if (engine is null)
@@ -95,7 +95,7 @@ internal static class Service
             return false;
         }
 
-        await StopAsync(engine, (await engine.StatusAsync(cancellationToken)).ProcessId, cancellationToken);
+        await StopAsync(engine, (await engine.StatusAsync(cancellationToken)).ProcessId, reason, cancellationToken);
         return true;
     }
 
@@ -136,11 +136,11 @@ internal static class Service
         }
 
         Console.WriteLine("Stopping the running engine to let the service start it");
-        await StopAsync(engine, status.ProcessId, cancellationToken);
+        await StopAsync(engine, status.ProcessId, "obm service install is handing over to the service", cancellationToken);
     }
 
     // It closes the connection as it stops, but holds its lock until it exits, so this waits for that
-    internal static async Task StopAsync(EngineClient engine, int processId, CancellationToken cancellationToken)
+    internal static async Task StopAsync(EngineClient engine, int processId, string reason, CancellationToken cancellationToken)
     {
         // It can have gone since it said which process it is
         if (!Process.TryGetProcessById(processId, out var found))
@@ -149,7 +149,7 @@ internal static class Service
         }
 
         using var process = found;
-        await engine.StopAsync(cancellationToken);
+        await engine.StopAsync(reason, cancellationToken);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(StartTimeout);
         try
