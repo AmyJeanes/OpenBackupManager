@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest. Open Backup Manager is early and has one maintainer, so please open an issue before starting anything bigger than a small fix, so we can agree the approach first.
+Thanks for your interest. Open Backup Manager is early and has one maintainer. Please open an issue before starting anything bigger than a small fix, so we can agree the approach first.
 
 Open Backup Manager is a cross-platform backup and two-way sync app. Our own sync engine plans every change; rclone, run as a supervised `rclone rcd`, only moves the bytes.
 
@@ -29,22 +29,22 @@ dotnet format analyzers OpenBackupManager.slnx
 ```
 
 - `dotnet test` is safe to run on your own computer. Tests that take over the desktop or change the system, such as the Windows UI tests, the Credential Manager tests and those that crash `obmd`, are in the `Sandbox` category and only run when picked. CI runs them with `dotnet test OpenBackupManager.slnx --filter TestCategory=Sandbox`; to run them yourself, use Windows Sandbox or a computer you don't mind them using. A new test like that needs both `[Explicit]` and `[Category("Sandbox")]` on its class or method, since NUnit only runs an explicit test when the filter picks the class or method that has the attribute. Leave a Sandbox class out of the build with `#if` on an OS it doesn't run on, rather than using `[Platform]`, since a class NUnit skips stops the filter running any explicit test in its project.
-- On macOS and Linux, the solution leaves out the Windows-only projects, which have `.Windows` in their names, because WinUI only builds on Windows.
-- Helpers that more than one test project uses, such as `FakeHttp`, which answers like rclone or a web server, go in `tests/OpenBackupManager.Testing` rather than being copied.
-- On Linux, the Secret Service tests start a D-Bus bus and GNOME Keyring of their own, so they never touch your keyring. They need `dbus-daemon`, `gnome-keyring` and `secret-tool`, which is in `libsecret-tools` on Debian and Ubuntu.
+- On macOS and Linux, the solution leaves out the Windows-only projects (those with `.Windows` in their names), because WinUI only builds on Windows.
+- Helpers that more than one test project uses, such as `FakeHttp` (it answers like rclone or a web server), go in `tests/OpenBackupManager.Testing` rather than being copied.
+- On Linux, the Secret Service tests start a D-Bus bus and GNOME Keyring of their own, so they never touch your keyring. They need `dbus-daemon`, `gnome-keyring` and `secret-tool` (in `libsecret-tools` on Debian and Ubuntu).
 - The first build downloads rclone and checks its signature, so it needs internet access. After that it's cached; see [Bundled rclone](docs/design/rclone-bundling.md).
-- `tools/Publish-App.ps1` publishes the programs as they ship, compiled with NativeAOT, which needs a C++ toolchain: Visual Studio's Desktop development with C++ workload on Windows, with its ARM64 build tools for ARM64, Xcode's command line tools on macOS, or clang on Linux. Building and testing don't. CI tests the published programs, which you can do too by publishing with `-Configuration Debug` and setting `OBM_TEST_PUBLISHED` to the folder.
-- Run `git config core.hooksPath .githooks` once per clone. The hooks then format staged C# files, check staged comments fit in 120 characters, and update the user guide's Settings page when the settings change. A commit that names its files, such as `git commit -- file.cs`, is only checked, as git wouldn't keep the hook's changes in what's staged.
+- `tools/Publish-App.ps1` publishes the programs as they ship, compiled with NativeAOT, which needs a C++ toolchain: Visual Studio's Desktop development with C++ workload on Windows, with its ARM64 build tools for ARM64, Xcode's command line tools on macOS, or clang on Linux. Building and testing don't. CI tests the published programs. You can too, by publishing with `-Configuration Debug` and setting `OBM_TEST_PUBLISHED` to the folder.
+- Run `git config core.hooksPath .githooks` once per clone. The hooks then format staged C# files, check staged comments fit in 120 characters, and update the user guide's Settings page when the settings change. A commit that names its files, such as `git commit -- file.cs`, is only checked, because git wouldn't keep the hook's changes in what's staged.
 - Style is auto-fixed, so style rules are suggestions. Rules that can't be auto-fixed, such as naming, are warnings, and warnings are errors.
 - Fix warnings rather than suppress them. When suppressing is right, add a comment saying why: a `#pragma` for a one-off case, or `.editorconfig` for a rule that doesn't fit the project.
 - Text people see goes in `src/OpenBackupManager.ViewModels/Strings.resx`, or Core's own `Strings.resx` for what Core tells people, such as problems in `config.toml`, never straight into code or XAML, so it can be translated. Code reads it as `Strings.Key`, with `Text.Format` for placeholders, and XAML binds to it with `{x:Bind res:Strings.Key}`. Logs, diagnostics and `obm`'s and `obmd`'s output stay in English, so they can be searched for, scripts can rely on them and support requests stay readable. Only the apps' UI is translated.
 - Log messages, error messages and code comments don't end with a full stop. A longer one can have full stops between its sentences, just not after the last.
 - Keep sentences short and plain. Rather than tacking a reason onto the end with ", as" or ", so", give it its own sentence, use "because", or leave it out if it's obvious. For example, "The app is running. Quit it from its tray icon first" rather than "The app is running, so quit it from its tray icon first".
-- Comment lines fit in 120 characters, which the hook and CI check. Shorten a comment that's over before wrapping it. A line that's only a long link is fine.
+- Comment lines fit in 120 characters. The hook and CI check this. Shorten a comment that's over before wrapping it. A line that's only a long link is fine.
 - Don't destructure objects in log messages with `{@value}`. NativeAOT doesn't support it, so it only logs the object's `ToString()`. Log the values you need instead.
 - Package versions live in `Directory.Packages.props`.
 - Each download's `THIRD-PARTY-NOTICES.txt` starts with the hand-written one in the repository, for what isn't a NuGet package, such as rclone. `tools/Publish-App.ps1` then adds every NuGet package the programs ship, with `tools/NoticesGen`. A package under a licence with no text in `tools/NoticesGen/Licences` stops publishing: check the licence lets us ship it, then add its standard text there, named for its SPDX expression as the package's nuspec gives it, such as `MIT.txt`, `Apache-2.0.txt` or `MIT OR Apache-2.0.txt`.
-- The Windows UI tests start the app, click and press keys, so leave the mouse and keyboard alone while they run. They move the dev build's tray icon from the hidden icons onto the taskbar, where it stays. The elements they look for need an `x:Name`, which UI Automation reports as the element's ID; `AutomationProperties.AutomationId` is only for elements without one. The install and update test replaces the installed app, so it only runs when picked, as CI does: see [Trying updates locally](docs/design/windows-app.md#trying-updates-locally).
+- The Windows UI tests start the app, click and press keys. Leave the mouse and keyboard alone while they run. They move the dev build's tray icon from the hidden icons onto the taskbar, where it stays. The elements they look for need an `x:Name`, which UI Automation reports as the element's ID; `AutomationProperties.AutomationId` is only for elements without one. The install and update test replaces the installed app. It only runs when picked, such as by CI: see [Trying updates locally](docs/design/windows-app.md#trying-updates-locally).
 
 ## The user guide's site
 
@@ -60,7 +60,7 @@ Then open http://localhost:8000. On macOS and Linux, it's `docs/.venv/bin` inste
 
 - Pages can use Zensical's [Markdown extras](https://zensical.org/docs/authoring/markdown/), such as [tips and warnings](https://zensical.org/docs/authoring/admonitions/) and [tabs](https://zensical.org/docs/authoring/content-tabs/). GitHub shows them as plain text, so the site is where the guide is read.
 - Zensical and what it needs are locked with hashes in `docs/requirements.txt`. To change them, edit `docs/requirements.in` and run the `pip-compile` command in the lock file's header, from `docs/`, with `pip-tools` installed.
-- The settings in `docs/guide/settings.md` are made from the list in [`Settings.cs`](src/OpenBackupManager.Core/Configuration/Settings.cs), between the `generated:settings` markers. A new setting goes in that list as well as `AppConfig`, and a test fails until it's in both. Then run `dotnet run --project tools/DocsGen` to update the page, which the pre-commit hook also does. CI fails if the page is out of date.
+- The settings in `docs/guide/settings.md` are made from the list in [`Settings.cs`](src/OpenBackupManager.Core/Configuration/Settings.cs), between the `generated:settings` markers. A new setting goes in that list as well as `AppConfig`, and a test fails until it's in both. Then run `dotnet run --project tools/DocsGen` to update the page. The pre-commit hook does this too. CI fails if the page is out of date.
 
 ## Commits
 
