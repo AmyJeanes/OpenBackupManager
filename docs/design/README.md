@@ -8,7 +8,7 @@ Each doc opens with a short paragraph on what the area is, and a code map: a lin
 - Only what's built. Something planned is described once it's built, so a doc never says what the code doesn't do yet.
 - Leave out what the code and tests already say. Describe a test only to say why it's set up the way it is.
 - A fact about one spot in the code goes in a short comment there instead.
-- Evidence is a short clause or link, such as an upstream doc, another project or a measured number. Link it when it depends on someone else's documented behaviour, so it can be rechecked: pinned to a tag or commit where there is one, and to a section of a page rather than its lines, as GitHub doesn't open a rendered page at a line. The full story goes in the commit message.
+- Evidence is a short clause or link, such as an upstream doc, another project or a measured number. Link it when it depends on someone else's documented behaviour, so it can be rechecked: pinned to a tag or commit where there is one, and to a section of a page rather than its lines, because GitHub doesn't open a rendered page at a line. The full story goes in the commit message.
 - Each fact has one home. What people see or do is in the [user guide](../guide/README.md). A decision is in the doc for the area whose code makes it happen, and other docs link to it.
 
 - [Bundled rclone](rclone-bundling.md): how the build fetches rclone and checks it's genuine
