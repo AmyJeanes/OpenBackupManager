@@ -41,7 +41,7 @@ until obm status --home "$home" > /dev/null; do
 done
 
 install "$package"
-installed="Installed: $(obmd --version), which runs once you restart the engine"
+installed="Installed: $(obmd --version) (runs once you restart the engine)"
 tries=0
 until obm status --home "$home" | grep -qF "$installed"; do
     tries=$((tries + 1))
