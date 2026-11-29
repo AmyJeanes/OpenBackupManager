@@ -133,7 +133,7 @@ public class DataTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Does.Contain("obmd: secrets are kept in Secret Service, which can't be reached, so any kept there are still in it"));
+            Assert.That(output, Does.Contain("obmd: Secret Service can't be reached, so any secrets kept there are still in it"));
             Assert.That(output, Does.Not.Contain("Removed all"));
             Assert.That(Path.Combine(_home, "config.toml"), Does.Exist);
         }
@@ -174,7 +174,7 @@ public class DataTests
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(exitCode, Is.Zero, output);
-                Assert.That(output, Does.Contain($"{home} was left, empty").And.Contain("Removed all of Open Backup Manager's data"));
+                Assert.That(output, Does.Contain($"{home} is empty but couldn't be removed").And.Contain("Removed all of Open Backup Manager's data"));
                 Assert.That(Directory.GetFileSystemEntries(home), Is.Empty);
             }
         }
@@ -228,7 +228,7 @@ public class DataTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Is.EqualTo("obm: the app is running, so quit it from its tray icon first"));
+            Assert.That(output, Is.EqualTo("obm: the app is running. Quit it from its tray icon first"));
         }
     }
 

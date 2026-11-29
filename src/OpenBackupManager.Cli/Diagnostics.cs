@@ -102,7 +102,7 @@ internal static class Diagnostics
         parts.Add("a summary");
         Console.WriteLine($"Saved {file}");
         Console.WriteLine($"It has {string.Join(", ", parts[..^1])}{(parts.Count > 1 ? " and " : "")}{parts[^1]}.");
-        Console.WriteLine("Sensitive details have been redacted where possible, but logs can still name your folders and files, so look inside before you share it.");
+        Console.WriteLine("Sensitive details have been redacted where possible, but logs can still name your folders and files. Look inside before you share it.");
         return 0;
     }
 
@@ -143,10 +143,10 @@ internal static class Diagnostics
     }
 
     private static string ServiceState(EngineService? service) =>
-        service is null ? "none, as on Windows the app starts the engine"
+        service is null ? "none (on Windows, the app starts the engine)"
         : !service.IsInstalled ? "not installed"
         : service.SwitchedOff ? $"installed, but switched off in {service.WhereToSwitchOn}"
-        : service.HasGivenUp ? "installed, but it has stopped starting the engine, which kept failing"
+        : service.HasGivenUp ? "installed, but it gave up starting the engine after it kept failing"
         : $"installed in {service.File}";
 
     private static IEnumerable<(string Entry, string Text)> SystemRecordsFor(EngineService? service, DateTimeOffset since)

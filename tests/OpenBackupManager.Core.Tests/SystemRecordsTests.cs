@@ -25,7 +25,7 @@ public class SystemRecordsTests
         {
             Assert.That(text, Does.Contain("Alice's crash").And.Contain("Alice's stack"));
             Assert.That(text, Does.Not.Contain("Another Alice's").And.Not.Contain("Bob's"));
-            Assert.That(text, Does.Contain("3 other entries were left out, as they may be from other accounts"));
+            Assert.That(text, Does.Contain("3 other entries were left out because they may be from other accounts"));
         }
     }
 

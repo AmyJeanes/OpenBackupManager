@@ -158,7 +158,7 @@ public sealed partial class AppActions(IHost host, AppPaths paths, ILogger<AppAc
     [LoggerMessage(Level = LogLevel.Information, Message = "Quitting")]
     private partial void LogQuitting();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Quitting, as Windows is signing out or shutting down")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Quitting because Windows is signing out or shutting down")]
     private partial void LogEndingSession();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stopping the app's services")]

@@ -1,10 +1,10 @@
 # Command line
 
-`obm` is Open Backup Manager's command line, and `obmd` is its engine, which does the work in the background. Both run on Windows, macOS and Linux.
+`obm` is Open Backup Manager's command line. `obmd` is its engine, which does the work in the background. Both run on Windows, macOS and Linux.
 
 === "Windows"
 
-    The app installs both and puts `obm` on your PATH, so after installing, open a new terminal to use it.
+    The app installs both and puts `obm` on your PATH. After installing, open a new terminal to use it.
 
 === "macOS"
 
@@ -39,17 +39,17 @@
 
 ## The engine
 
-`obmd` runs the engine in the foreground with no UI, until you press ++ctrl+c++. Only one runs at a time for each data folder, and `obm` talks to it. It takes `--home` like `obm`, and `obmd --version` shows its version. On macOS and Linux, sending it SIGHUP has it read `config.toml` again, as `obm config reload` does.
+`obmd` runs the engine in the foreground with no UI, until you press ++ctrl+c++. Only one runs at a time for each data folder, and `obm` talks to it. It takes `--home` like `obm`, and `obmd --version` shows its version. On macOS and Linux, sending it SIGHUP has it read `config.toml` again, the same as `obm config reload`.
 
 === "Windows"
 
     The app starts the engine itself when it isn't running, and stops it when you quit the app. So `obmd` isn't on your PATH: it's in `%LocalAppData%\OpenBackupManager.App\current`. If you started the engine yourself, the app uses that one and leaves it running when you quit.
 
-    To run the engine without the app, such as at sign-in, add `obmd` to Task Scheduler, with a trigger of At log on. By default, Task Scheduler doesn't start a task on battery power, and stops it when the computer is unplugged or after 3 days, so change these in the task's properties. On the Conditions tab, clear **Stop if the computer switches to battery power**, then **Start the task only if the computer is on AC power**. On the Settings tab, clear **Stop the task if it runs longer than**. The engine runs in a console window, and closing the window stops it. `obm service install` is only for macOS and Linux, since on Windows the app does its job.
+    To run the engine without the app, such as at sign-in, add `obmd` to Task Scheduler, with a trigger of At log on. By default, Task Scheduler doesn't start a task on battery power, and stops it when the computer is unplugged or after 3 days. Change these in the task's properties. On the Conditions tab, clear **Stop if the computer switches to battery power**, then **Start the task only if the computer is on AC power**. On the Settings tab, clear **Stop the task if it runs longer than**. The engine runs in a console window, and closing the window stops it. `obm service install` is only for macOS and Linux. On Windows, the app does its job.
 
 === "macOS"
 
-    There's no app yet to start the engine for you. `obm service install` starts it now and whenever you sign in, through launchd, and starts it again if it fails. It runs until you sign out, and `obm service uninstall` stops it and takes it off. Or start `obmd` yourself, such as in a terminal you leave open. Closing the terminal doesn't stop it, so press ++ctrl+c++ first.
+    There's no app yet to start the engine for you. `obm service install` starts it now and whenever you sign in, through launchd, and starts it again if it fails. It runs until you sign out, and `obm service uninstall` stops it and takes it off. Or start `obmd` yourself, such as in a terminal you leave open. Closing the terminal doesn't stop it. Press ++ctrl+c++ first.
 
     macOS tells you it's added a background item, and lists it as `obmd` under Allow in the Background, in System Settings > General > Login Items & Extensions. Switching it off there stops the engine and keeps it from starting, and switching it on starts it again.
 
@@ -57,15 +57,15 @@
 
 === "Linux"
 
-    There's no app yet to start the engine for you. `obm service install` starts it now and whenever you sign in, as a systemd user service, and starts it again if it fails. `obm service uninstall` stops it and takes it off. Or start `obmd` yourself, such as in a terminal you leave open. Closing the terminal doesn't stop it, so press ++ctrl+c++ first.
+    There's no app yet to start the engine for you. `obm service install` starts it now and whenever you sign in, as a systemd user service, and starts it again if it fails. `obm service uninstall` stops it and takes it off. Or start `obmd` yourself, such as in a terminal you leave open. Closing the terminal doesn't stop it. Press ++ctrl+c++ first.
 
-    The service runs while you're signed in. To keep it running when you're not, as on a server, turn on lingering with `loginctl enable-linger`, and it starts when the computer does. Secret Service is locked while you're not signed in with your password, so the engine can't read secrets kept there then. To keep them in a file only you can read instead, run `obm secrets migrate file`. `systemctl --user status openbackupmanager` shows how it's doing, and `journalctl --user -u openbackupmanager` what it printed. `systemctl --user reload openbackupmanager` has it read `config.toml` again, as `obm config reload` does. For a service installed by an older version, run `obm service install` again first.
+    The service runs while you're signed in. To keep it running when you're not, such as on a server, turn on lingering with `loginctl enable-linger`, and it starts when the computer does. Secret Service is locked while you're not signed in with your password. The engine can't read secrets kept there then. To keep them in a file only you can read instead, run `obm secrets migrate file`. `systemctl --user status openbackupmanager` shows how it's doing, and `journalctl --user -u openbackupmanager` what it printed. `systemctl --user reload openbackupmanager` has it read `config.toml` again, the same as `obm config reload`. For a service installed by an older version, run `obm service install` again first.
 
     If you've moved `obm` and `obmd` since, run `obm service install` again. With `--home`, each folder gets its own.
 
 ## Running as administrator or root
 
-You don't need administrator or root rights for Open Backup Manager. It backs up your own folders, so run `obm` and `obmd` as yourself, from a normal terminal.
+You don't need administrator or root rights for Open Backup Manager. It backs up your own folders. Run `obm` and `obmd` as yourself, from a normal terminal.
 
 === "Windows"
 
@@ -91,7 +91,7 @@ You don't need administrator or root rights for Open Backup Manager. It backs up
 
 ## For scripts
 
-With `--json`, `obm status`, `obm config reload`, `obm config validate` and `obm crashes list` print what they found as JSON instead. New fields may be added, so a script should ignore ones it doesn't know. The exit codes are the same as without it: 1 when `obm status` finds no engine, when `obm config reload` or `validate` finds an error in `config.toml`, or when any command couldn't do what it was asked. When there's nothing to print, such as when the engine isn't running, the error goes to stderr as usual and nothing goes to stdout, so check the exit code before reading it.
+With `--json`, `obm status`, `obm config reload`, `obm config validate` and `obm crashes list` print what they found as JSON instead. New fields may be added. A script should ignore ones it doesn't know. The exit codes are the same as without it: 1 when `obm status` finds no engine, when `obm config reload` or `validate` finds an error in `config.toml`, or when any command couldn't do what it was asked. When there's nothing to print, such as when the engine isn't running, the error goes to stderr as usual and nothing goes to stdout. Check the exit code before reading it.
 
 `obm status --json` prints something like this:
 
@@ -123,7 +123,7 @@ With `--json`, `obm status`, `obm config reload`, `obm config validate` and `obm
 | `started` | When the engine started, with its offset from UTC. |
 | `config` | The folder `config.toml` is in. |
 | `state` | The engine's own folder. It's the same as `config` on Windows, or with `--home`. |
-| `startedBy` | `app` for the app, which stops it when you quit, `service` for its service, or `other`. |
+| `startedBy` | `app` for the app (quitting it stops the engine), `service` for its service, or `other`. |
 | `secrets.store` | Where secrets are kept, as [`secret-store`](settings.md#secret-store) names it. Left out until one is chosen. |
 | `secrets.file` | The file they're in, when `store` is `file`. |
 | `secrets.fromEnvironment` | The environment variables giving secrets instead, such as `OBM_RCLONE_CONFIG_SECRET_FILE` in [Docker](docker.md#run-it). Left out when there are none. |
@@ -131,14 +131,14 @@ With `--json`, `obm status`, `obm config reload`, `obm config validate` and `obm
 | `remotes` | How each remote in `config.toml` is doing, in its order there, as below. |
 | `installed` | The version an update installed, such as a newer `.deb` or `.rpm`, while the engine still runs the one before it. Left out otherwise. |
 
-It leaves out crash reports, which `obm crashes list --json` has.
+It leaves out crash reports. `obm crashes list --json` has those.
 
 Each remote has these fields:
 
 | Field | What it is |
 | --- | --- |
 | `id` | Its `id` in `config.toml`. |
-| `state` | `starting`, `running`, `retrying` once it's stopped or couldn't start, `needsSetup`, which isn't tried again until `obm remote retry`, `stopped` by a bug, or `waitingForSecrets` while the secret store is locked. More may be added. |
+| `state` | `starting`, `running`, `retrying` once it's stopped or couldn't start, `needsSetup` (not tried again until `obm remote retry`), `stopped` by a bug, or `waitingForSecrets` while the secret store is locked. More may be added. |
 | `reason` | Why it isn't running, as one of the reasons below. Left out while it's starting or running. More may be added. |
 | `value` | What fills in the reason: rclone's log for `wrongPassword` and `configUnreadable`, the exit code for `exited`, the store as [`secret-store`](settings.md#secret-store) names it for `secretStoreLocked`, or the error's own message for `couldntStart` and `bug`. |
 | `nextTry` | When one that's `retrying` or `waitingForSecrets` tries again, with its offset from UTC. |
@@ -215,20 +215,20 @@ Each remote has these fields:
 
 | Field | What it is |
 | --- | --- |
-| `number` | Its number, from 1 for the newest, which `obm crashes show` takes. A new report moves the others down one. |
+| `number` | Its number, from 1 for the newest. `obm crashes show` takes it. A new report moves the others down one. |
 | `program` | `engine` or `app`. |
 | `file` | The report's file. |
-| `heading` | The report's first line, which says what closed and when, in English. |
+| `heading` | The report's first line: what closed and when, in English. |
 | `summary` | The first line of what went wrong, in English or as the OS recorded it. |
 | `new` | `true` if it hasn't been seen with `obm crashes show` or in the app. |
 
 ## Questions
 
-When a command asks something, such as `obm data remove` asking before it removes anything, you choose with the arrow keys and can type to search. Set `OBM_ACCESSIBLE_PROMPTS=1` for plain questions instead, asked a line at a time with no animations, which work better with screen readers and braille displays. They're plain anyway in a terminal that can't redraw, where `TERM` is `dumb`. A script can't answer questions, so it passes their options instead, such as `--yes`.
+When a command asks something, such as `obm data remove` asking before it removes anything, you choose with the arrow keys and can type to search. Set `OBM_ACCESSIBLE_PROMPTS=1` for plain questions instead, asked a line at a time with no animations. They work better with screen readers and braille displays. They're plain anyway in a terminal that can't redraw, where `TERM` is `dumb`. A script can't answer questions. It passes their options instead, such as `--yes`.
 
 ## Options
 
-`--home <folder>` keeps everything in that folder instead of the usual ones, as the `OBM_HOME` environment variable does. See [Files and folders](files.md).
+`--home <folder>` keeps everything in that folder instead of the usual ones, the same as setting the `OBM_HOME` environment variable. See [Files and folders](files.md).
 
 === "Windows"
 

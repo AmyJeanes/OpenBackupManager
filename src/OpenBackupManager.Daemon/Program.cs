@@ -17,7 +17,7 @@ using Velopack.Locators;
 
 var homeOption = new Option<string>("--home")
 {
-    Description = "Keep everything in this folder instead of the usual ones, as the OBM_HOME environment variable does",
+    Description = "Keep everything in this folder instead of the usual ones",
     HelpName = "folder",
 };
 

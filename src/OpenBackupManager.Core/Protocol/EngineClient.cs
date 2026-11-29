@@ -250,7 +250,7 @@ public sealed class EngineClient : IDisposable
         catch (OperationCanceledException e) when (!callerToken.IsCancellationRequested)
         {
             throw new EngineException(
-                "The engine accepted the connection but didn't answer, so it may be paused or stuck. Restarting it may help",
+                "The engine accepted the connection but didn't answer. It may be paused or stuck. Restarting it may help",
                 e);
         }
         finally

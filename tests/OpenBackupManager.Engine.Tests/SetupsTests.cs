@@ -271,7 +271,7 @@ public class SetupsTests
             Assert.That(
                 () => client.AnswerSetupAsync("nas", "yes", CancellationToken.None),
                 Throws.TypeOf<EngineException>().With.Message.Match(
-                    "^nas wasn't set up, as adding it to config.toml failed: config.toml can't be changed until it's fixed: .+[^.]\\. Once that's fixed, set it up again$"));
+                    "^nas wasn't set up because adding it to config.toml failed: config.toml can't be changed until it's fixed: .+[^.]\\. Once that's fixed, set it up again$"));
             Assert.That(Directory.GetFiles(RcloneFolder), Is.Empty);
         }
     }
@@ -533,8 +533,8 @@ public class SetupsTests
         }
     }
 
-    [TestCase("Work", "There's already an Open Backup Manager backup in Work/. Joining is not yet available")]
-    [TestCase("Work/PC Backup", "There's an Open Backup Manager backup in Work/, which Work/PC Backup/ is inside. Joining is not yet available")]
+    [TestCase("Work", "There's already an Open Backup Manager backup in Work/. Joining one isn't available yet")]
+    [TestCase("Work/PC Backup", "Work/PC Backup/ is inside Work/, an existing Open Backup Manager backup. Joining one isn't available yet")]
     public async Task ABackupsFolder_OrOneInsideIt_IsRefused(string root, string why)
     {
         Directory.CreateDirectory(Path.Combine(Target, "Work", ".obm"));
@@ -583,7 +583,7 @@ public class SetupsTests
         {
             Assert.That(
                 () => client.AnswerSetupAsync("nas", Target, CancellationToken.None),
-                Throws.TypeOf<EngineException>().With.Message.StartsWith("nas couldn't be set up, as Blocked/ can't hold files:"));
+                Throws.TypeOf<EngineException>().With.Message.StartsWith("nas couldn't be set up because Blocked/ can't hold files:"));
             Assert.That(File.Exists(Path.Combine(RcloneFolder, "nas.conf")), Is.False);
         }
     }
@@ -681,7 +681,7 @@ public class SetupsTests
         {
             Assert.That(
                 () => client.AnswerSetupAsync("nas", "Backups", CancellationToken.None),
-                Throws.TypeOf<EngineException>().With.Message.StartsWith("nas couldn't be set up, as rclone stopped with exit code "));
+                Throws.TypeOf<EngineException>().With.Message.StartsWith("nas couldn't be set up because rclone stopped with exit code "));
             Assert.That((await SetUpAgainAsync(client, "nas")).Question, Is.Not.Null);
         }
     }
@@ -813,7 +813,7 @@ public class SetupsTests
 
         Assert.That(
             () => client.SetupRemoteAsync(new SetupRemoteParams(id, "alias"), CancellationToken.None),
-            Throws.TypeOf<EngineException>().With.Message.StartsWith($"It can't be set up, as the remote id \"{id}\" can only use"));
+            Throws.TypeOf<EngineException>().With.Message.StartsWith($"It can't be set up: the remote id \"{id}\" can only use"));
         Assert.That(Directory.Exists(RcloneFolder), Is.False);
     }
 

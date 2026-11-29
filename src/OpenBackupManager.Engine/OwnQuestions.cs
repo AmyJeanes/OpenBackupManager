@@ -58,12 +58,12 @@ internal sealed class RootQuestion(RemoteFolders folders, SetupChoices choices) 
 
         if (found.BackupAbove is { } above)
         {
-            return Answered.Again($"There's an Open Backup Manager backup in {Named(above)}, which {Named(found.Path)} is inside. Joining is not yet available");
+            return Answered.Again($"{Named(found.Path)} is inside {Named(above)}, an existing Open Backup Manager backup. Joining one isn't available yet");
         }
 
         if (found.HasBackup)
         {
-            return Answered.Again($"There's already an Open Backup Manager backup in {Named(found.Path)}. Joining is not yet available");
+            return Answered.Again($"There's already an Open Backup Manager backup in {Named(found.Path)}. Joining one isn't available yet");
         }
 
         choices.Root = found.Path;

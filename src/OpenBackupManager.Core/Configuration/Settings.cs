@@ -18,13 +18,13 @@ public static class Settings
             Default = "`true` when installed",
             DefaultInFull = "`true` for the installed app, unless it was started with another home",
             Example = "false",
-            Notes = "You can also turn it off in Windows' Settings > Apps > Startup, or Task Manager's Startup apps, which the app "
-                + "leaves alone even while this is `true`.",
+            Notes = "You can also turn it off in Windows' Settings > Apps > Startup, or Task Manager's Startup apps. "
+                + "The app leaves those alone, even while this is `true`.",
         },
         new("ask-before-quitting", SettingKind.Boolean)
         {
             WorksOn = Os.Windows,
-            Summary = "Asks before the app quits, as quitting stops the engine the app started.",
+            Summary = "Asks before the app quits. Quitting stops the engine the app started.",
             Values = "`true`, or `false` to quit straight away",
             Default = "`true`",
             DefaultInFull = "`true`",
@@ -41,10 +41,10 @@ public static class Settings
             Example = "\"file\"",
             Notes = "`file` keeps them in `secrets.json`, in the engine's own folder (see [Files and folders](files.md)), "
                 + "protected by nothing but its permissions, for when the OS's store can't be used, such as on a server or over SSH. "
-                + "On Windows and macOS, any program running as you can read what's in the OS's store too. On Linux, `secret-service` is locked whenever you're not signed in with your password, so it can't be read "
-                + "with lingering on and nobody signed in, or after an automatic sign-in until it's unlocked. "
-                + "To change it once secrets are saved, run `obm secrets migrate` with the store to move them to, which changes this "
-                + "too (see [Command line](command-line.md#commands)). Changing it by hand leaves them behind in the old store.",
+                + "On Windows and macOS, any program running as you can read what's in the OS's store too. On Linux, `secret-service` can't be read while you're not signed in with your password, "
+                + "such as with lingering on and nobody signed in, or after an automatic sign-in until it's unlocked. "
+                + "To change it once secrets are saved, run `obm secrets migrate` with the store to move them to. "
+                + "That changes this setting too (see [Command line](command-line.md#commands)). Changing it by hand leaves them behind in the old store.",
         },
         new("updates", SettingKind.Section)
         {
@@ -53,7 +53,7 @@ public static class Settings
         new("updates.automatic", SettingKind.Boolean)
         {
             WorksOn = Os.Windows,
-            Summary = "Checks for updates when the app starts and every few hours, and downloads them ready to install.",
+            Summary = "Checks for updates when the app starts and every 6 hours, and downloads them ready to install.",
             Values = "`true`, or `false` to only check when you ask",
             Default = "`true`",
             DefaultInFull = "`true`",
@@ -68,8 +68,8 @@ public static class Settings
             Default = "Follows what's installed",
             DefaultInFull = "Follows what's installed, so a test version gets test versions",
             Example = "true",
-            Notes = "A change takes effect from the next [check for updates](updates.md): on Windows, the app's next check, which it "
-                + "makes every few hours, or **Check for updates** in About, and on macOS and Linux, the next time you run `obm update`.",
+            Notes = "A change takes effect from the next [check for updates](updates.md): on Windows, the app's next check "
+                + "(every 6 hours) or **Check for updates** in About, and on macOS and Linux, the next time you run `obm update`.",
         },
         // Not used by the app yet, so it's left out of the guide
         new("remotes", SettingKind.SectionList) { Hidden = true },

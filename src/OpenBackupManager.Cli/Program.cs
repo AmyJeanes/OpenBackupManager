@@ -6,7 +6,7 @@ using Velopack.Locators;
 
 var homeOption = new Option<string>("--home")
 {
-    Description = "Keep everything in this folder instead of the usual ones, as the OBM_HOME environment variable does",
+    Description = "Keep everything in this folder instead of the usual ones",
     HelpName = "folder",
     Recursive = true,
 };
@@ -82,11 +82,11 @@ listCommand.SetAction((parseResult, cancellationToken) =>
 
 var numberArgument = new Argument<int>("number")
 {
-    Description = "Which, as obm crashes list numbers them",
+    Description = "Which crash report, chosen by its number in obm crashes list",
     Arity = ArgumentArity.ZeroOrOne,
     DefaultValueFactory = _ => 1,
 };
-var showCommand = new Command("show", "Show a crash report, the newest unless you say which, and count it and older ones as seen")
+var showCommand = new Command("show", "Show a crash report, the newest unless you give its number. It and older ones are then counted as seen")
 {
     numberArgument,
 };
@@ -97,7 +97,7 @@ var noBrowserOption = new Option<bool>("--no-browser", "-n")
 {
     Description = "Print the link rather than opening it",
 };
-var reportCommand = new Command("report", "Open a new GitHub issue with a crash report filled in, the newest unless you say which")
+var reportCommand = new Command("report", "Open a new GitHub issue with a crash report filled in, the newest unless you give its number")
 {
     numberArgument,
     noBrowserOption,

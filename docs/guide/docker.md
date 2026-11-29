@@ -1,6 +1,6 @@
 # Docker
 
-The engine, `obmd`, also comes as a Docker image, for a NAS or home server such as Unraid, Synology or TrueNAS. It has the same `obm` and `obmd` as the Linux downloads, for x64 and Arm64. On x64 it needs a processor from about 2009 or newer (x86-64-v2), which leaves out some older Atom-based NAS boxes. Backing up isn't built yet, so for now the engine only runs and answers `obm`.
+The engine, `obmd`, also comes as a Docker image, for a NAS or home server such as Unraid, Synology or TrueNAS. It has the same `obm` and `obmd` as the Linux downloads, for x64 and Arm64. On x64 it needs a processor from about 2009 or newer (x86-64-v2), which leaves out some older Atom-based NAS boxes. Backing up isn't built yet. For now, the engine only runs and answers `obm`.
 
 !!! warning "Linux only"
 
@@ -30,12 +30,12 @@ secrets:
     file: ./password.txt
 ```
 
-- **`image`**'s `latest` is the newest full release. Until the first one, there's no `latest`, so use a version from the [releases on GitHub](https://github.com/AmyJeanes/OpenBackupManager/releases), without its `v`, such as `ghcr.io/amyjeanes/openbackupmanager:<version>`.
+- **`image`**'s `latest` is the newest full release. Until the first one, there's no `latest`. Use a version from the [releases on GitHub](https://github.com/AmyJeanes/OpenBackupManager/releases), without its `v`, such as `ghcr.io/amyjeanes/openbackupmanager:<version>`.
 - **`container_name`** is the name the commands below use for it.
-- **`user`** is the user and group the engine runs as, so the files it writes are theirs. Use your own, which `id` shows, such as `uid=1000(me) gid=1000(me)`. On Unraid, files usually belong to `nobody` and `users`, which are `99:100`. With rootless Docker, use `"0:0"`, as the container's root is you outside it, and any other user is one Docker set aside for it.
+- **`user`** is the user and group the engine runs as, so the files it writes are theirs. Use your own, which `id` shows, such as `uid=1000(me) gid=1000(me)`. On Unraid, files usually belong to `nobody` and `users`, which are `99:100`. With rootless Docker, use `"0:0"`: the container's root is you outside it, and any other user is one Docker set aside for it.
 - **`TZ`** sets the time zone for the times in its logs. Without it, they're in UTC.
 - **`OBM_RCLONE_CONFIG_SECRET_FILE`** and **`secrets`** give the engine its password from `password.txt`, which you'll make next.
-- **`/config`** is where it keeps everything else, such as `config.toml`, its logs and its crash reports. Without `user`, the engine runs as the image's own user, which suits a named volume rather than a folder.
+- **`/config`** is where it keeps everything else, such as `config.toml`, its logs and its crash reports. Without `user`, the engine runs as the image's own user. That suits a named volume rather than a folder.
 
 Then, in that folder, run:
 
@@ -47,9 +47,9 @@ sudo chown 1000:1000 config password.txt         # change owner to the engine's 
 docker compose up -d
 ```
 
-Leave out `sudo` if you're root, as on Unraid's console. Both have to belong to the engine's user: `config` so it can write there, and `password.txt` because Docker passes it in as it is, so only its owner can read it.
+Leave out `sudo` if you're root, such as on Unraid's console. Both have to belong to the engine's user: `config` so it can write there, and `password.txt` because Docker passes it in as it is, so only its owner can read it.
 
-`password.txt` is the password that protects your remotes' connection details. Docker gives it to the engine as a [secret](https://docs.docker.com/compose/how-tos/use-secrets/), rather than it being kept in `config` with them, so a copy of `config`, such as a backup of your appdata, can't connect to your remotes. Keep a copy of it somewhere safe, such as a password manager, as without it each remote needs setting up again.
+`password.txt` is the password that protects your remotes' connection details. Docker gives it to the engine as a [secret](https://docs.docker.com/compose/how-tos/use-secrets/), rather than it being kept in `config` with them. That way, a copy of `config`, such as a backup of your appdata, can't connect to your remotes. Keep a copy of it somewhere safe, such as a password manager. Without it, each remote needs setting up again.
 
 If `config` belongs to someone else, the engine stops straight away, and `docker logs openbackupmanager` says why:
 
@@ -57,7 +57,7 @@ If `config` belongs to someone else, the engine stops straight away, and `docker
 obmd: the engine can't keep its state in /config. Access to the path '/config/engine.lock' is denied.
 ```
 
-Change its owner with `sudo chown -R 1000:1000 config`, or change `user` to whoever owns it. If `password.txt` does, the engine runs, but setting up a remote says it can't read it, as does `obm status` for any already set up, and `sudo chown 1000:1000 password.txt` fixes it.
+Change its owner with `sudo chown -R 1000:1000 config`, or change `user` to whoever owns it. If `password.txt` does, the engine runs, but setting up a remote says it can't read it, and so does `obm status` for any already set up. `sudo chown 1000:1000 password.txt` fixes it.
 
 ## Use it
 
@@ -67,11 +67,11 @@ Run `obm` in the container with `docker exec`:
 docker exec openbackupmanager obm status
 ```
 
-`docker logs openbackupmanager` shows what the engine printed, which is also in `config/logs`. Settings go in `config/config.toml`, as on any computer (see [Settings](settings.md)), and changes apply as soon as you save.
+`docker logs openbackupmanager` shows what the engine printed. It's also in `config/logs`. Settings go in `config/config.toml`, as on any computer (see [Settings](settings.md)), and changes apply as soon as you save.
 
 Docker checks the engine with `obm status` every minute, so `docker ps` shows it as healthy or unhealthy.
 
-Other secrets are kept in `config/secrets.json`, protected only by its permissions, as there's no keyring in a container. Anyone who can read the folder, or a copy of it, can read them too, so keep it private. See [`secret-store`](settings.md#secret-store).
+Other secrets are kept in `config/secrets.json`, protected only by its permissions, because there's no keyring in a container. Anyone who can read the folder, or a copy of it, can read them too. Keep it private. See [`secret-store`](settings.md#secret-store).
 
 To share diagnostics with a bug report, `docker exec openbackupmanager obm diagnostics export` saves the zip in `config`. See [Sharing diagnostics](files.md#sharing-diagnostics).
 

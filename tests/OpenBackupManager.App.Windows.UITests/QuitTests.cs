@@ -66,7 +66,7 @@ public sealed class QuitTests : AppTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(WaitForExit(), Is.True);
-            Assert.That(Log(), Does.Contain("Quitting, as Windows is signing out or shutting down"));
+            Assert.That(Log(), Does.Contain("Quitting because Windows is signing out or shutting down"));
         }
     }
 

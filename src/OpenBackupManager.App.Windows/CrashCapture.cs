@@ -122,7 +122,7 @@ public sealed partial class CrashCapture(CrashReports reports, AppInfo app, ILog
     [LoggerMessage(Level = LogLevel.Warning, Message = "The last run closed unexpectedly without saying why, such as when Task Manager ended it or the power went")]
     private partial void LogEndedWithoutSayingWhy();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The last run closed unexpectedly again soon after starting, as it did in {Report}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The last run also closed unexpectedly soon after starting, like the one in {Report}")]
     private partial void LogAgain(string report);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "This run can't be noted in the state folder, so a crash .NET doesn't see won't be found at the next start")]

@@ -271,7 +271,7 @@ public class RemotesTests
             Assert.That(
                 remotes.Status(),
                 Is.EqualTo((RemoteStatus[])[new("onedrive", RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "file", clock.GetUtcNow() + wait)]));
-            Assert.That(await log.LineAsync("is waiting"), Does.Contain("as a file only you can read is locked"));
+            Assert.That(await log.LineAsync("is waiting"), Does.Contain("because a file only you can read is locked"));
         }
     }
 

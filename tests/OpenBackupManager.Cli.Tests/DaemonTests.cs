@@ -183,7 +183,7 @@ public class DaemonTests
 
         daemon.Signal(PosixSignal.SIGHUP);
 
-        daemon.WaitFor("Reading config.toml again, as SIGHUP asks");
+        daemon.WaitFor("SIGHUP received: reloading config.toml");
         Assert.That(Tool.Run("obm", "status", "--home", home).ExitCode, Is.Zero, daemon.Output);
     }
 
@@ -351,7 +351,7 @@ public class DaemonTests
         daemon.WaitFor("is installed, but this engine runs the version before it until it's restarted");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Tool.Run("obm", "status", "--home", home).Output, Does.Contain($"Installed: {AppVersion.Current}, which runs once you restart the engine"));
+            Assert.That(Tool.Run("obm", "status", "--home", home).Output, Does.Contain($"Installed: {AppVersion.Current} (runs once you restart the engine)"));
             Assert.That(daemon.HasExited, Is.False);
         }
     }
@@ -387,14 +387,14 @@ public class DaemonTests
         _running.Add(daemon);
         daemon.WaitFor(Started);
         File.WriteAllText(config, "version = 1\n[updates]\nprereleases = \"yes\"\n");
-        daemon.WaitFor("so the last good settings stay in use");
+        daemon.WaitFor("The last good settings stay in use");
 
         Tool.Update(obmd);
 
-        daemon.WaitFor("is installed, but config.toml has an error a new engine wouldn't start with, so this one keeps running until it's fixed");
+        daemon.WaitFor("is installed, but config.toml has an error a new engine wouldn't start with. This one keeps running until it's fixed");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Tool.Run("obm", "status", "--home", home).Output, Does.Contain($"Installed: {AppVersion.Current}, which runs once config.toml's error is fixed"));
+            Assert.That(Tool.Run("obm", "status", "--home", home).Output, Does.Contain($"Installed: {AppVersion.Current} (runs once config.toml's error is fixed)"));
             Assert.That(daemon.HasExited, Is.False);
         }
 

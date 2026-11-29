@@ -111,7 +111,7 @@ public class SecretsTests
         var file = Path.Combine(_home, "not-here.txt");
         using var given = new EnvironmentVariable("OBM_HEARTBEAT_SECRET_FILE", file);
 
-        Assert.That(() => secrets.ReadAsync("heartbeat"), Throws.TypeOf<EngineException>().With.Message.StartsWith($"OBM_HEARTBEAT_SECRET_FILE is {file}, which can't be read"));
+        Assert.That(() => secrets.ReadAsync("heartbeat"), Throws.TypeOf<EngineException>().With.Message.StartsWith($"OBM_HEARTBEAT_SECRET_FILE names {file}, but it can't be read"));
     }
 
     [Test]
@@ -122,7 +122,7 @@ public class SecretsTests
         await File.WriteAllTextAsync(file, "\n");
         using var given = new EnvironmentVariable("OBM_HEARTBEAT_SECRET_FILE", file);
 
-        Assert.That(() => secrets.ReadAsync("heartbeat"), Throws.TypeOf<EngineException>().With.Message.EqualTo($"{file}, which OBM_HEARTBEAT_SECRET_FILE names, is empty"));
+        Assert.That(() => secrets.ReadAsync("heartbeat"), Throws.TypeOf<EngineException>().With.Message.EqualTo($"OBM_HEARTBEAT_SECRET_FILE names {file}, but it's empty"));
     }
 
     [Test]
@@ -192,7 +192,7 @@ public class SecretsTests
         _os.FailSaving = "c-third";
 
         Assert.That(() => secrets.MigrateAsync(OSStore.Name(), CancellationToken.None),
-            Throws.InstanceOf<EngineException>().With.Message.EqualTo($"The secrets are still in {_file.Path}, as moving them failed: couldn't save c-third"));
+            Throws.InstanceOf<EngineException>().With.Message.EqualTo($"Moving the secrets failed: couldn't save c-third. They're still in {_file.Path}"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_os.Secrets, Is.EquivalentTo(new Dictionary<string, string> { ["b-second"] = "left from before" }));
@@ -209,7 +209,7 @@ public class SecretsTests
         _os.FailListing = true;
 
         Assert.That(() => secrets.MigrateAsync("file", CancellationToken.None), Throws.InstanceOf<EngineException>().With.Message.EqualTo(
-            $"The secrets are still in {OSStore.Title()}, as moving them failed: couldn't list them"));
+            $"Moving the secrets failed: couldn't list them. They're still in {OSStore.Title()}"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_os.Secrets, Has.Count.EqualTo(1));
@@ -260,7 +260,8 @@ public class SecretsTests
         _os.GivesBackSomethingElse = true;
 
         Assert.That(() => secrets.MigrateAsync(OSStore.Name(), CancellationToken.None),
-            Throws.InstanceOf<EngineException>().With.Message.EndsWith($"{OSStore.Title()} gave back something different for rclone-config"));
+            Throws.InstanceOf<EngineException>().With.Message.EqualTo(
+                $"Moving the secrets failed: {OSStore.Title()} gave back something different for rclone-config. They're still in {_file.Path}"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_os.Secrets, Is.Empty);
@@ -309,7 +310,7 @@ public class SecretsTests
         _os.Unreadable = "b-second";
 
         Assert.That(() => secrets.MigrateAsync("file", CancellationToken.None), Throws.InstanceOf<EngineException>().With.Message.EqualTo(
-            $"The secrets are still in {OSStore.Title()}, as moving them failed: it listed b-second but gave nothing back for it"));
+            $"Moving the secrets failed: it listed b-second but gave nothing back for it. They're still in {OSStore.Title()}"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_os.Secrets, Has.Count.EqualTo(2));
@@ -340,7 +341,7 @@ public class SecretsTests
         await _file.SaveAsync("rclone-config", new Secret("one"));
 
         Assert.That(() => secrets.MigrateAsync(OSStore.Name(), CancellationToken.None), Throws.InstanceOf<EngineException>().With.Message.EqualTo(
-            "OBM_SECRET_STORE is set where the engine runs, and it wins over config.toml, so the secrets can't be moved by changing secret-store there. "
+            "OBM_SECRET_STORE is set where the engine runs, and overrides secret-store in config.toml. "
             + "Set secret-store in config.toml to file, remove OBM_SECRET_STORE and restart the engine, then run this again"));
         using (Assert.EnterMultipleScope())
         {

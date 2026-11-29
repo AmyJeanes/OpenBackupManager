@@ -201,7 +201,7 @@ public class StatusTests
         using var daemon = Tool.Start("obmd", "--home", _home);
         daemon.WaitFor("started, process");
         File.WriteAllText(Path.Combine(_home, "config.toml"), "colour = \"blue\"\n[updates]\nprereleases = \"yes\"\n");
-        daemon.WaitFor("so the last good settings stay in use");
+        daemon.WaitFor("The last good settings stay in use");
 
         var (exitCode, output) = Tool.Run("obm", "status", "--home", _home);
 
@@ -286,10 +286,10 @@ public class StatusTests
             "Remotes:",
             "  onedrive: running",
             "  starting: starting",
-            "  nas: trying again in 4s, as rclone stopped with exit code 1",
-            "  work: needs setting up, as the password for its rclone config isn't in the secret store",
-            "  old: stopped, as a bug stopped it: Something went wrong. The engine's log has more",
-            "  locked: waiting, as Secret Service is locked",
+            "  nas: trying again in 4s because rclone stopped with exit code 1",
+            "  work: needs setting up because the password for its rclone config isn't in the secret store",
+            "  old: stopped because a bug stopped it: Something went wrong. The engine's log has more",
+            "  locked: waiting because Secret Service is locked",
             "Try one again now with obm remote retry <id>",
         ]));
     }

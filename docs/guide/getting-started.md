@@ -39,7 +39,7 @@ Open Backup Manager backs up your folders and keeps them in sync with cloud stor
 
     !!! warning "If macOS won't open them"
 
-        A browser marks what it downloads as quarantined, and macOS won't run a quarantined program that isn't signed by Apple, which these aren't yet. If it says "“obm” Not Opened", as Apple could not verify it's free of malware, remove the quarantine:
+        A browser marks what it downloads as quarantined, and macOS won't run a quarantined program that isn't signed by Apple. These aren't signed yet. If it says "“obm” Not Opened" and that Apple could not verify it's free of malware, remove the quarantine:
 
         ```
         xattr -dr com.apple.quarantine ~/.local/share/openbackupmanager
@@ -134,5 +134,5 @@ The engine does the work in the background, and `obm`, the command line, talks t
 
 ??? question "Do I need to run it as administrator?"
 
-    No. It backs up your own folders, so run it as yourself. See [Running as administrator or root](command-line.md#running-as-administrator-or-root).
+    No. It backs up your own folders. Run it as yourself. See [Running as administrator or root](command-line.md#running-as-administrator-or-root).
 

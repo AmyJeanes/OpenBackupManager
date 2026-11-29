@@ -81,7 +81,7 @@ public class ConfigTests
         daemon.WaitFor("started, process");
         File.WriteAllText(ConfigFile, "secret-store = \"file\"\n");
         File.SetUnixFileMode(ConfigFile, UnixFileMode.None);
-        daemon.WaitFor("so the last good settings stay in use");
+        daemon.WaitFor("The last good settings stay in use");
 
         var (exitCode, output) = Tool.Run("obm", "config", "reload", "--home", _home);
 

@@ -11,6 +11,7 @@ namespace OpenBackupManager.App.Windows;
 // Auto updates the application from GitHub Releases
 public sealed partial class Updater : IUpdater, IDisposable
 {
+    // The guide's Updates page and the updates settings' descriptions say 6 hours too
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(6);
 
     private readonly AppPaths _paths;

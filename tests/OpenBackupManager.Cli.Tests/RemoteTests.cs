@@ -173,13 +173,13 @@ public class RemoteTests
             IsPassword: false,
             Exclusive: false,
             "string",
-            Error: "There's already an Open Backup Manager backup in [Work]/. Joining is not yet available");
+            Error: "There's already an Open Backup Manager backup in [Work]/. Joining one isn't available yet");
         using var console = new TestConsole().Width(200);
         console.Input.PushTextWithEnter("Backups");
 
         Remote.Answer(again, new Prompts(console, plain: true));
 
-        Assert.That(console.Output, Does.StartWith("Error: There's already an Open Backup Manager backup in [Work]/. Joining is not yet available\n"));
+        Assert.That(console.Output, Does.StartWith("Error: There's already an Open Backup Manager backup in [Work]/. Joining one isn't available yet\n"));
     }
 
     // Normal for an S3 key kept to one bucket, so it warns but keeps the default
@@ -268,7 +268,7 @@ public class RemoteTests
             Assert.That(output, Does.Contain(string.Join(
                 Environment.NewLine,
                 "  Remotes:",
-                "    onedrive: needs setting up, as it has no rclone config",
+                "    onedrive: needs setting up because it has no rclone config",
                 "  Try one again now with obm remote retry <id>")));
         }
     }

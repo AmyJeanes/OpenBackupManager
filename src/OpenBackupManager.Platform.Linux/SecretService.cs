@@ -108,14 +108,14 @@ public sealed class SecretService(string prefix, string? bus = null) : ISecretSt
     // what is the secret's name, or the saved secrets when listing them all
     private async Task<T> ConnectAsync<T>(string action, string what, Func<Keyring, Task<T>> use, CancellationToken cancellationToken)
     {
-        var address = (bus ?? SessionBus(Environment.GetEnvironmentVariable, NativeMethods.getuid())) ?? throw Unavailable(action, what, "there's no D-Bus session to reach it through, as DBUS_SESSION_BUS_ADDRESS isn't set and XDG_RUNTIME_DIR has no bus");
+        var address = (bus ?? SessionBus(Environment.GetEnvironmentVariable, NativeMethods.getuid())) ?? throw Unavailable(action, what, "there's no D-Bus session to reach it through. DBUS_SESSION_BUS_ADDRESS isn't set, and XDG_RUNTIME_DIR has no bus");
 
         try
         {
             using var connection = new DBusConnection(address);
             await connection.ConnectAsync().AsTask().WaitAsync(Timeout, cancellationToken);
             var keyring = await Keyring.DefaultAsync(connection, reason => Failed(action, what, reason), cancellationToken)
-                ?? throw Unavailable(action, what, "it has no default keyring, which is the only one secrets are saved in");
+                ?? throw Unavailable(action, what, "it has no default keyring. Secrets are only saved in the default one");
 
             // secret-tool reports one in a locked keyring as missing, so this checks first, and never asks to unlock it
             if (await keyring.LockedAsync())

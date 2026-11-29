@@ -46,7 +46,7 @@ internal static class Data
 
         if (OperatingSystem.IsWindows() && appLock is null)
         {
-            return Fail("the app is running, so quit it from its tray icon first");
+            return Fail("the app is running. Quit it from its tray icon first");
         }
 
         using (appLock)
@@ -161,7 +161,7 @@ internal static class Data
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Console.WriteLine($"{home} was left, empty, as it can't be removed: {e.Message.TrimEnd('.')}");
+            Console.WriteLine($"{home} is empty but couldn't be removed: {e.Message.TrimEnd('.')}");
         }
     }
 

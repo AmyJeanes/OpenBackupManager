@@ -29,7 +29,7 @@ internal static class Migrate
             if (result.Left.Count > 0)
             {
                 await Console.Error.WriteLineAsync(
-                    $"obm: {Where(result.From!, result)} still has {string.Join(", ", result.Left)}, which couldn't be removed from it. Remove them there by hand", cancellationToken);
+                    $"obm: {string.Join(", ", result.Left)} couldn't be removed from {Where(result.From!, result)}. Remove them from there manually", cancellationToken);
                 return 1;
             }
 

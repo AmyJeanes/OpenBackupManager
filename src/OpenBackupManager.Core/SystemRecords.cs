@@ -71,7 +71,7 @@ public static class SystemRecords
         var left = events.Count - kept.Count;
         if (left > 0)
         {
-            text.AppendLine(CultureInfo.InvariantCulture, $"{left} other {(left == 1 ? "entry was" : "entries were")} left out, as they may be from other accounts");
+            text.AppendLine(CultureInfo.InvariantCulture, $"{left} other {(left == 1 ? "entry was" : "entries were")} left out because they may be from other accounts");
         }
 
         return text.ToString();

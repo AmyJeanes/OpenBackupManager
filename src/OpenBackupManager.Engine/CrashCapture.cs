@@ -147,13 +147,13 @@ public sealed partial class CrashCapture(CrashReports reports, ILogger<CrashCapt
     [LoggerMessage(Level = LogLevel.Warning, Message = "The last run closed unexpectedly without saying why, such as when Task Manager ended it or the power went")]
     private partial void LogEndedWithoutSayingWhy();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The last run closed unexpectedly, but it can't be told from a restart, so it's not counted as a crash")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The last run closed unexpectedly, but it can't be told apart from a restart. It's not counted as a crash")]
     private partial void LogCantTellFromARestart();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The last run closed unexpectedly, but the computer has restarted since, so it's not counted as a crash")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The last run closed unexpectedly, but the computer has restarted since. It's not counted as a crash")]
     private partial void LogRestartedSince();
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The last run closed unexpectedly again soon after starting, as it did in {Report}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The last run also closed unexpectedly soon after starting, like the one in {Report}")]
     private partial void LogAgain(string report);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The last run closed unexpectedly, but its crash report couldn't be written")]

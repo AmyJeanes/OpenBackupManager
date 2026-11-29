@@ -59,7 +59,7 @@ internal static class SecretsRemoval
             {
                 if (kind == chosen)
                 {
-                    await Console.Error.WriteLineAsync($"obmd: secrets are kept in {title}, which can't be reached, so any kept there are still in it. {e.Message}", cancellationToken);
+                    await Console.Error.WriteLineAsync($"obmd: {title} can't be reached, so any secrets kept there are still in it. {e.Message}", cancellationToken);
                     left = true;
                 }
             }

@@ -16,7 +16,7 @@ Everything Open Backup Manager keeps about this device, such as its logs, is its
     | Logs | `%LocalAppData%\OpenBackupManager\logs\` |
     | Crash reports | `%LocalAppData%\OpenBackupManager\crashes\` |
 
-    The settings are `config.toml`, and `config.toml.bak`, the version before the app last changed it. See [Settings](settings.md). The app also keeps `last-version` there: the version that last ran, so it can say when it's been updated. `app.lock` and `engine.lock` make sure only one app and one engine run, so leave them alone.
+    The settings are `config.toml`, and `config.toml.bak`, the version before the app last changed it. See [Settings](settings.md). The app also keeps `last-version` there: the version that last ran, so it can say when it's been updated. `app.lock` and `engine.lock` make sure only one app and one engine run. Leave them alone.
 
 === "macOS"
 
@@ -28,11 +28,11 @@ Everything Open Backup Manager keeps about this device, such as its logs, is its
     | Logs | `~/Library/Logs/OpenBackupManager/` |
     | Crash reports | `~/Library/Application Support/OpenBackupManager/crashes/` |
 
-    The engine also keeps `engine.lock` and `run/engine.sock` in its own folder, `~/Library/Application Support/OpenBackupManager/`. They make sure only one engine runs and let `obm` talk to it, so leave them alone.
+    The engine also keeps `engine.lock` and `run/engine.sock` in its own folder, `~/Library/Application Support/OpenBackupManager/`. They make sure only one engine runs and let `obm` talk to it. Leave them alone.
 
-    The settings folder and the engine's own folder are made so only you can open them, and so are `config.toml` and `engine.lock`, so another user on the Mac can't keep the engine from starting.
+    The settings folder and the engine's own folder are made so only you can open them, and so are `config.toml` and `engine.lock`. That way, another user on the Mac can't keep the engine from starting.
 
-    `XDG_CONFIG_HOME` moves the settings folder, as it does for command line tools such as `gh`.
+    `XDG_CONFIG_HOME` moves the settings folder, the same as for command line tools such as `gh`.
 
 === "Linux"
 
@@ -44,13 +44,13 @@ Everything Open Backup Manager keeps about this device, such as its logs, is its
     | Logs | `~/.local/state/openbackupmanager/logs/` |
     | Crash reports | `~/.local/state/openbackupmanager/crashes/` |
 
-    The engine also keeps `engine.lock` and `run/engine.sock` in its own folder, `~/.local/state/openbackupmanager/`. They make sure only one engine runs and let `obm` talk to it, so leave them alone.
+    The engine also keeps `engine.lock` and `run/engine.sock` in its own folder, `~/.local/state/openbackupmanager/`. They make sure only one engine runs and let `obm` talk to it. Leave them alone.
 
-    The settings folder and the engine's own folder are made so only you can open them, as other apps' are, and so are `config.toml` and `engine.lock`, so another user on the computer can't keep the engine from starting.
+    The settings folder and the engine's own folder are made so only you can open them, like other apps' folders, and so are `config.toml` and `engine.lock`. That way, another user on the computer can't keep the engine from starting.
 
     `XDG_CONFIG_HOME` and `XDG_STATE_HOME` move these folders as they do for other apps.
 
-With [`secret-store`](settings.md#secret-store) set to `file`, the engine keeps your secrets in `secrets.json`, in the data folder on Windows and the engine's own folder on macOS and Linux. It's protected only by its permissions, so anyone who can read it, including an administrator, can connect to your remotes. A backup or synced copy of the folder has your secrets in plain text, so keep it out of anything you share or sync.
+With [`secret-store`](settings.md#secret-store) set to `file`, the engine keeps your secrets in `secrets.json`, in the data folder on Windows and the engine's own folder on macOS and Linux. It's protected only by its permissions, so anyone who can read it, including an administrator, can connect to your remotes. A backup or synced copy of the folder has your secrets in plain text. Keep it out of anything you share or sync.
 
 Each remote, somewhere your backups go, has an rclone config of its own beside `secrets.json`, such as `rclone/onedrive.conf`, with its connection details: what it needs to connect, such as a sign-in, a password or access keys. It's encrypted with a password kept with your secrets. rclone, which the engine uses to reach your remotes, writes a log for each, such as `rclone-onedrive.log`, with the other logs, and keeps its cache in `%LocalAppData%\OpenBackupManager\cache\` on Windows, `~/Library/Caches/OpenBackupManager/` on macOS and `~/.cache/openbackupmanager/` on Linux.
 
@@ -60,8 +60,8 @@ If `--home <folder>` was given, or the `OBM_HOME` environment variable is set, e
 
 If the password that protects your remotes' connection details isn't with your secrets any more, such as after [`secret-store`](settings.md#secret-store) was changed by hand or the store was reset, each remote needs setting up, and setting one up asks whether to start afresh. Either:
 
-- Bring the password back, and your remotes carry on as they were: change `secret-store` back, restore `secrets.json` from a backup, or, if you know the password, give it in `OBM_RCLONE_CONFIG_SECRET` or a file named in `OBM_RCLONE_CONFIG_SECRET_FILE`, as [Docker](docker.md#moving-the-password) does. Then run `obm remote retry` for each remote, or restart the engine, which a modified environment variable needs.
-- Or start afresh, which deletes every remote's connection details, so each is set up again, signing in again. What's already backed up isn't touched.
+- Bring the password back, and your remotes carry on as they were: change `secret-store` back, restore `secrets.json` from a backup, or, if you know the password, give it in `OBM_RCLONE_CONFIG_SECRET` or a file named in `OBM_RCLONE_CONFIG_SECRET_FILE`, as [Docker](docker.md#moving-the-password) does. Then run `obm remote retry` for each remote, or restart the engine. A changed environment variable needs a restart.
+- Or start afresh: every remote's connection details are deleted, and each is set up again, signing in again. What's already backed up isn't touched.
 
 ## Logs
 
@@ -80,7 +80,7 @@ Open Backup Manager writes what it does to logs. If something goes wrong, they'r
     The engine, `obmd`, writes one, such as `engine-20261014.log`.
 
 - There's a file for each day. A day that writes more than 10 MB carries on in a file such as `engine-20261014_001.log`, and so on.
-- Only the newest 7 files of each are kept, which is usually about a week.
+- Only the newest 7 files of each are kept, usually about a week.
 - `obm` doesn't keep a log: what it has to say, it prints in the terminal.
 - Passwords and tokens are never written to the logs, so they're safe to share.
 
@@ -90,17 +90,17 @@ If the engine closes unexpectedly, it writes a report to the crash reports folde
 
 === "Windows"
 
-    The app writes one too when it closes unexpectedly. Some crashes stop either of them before they can write anything, so the next time it starts, it looks for what Windows recorded about them in Event Viewer and writes the report then. The app shows each report once, with Report on GitHub to open a new GitHub issue with it filled in: its own the next time it starts, and the engine's once it has started the engine again. The app and `obm` share what you've seen, so a report seen in one isn't new in the other.
+    The app writes one too when it closes unexpectedly. Some crashes stop either of them before they can write anything. The next time it starts, it looks for what Windows recorded about them in Event Viewer and writes the report then. The app shows each report once, with Report on GitHub to open a new GitHub issue with it filled in: its own the next time it starts, and the engine's once it has started the engine again. The app and `obm` share what you've seen, so a report seen in one isn't new in the other.
 
     Windows also starts the app again after a crash, as long as it had been running for at least a minute, and the app starts the engine again whenever it stops.
 
 === "macOS"
 
-    Some crashes stop the engine before it can write anything. Then the next time it starts, it writes the report, with what macOS recorded about the crash and, if you used `obm service install`, what the engine printed as it closed. It doesn't if your Mac has restarted since, as the power going or a restart isn't a crash. If you used `obm service install`, launchd starts the engine again.
+    Some crashes stop the engine before it can write anything. Then the next time it starts, it writes the report, with what macOS recorded about the crash and, if you used `obm service install`, what the engine printed as it closed. It doesn't if your Mac has restarted since, because the power going or a restart isn't a crash. If you used `obm service install`, launchd starts the engine again.
 
 === "Linux"
 
-    Some crashes stop the engine before it can write anything. Then the next time it starts, it writes the report, with what the engine printed as it closed if you used `obm service install`. It doesn't if your computer has restarted since, as the power going or a restart isn't a crash. If you used `obm service install`, systemd starts the engine again.
+    Some crashes stop the engine before it can write anything. Then the next time it starts, it writes the report, with what the engine printed as it closed if you used `obm service install`. It doesn't if your computer has restarted since, because the power going or a restart isn't a crash. If you used `obm service install`, systemd starts the engine again.
 
 ## Sharing diagnostics
 
@@ -110,7 +110,7 @@ If the engine closes unexpectedly, it writes a report to the crash reports folde
 
     What Windows recorded in Event Viewer about the app, `obmd` or `obm` crashing or not responding, in `windows-events.txt`. Only your account's copies are included, and it says how many other entries were left out.
 
-    The log of installing the app's updates, which says why an update didn't install, in `logs`.
+    The log of installing the app's updates, in `logs`. It says why an update didn't install.
 
 === "macOS"
 
@@ -120,7 +120,7 @@ If the engine closes unexpectedly, it writes a report to the crash reports folde
 
     What systemd's journal has from the engine, if you used `obm service install`, in `journal.txt`.
 
-Your secrets are never included. Sensitive details have been redacted where possible, but logs can still name your folders and files, so look inside before you share it.
+Your secrets are never included. Sensitive details have been redacted where possible, but logs can still name your folders and files. Look inside before you share it.
 
 Attach the zip to your issue. If it has things you'd rather not post publicly, email it to the address on [AmyJeanes's GitHub profile](https://github.com/AmyJeanes) instead, and say in the issue that you've sent it.
 
@@ -128,7 +128,7 @@ Attach the zip to your issue. If it has things you'd rather not post publicly, e
 
 === "Windows"
 
-    The app is installed in `%LocalAppData%\OpenBackupManager.App\`, along with any update it has downloaded. Updates replace what's there, so don't keep anything of your own in it.
+    The app is installed in `%LocalAppData%\OpenBackupManager.App\`, along with any update it has downloaded. Updates replace what's there. Don't keep anything of your own in it.
 
 === "macOS"
 

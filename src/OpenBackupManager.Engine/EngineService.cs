@@ -39,7 +39,7 @@ internal sealed partial class EngineService(Listener listener, ConfigWatcher con
         LogStopped();
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Reading config.toml again, as SIGHUP asks")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "SIGHUP received: reloading config.toml")]
     private partial void LogHangUp();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Engine {Version} started, process {ProcessId}, keeping its state in {State}")]

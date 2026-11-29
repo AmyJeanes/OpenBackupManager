@@ -26,10 +26,10 @@ Open Backup Manager keeps this device's settings in a text file, `config.toml`. 
 
 The file is [TOML](https://toml.io): settings are `name = value`, grouped into sections such as `[updates]`, and anything after a `#` is a comment. Anything left out has its default.
 
-- **Changes apply as soon as you save,** unless the file is on a network drive, where the app can't tell when it changes. There, run `obm config reload` after editing it, or restart the app. On Windows, `obm config reload` only reaches the engine, so the app's own settings, `start-at-login`, `ask-before-quitting` and those in `[updates]`, need the app restarted.
+- **Changes apply as soon as you save,** unless the file is on a network drive, where the app can't tell when it changes. There, run `obm config reload` after editing it, or restart the app. On Windows, `obm config reload` only reaches the engine. The app's own settings, `start-at-login`, `ask-before-quitting` and those in `[updates]`, need the app restarted.
 - **A mistake while the app is running doesn't break anything.** It keeps using the last good settings, and shows a notification saying what's wrong and on which line, with a button that shows the file. Once you fix it and save, the fixed settings apply.
-- **A mistake when the app starts stops it starting,** as there are no good settings to keep using. A message says what's wrong and where the file is, and once it's fixed, start the app again. The engine won't start either.
-- **A setting the app doesn't know is only a warning,** written to [the app's log](files.md#logs), so a typo in a setting's name is worth checking for there if a change seems to do nothing.
+- **A mistake when the app starts stops it starting,** because there are no good settings to keep using. A message says what's wrong and where the file is, and once it's fixed, start the app again. The engine won't start either.
+- **A setting the app doesn't know is only a warning,** written to [the app's log](files.md#logs). If a change seems to do nothing, check there for a typo in the setting's name.
 - **To go back to the defaults,** delete the file. The app writes a fresh one the next time it starts.
 - **When the app changes a setting itself,** it keeps your comments and layout, and keeps the previous file as `config.toml.bak`.
 
@@ -74,13 +74,13 @@ Environment variable
 start-at-login = false
 ```
 
-You can also turn it off in Windows' Settings > Apps > Startup, or Task Manager's Startup apps, which the app leaves alone even while this is `true`.
+You can also turn it off in Windows' Settings > Apps > Startup, or Task Manager's Startup apps. The app leaves those alone, even while this is `true`.
 
 ### `ask-before-quitting` {#ask-before-quitting}
 
 <span class="obm-badge" title="Works on" markdown>:fontawesome-brands-windows: Windows only</span>
 
-Asks before the app quits, as quitting stops the engine the app started.
+Asks before the app quits. Quitting stops the engine the app started.
 
 <div class="obm-facts" markdown>
 
@@ -122,7 +122,7 @@ Environment variable
 secret-store = "file"
 ```
 
-`file` keeps them in `secrets.json`, in the engine's own folder (see [Files and folders](files.md)), protected by nothing but its permissions, for when the OS's store can't be used, such as on a server or over SSH. On Windows and macOS, any program running as you can read what's in the OS's store too. On Linux, `secret-service` is locked whenever you're not signed in with your password, so it can't be read with lingering on and nobody signed in, or after an automatic sign-in until it's unlocked. To change it once secrets are saved, run `obm secrets migrate` with the store to move them to, which changes this too (see [Command line](command-line.md#commands)). Changing it by hand leaves them behind in the old store.
+`file` keeps them in `secrets.json`, in the engine's own folder (see [Files and folders](files.md)), protected by nothing but its permissions, for when the OS's store can't be used, such as on a server or over SSH. On Windows and macOS, any program running as you can read what's in the OS's store too. On Linux, `secret-service` can't be read while you're not signed in with your password, such as with lingering on and nobody signed in, or after an automatic sign-in until it's unlocked. To change it once secrets are saved, run `obm secrets migrate` with the store to move them to. That changes this setting too (see [Command line](command-line.md#commands)). Changing it by hand leaves them behind in the old store.
 
 ### `[updates]` {#updates}
 
@@ -132,7 +132,7 @@ How Open Backup Manager keeps itself up to date.
 
 <span class="obm-badge" title="Works on" markdown>:fontawesome-brands-windows: Windows only</span>
 
-Checks for updates when the app starts and every few hours, and downloads them ready to install.
+Checks for updates when the app starts and every 6 hours, and downloads them ready to install.
 
 <div class="obm-facts" markdown>
 
@@ -176,6 +176,6 @@ Environment variable
 prereleases = true
 ```
 
-A change takes effect from the next [check for updates](updates.md): on Windows, the app's next check, which it makes every few hours, or **Check for updates** in About, and on macOS and Linux, the next time you run `obm update`.
+A change takes effect from the next [check for updates](updates.md): on Windows, the app's next check (every 6 hours) or **Check for updates** in About, and on macOS and Linux, the next time you run `obm update`.
 
 <!-- /generated:settings -->

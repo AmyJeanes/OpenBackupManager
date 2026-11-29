@@ -157,7 +157,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
             return Error(
                 id,
                 RpcError.ProtocolMismatch,
-                $"The engine running is version {AppVersion.Current}, which can't work with version {hello.Version}. Restart it to run the same version");
+                $"The engine running (version {AppVersion.Current}) can't work with version {hello.Version}. Restart it to run the same version");
         }
 
         _greeted = true;
@@ -190,7 +190,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
         }
         catch (ConfigException e)
         {
-            return Error(id, RpcError.Failed, e.Message + ", so the last good settings stay in use");
+            return Error(id, RpcError.Failed, e.Message + ". The last good settings stay in use");
         }
 
         return Result(id, new ReloadConfigResult(config.Result.Problems), ProtocolJson.Default.ReloadConfigResult);

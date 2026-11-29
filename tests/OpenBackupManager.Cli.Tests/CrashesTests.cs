@@ -175,13 +175,13 @@ public class CrashesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain($"It's too long to fill in, so it's saved in {whole}. Paste it under Logs in the issue."));
+            Assert.That(output, Does.Contain($"The report is too long to fill in. It's saved in {whole} instead. Paste it under Logs in the issue."));
             Assert.That(Path.GetFileName(whole), Is.EqualTo(Path.GetFileName(file)));
             Assert.That(Path.GetDirectoryName(Path.GetDirectoryName(whole)), Is.EqualTo(temp));
             Assert.That(File.ReadAllText(whole), Does.Contain("   at Frame500()"));
             Assert.That(link, Does.StartWith("https://github.com/"));
             Assert.That(BugReport.Length(link), Is.AtMost(BugReport.LongestLink));
-            Assert.That(body, Does.Contain("```text\n⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in, so it's saved in ").And.Contain($"{Path.GetFileName(file)}.\n```"));
+            Assert.That(body, Does.Contain("```text\n⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's saved in ").And.Contain($"{Path.GetFileName(file)}.\n```"));
             Assert.That(body, Does.Not.Contain(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
         }
     }
@@ -283,7 +283,7 @@ public class CrashesTests
     }
 
     // Where obm crashes report says it saved the whole report
-    private static string SavedCopy(string output) => Regex.Match(output, @"so it's saved in (.+)\. Paste it").Groups[1].Value;
+    private static string SavedCopy(string output) => Regex.Match(output, @"It's saved in (.+) instead\. Paste it").Groups[1].Value;
 
     // With the folder it's in, unless that's the temp folder itself
     private static void DeleteSavedCopy(string whole)

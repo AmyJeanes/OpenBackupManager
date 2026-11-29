@@ -26,7 +26,7 @@ internal static class Update
             // Unless it's being tried against a local source, where whoever built it chose what it updates to
             if (current == SemanticVersion.Parse("0.0.0") && source is null)
             {
-                throw new UpdateException("this is a local development build (0.0.0), so obm update won't replace it with a release");
+                throw new UpdateException("obm update doesn't replace a local development build (0.0.0)");
             }
 
             using var releases = new Releases(source);
@@ -53,13 +53,13 @@ internal static class Update
 
             if (!File.Exists(Path.Combine(folder, "obmd")))
             {
-                throw new UpdateException($"obmd isn't beside obm in {folder}, so they can't be updated together. Unpack the new version yourself");
+                throw new UpdateException($"obm and obmd are updated together, but obmd isn't beside obm in {folder}. Unpack the new version yourself");
             }
 
             if (!CanWrite(folder))
             {
                 throw new UpdateException(
-                    $"can't write to {folder}, so it can't be updated there. Unpack the new version there yourself, or into a folder of yours, such as ~/.local/share/openbackupmanager");
+                    $"can't write to {folder}. Unpack the new version there yourself, or into a folder of yours, such as ~/.local/share/openbackupmanager");
             }
 
             var name = TarballName(newest.Version);
@@ -67,7 +67,7 @@ internal static class Update
                 ?? throw new UpdateException($"{newest.Version} has no download for {Runtime} yet, so nothing was changed. Try again later");
             if (asset.Digest is not { } digest || !digest.StartsWith("sha256:", StringComparison.Ordinal))
             {
-                throw new UpdateException($"GitHub doesn't give a SHA-256 hash for {name}, so it can't be checked, and nothing was changed");
+                throw new UpdateException($"GitHub doesn't give a SHA-256 hash to check {name} with, so nothing was changed. Try again, and report it if it keeps happening");
             }
 
             Console.WriteLine($"Updating from {current} to {newest.Version}");
@@ -90,10 +90,10 @@ internal static class Update
                 var hash = await releases.DownloadAsync(asset, tarball, cancellationToken);
                 if (!Matches(hash, digest))
                 {
-                    throw new UpdateException($"the hash check failed: {name}'s SHA-256 hash isn't the one GitHub gives for it, so nothing was changed. Try again, and report it if it keeps happening");
+                    throw new UpdateException($"{name}'s SHA-256 hash didn't match, so nothing was changed. Try again, and report it if it keeps happening");
                 }
 
-                Console.WriteLine($"Downloaded {name}, and its SHA-256 hash matches the one GitHub gives for it");
+                Console.WriteLine($"Downloaded {name}. Its SHA-256 hash matches the one GitHub gives for it");
                 Replace(tarball, folder, name, digest);
             }
             finally
@@ -148,10 +148,10 @@ internal static class Update
         var nl = Environment.NewLine;
         var how = by switch
         {
-            "deb" => $"It was installed from a .deb, which needs root to update, so run:{nl}  curl -LO {download}.deb{nl}  sudo apt install ./OpenBackupManager-{newest}-{Runtime}.deb",
-            "rpm" => $"It was installed from a .rpm, which needs root to update, so run:{nl}  sudo dnf install {download}.rpm",
+            "deb" => $"It was installed from a .deb. To update it as root, run:{nl}  curl -LO {download}.deb{nl}  sudo apt install ./OpenBackupManager-{newest}-{Runtime}.deb",
+            "rpm" => $"It was installed from a .rpm. To update it as root, run:{nl}  sudo dnf install {download}.rpm",
             "docker" => "In Docker, update the image instead, with docker compose pull and docker compose up -d, after changing its image tag if it's an explicit version, such as 0.2.0",
-            _ => $"It was installed by {by}, so update it the same way",
+            _ => $"It was installed by {by}. Update it the same way",
         };
         return $"{newest} is out, and this is {current}. {how}";
     }
@@ -273,7 +273,7 @@ internal static class Update
         // As a new engine wouldn't start with it, the engine waits for it to be fixed before restarting
         if (before.ConfigProblems.Any(p => p.IsError))
         {
-            Console.WriteLine($"The engine is still running {before.Version.Split('+')[0]}, as config.toml has an error. It restarts to run {version} once it's fixed, and obm status says what it is");
+            Console.WriteLine($"The engine is still running {before.Version.Split('+')[0]} because config.toml has an error. obm status says what it is. Once it's fixed, the engine restarts to run {version}");
             return 0;
         }
 

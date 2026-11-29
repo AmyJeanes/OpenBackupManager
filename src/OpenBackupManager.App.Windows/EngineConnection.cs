@@ -272,7 +272,7 @@ public sealed partial class EngineConnection(string home, AppPaths paths, Status
     [LoggerMessage(Level = LogLevel.Information, Message = "Stopped the engine")]
     private partial void LogStopped();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Left the engine running, as the app didn't start it")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Left the engine running because the app didn't start it")]
     private partial void LogLeftRunning();
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The engine didn't stop within {Timeout}")]

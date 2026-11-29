@@ -370,16 +370,16 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     [LoggerMessage(Level = LogLevel.Error, Message = "Stopped running rclone for remote {Id}")]
     private partial void LogStoppedRunning(Exception e, string id);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Remote {Id} needs setting up, as {Reason}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Remote {Id} needs setting up because {Reason}")]
     private partial void LogNeedsSettingUp(string id, string reason);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Stopping rclone for remote {Id}, as it's been taken out of config.toml")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stopping rclone for remote {Id} because it's been taken out of config.toml")]
     private partial void LogTakenOut(string id);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "rclone for remote {Id} stopped with exit code {ExitCode}, restarting in {Seconds} s")]
     private partial void LogExited(string id, int exitCode, double seconds);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Remote {Id} is waiting, as {Reason}. It carries on once it's unlocked, which it never asks for")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Remote {Id} is waiting because {Reason}. It carries on once the store is unlocked")]
     private partial void LogWaitingForSecrets(string id, string reason);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The secret store is unlocked, so remote {Id} carries on")]

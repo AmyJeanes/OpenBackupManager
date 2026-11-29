@@ -71,12 +71,12 @@ internal static class Crashes
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                Console.Error.WriteLine($"obm: it's too long to fill in, and it couldn't be saved to paste in instead. {e.Message}");
+                Console.Error.WriteLine($"obm: the report is too long to fill in. It also couldn't be saved to paste in. {e.Message}");
                 return 1;
             }
 
-            Console.WriteLine($"It's too long to fill in, so it's saved in {whole}. Paste it under Logs in the issue.");
-            logs = Redaction.Redact($"⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in, so it's saved in {whole}.");
+            Console.WriteLine($"The report is too long to fill in. It's saved in {whole} instead. Paste it under Logs in the issue.");
+            logs = Redaction.Redact($"⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's saved in {whole}.");
         }
 
         Console.WriteLine(BugReport.Check);

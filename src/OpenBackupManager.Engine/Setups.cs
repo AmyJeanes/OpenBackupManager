@@ -26,7 +26,7 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
         var id = start.Id;
         if (!RemoteSettings.IsValidId(id))
         {
-            throw new EngineException("It can't be set up, as " + new ConfigProblem(0, ConfigProblemKind.RemoteIdNotValid, IsError: true, id).Message(CultureInfo.InvariantCulture));
+            throw new EngineException("It can't be set up: " + new ConfigProblem(0, ConfigProblemKind.RemoteIdNotValid, IsError: true, id).Message(CultureInfo.InvariantCulture));
         }
 
         if (remotes.Status().FirstOrDefault(remote => remote.Id == id) is { State: not RemoteState.NeedsSetup })
@@ -157,7 +157,7 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
                 catch (Exception e) when (e is ConfigException or InvalidOperationException or IOException or UnauthorizedAccessException)
                 {
                     File.Delete(file);
-                    throw new EngineException($"{id} wasn't set up, as adding it to config.toml failed: {e.Message.TrimEnd('.')}. Once that's fixed, set it up again", e);
+                    throw new EngineException($"{id} wasn't set up because adding it to config.toml failed: {e.Message.TrimEnd('.')}. Once that's fixed, set it up again", e);
                 }
             }
 
@@ -401,7 +401,7 @@ internal sealed class Setup(
         // Ours take rclone's errors as the answer's fault, so they'd be asked forever with nothing to reach the remote
         if (rcd.HasExited)
         {
-            throw new EngineException($"{Id} couldn't be set up, as rclone stopped with exit code {rcd.ExitCode}");
+            throw new EngineException($"{Id} couldn't be set up because rclone stopped with exit code {rcd.ExitCode}");
         }
 
         _own += answered.Move;
@@ -425,7 +425,7 @@ internal sealed class Setup(
             }
             catch (Exception e) when (e is RcloneException or HttpRequestException or IOException)
             {
-                throw new EngineException($"{Id} couldn't be set up, as {RootQuestion.Named(choices.Root!)} can't hold files: {e.Message}", e);
+                throw new EngineException($"{Id} couldn't be set up because {RootQuestion.Named(choices.Root!)} can't hold files: {e.Message}", e);
             }
         }
 

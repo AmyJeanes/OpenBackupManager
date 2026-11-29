@@ -34,7 +34,7 @@ internal static class Status
             if (engine is null)
             {
                 await error.WriteLineAsync(
-                    service is { SwitchedOff: true } ? $"obm: the engine isn't running, as obmd is switched off in {service.WhereToSwitchOn}. Switching it on there starts it"
+                    service is { SwitchedOff: true } ? $"obm: the engine isn't running because obmd is switched off in {service.WhereToSwitchOn}. Switch it on there to start it"
                     : service is { IsInstalled: true } ? $"obm: the engine isn't running, though it's installed as a service. {service.HowToCheck} might say why"
                     : "obm: the engine isn't running", cancellationToken);
                 return 1;
@@ -52,8 +52,8 @@ internal static class Status
             if (status.Installed is { } installed)
             {
                 output.WriteLine(status.StartedBy == EngineStarter.Service
-                    ? $"  Installed: {installed}, which runs once config.toml's error is fixed"
-                    : $"  Installed: {installed}, which runs once you restart the engine");
+                    ? $"  Installed: {installed} (runs once config.toml's error is fixed)"
+                    : $"  Installed: {installed} (runs once you restart the engine)");
             }
 
             output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  Process: {status.ProcessId}"));
@@ -97,7 +97,7 @@ internal static class Status
 
     private static string StartedBy(EngineStarter starter) => starter switch
     {
-        EngineStarter.App => "the app, which stops it when you quit",
+        EngineStarter.App => "the app (quitting it stops the engine)",
         EngineStarter.Service => "its service, from obm service install",
         _ => "you or another program",
     };
@@ -155,10 +155,10 @@ internal static class Status
         RemoteState.Starting => "starting",
         RemoteState.Running => "running",
         RemoteState.Retrying => string.Create(
-            culture, $"trying again in {Math.Max(1, Math.Ceiling(((remote.NextTry ?? now) - now).TotalSeconds))}s, as {remote.Message(culture)}"),
-        RemoteState.NeedsSetup => $"needs setting up, as {remote.Message(culture)}",
-        RemoteState.WaitingForSecrets => $"waiting, as {remote.Message(culture)}",
-        _ => $"stopped, as {remote.Message(culture)}",
+            culture, $"trying again in {Math.Max(1, Math.Ceiling(((remote.NextTry ?? now) - now).TotalSeconds))}s because {remote.Message(culture)}"),
+        RemoteState.NeedsSetup => $"needs setting up because {remote.Message(culture)}",
+        RemoteState.WaitingForSecrets => $"waiting because {remote.Message(culture)}",
+        _ => $"stopped because {remote.Message(culture)}",
     };
 
     internal static IEnumerable<string> ConfigProblems(IReadOnlyList<ConfigProblem> problems, CultureInfo culture)

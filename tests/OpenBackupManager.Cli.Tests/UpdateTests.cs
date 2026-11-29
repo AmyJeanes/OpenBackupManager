@@ -81,7 +81,7 @@ public class UpdateTests
         {
             Assert.That(exitCode, Is.Zero, output);
             Assert.That(output, Does.Contain($"Updating from {Version} to 0.3.0"));
-            Assert.That(output, Does.Contain($"Downloaded {Tarball}, and its SHA-256 hash matches the one GitHub gives for it"));
+            Assert.That(output, Does.Contain($"Downloaded {Tarball}. Its SHA-256 hash matches the one GitHub gives for it"));
             Assert.That(output, Does.Contain("Updated obm, obmd and obm-rclone in "));
             Assert.That(output, Does.Contain("The engine isn't running, so it'll run 0.3.0 when it next starts"));
             Assert.That(File.ReadAllText(Path.Combine(_programs, "LICENSE")), Is.EqualTo("The new version's LICENSE"));
@@ -154,7 +154,7 @@ public class UpdateTests
         _running.Add(daemon);
         daemon.WaitFor("started, process");
         File.WriteAllText(Path.Combine(_home, "config.toml"), "version = 1\n[updates]\nprereleases = \"yes\"\n");
-        daemon.WaitFor("so the last good settings stay in use");
+        daemon.WaitFor("The last good settings stay in use");
         _github.Add("0.3.0", new Asset(Tarball, FakeGitHub.NewVersionOf(_programs)));
 
         var (exitCode, output) = Update();
@@ -162,7 +162,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain($"The engine is still running {Version}, as config.toml has an error. It restarts to run 0.3.0 once it's fixed"));
+            Assert.That(output, Does.Contain($"The engine is still running {Version} because config.toml has an error. obm status says what it is. Once it's fixed, the engine restarts to run 0.3.0"));
         }
     }
 
@@ -249,10 +249,10 @@ public class UpdateTests
         }
     }
 
-    [TestCase("deb", "It was installed from a .deb, which needs root to update, so run:", "sudo apt install ./OpenBackupManager-0.3.0-{0}.deb")]
-    [TestCase("rpm", "It was installed from a .rpm, which needs root to update, so run:", "sudo dnf install https://github.com/AmyJeanes/OpenBackupManager/releases/download/v0.3.0/OpenBackupManager-0.3.0-{0}.rpm")]
+    [TestCase("deb", "It was installed from a .deb. To update it as root, run:", "sudo apt install ./OpenBackupManager-0.3.0-{0}.deb")]
+    [TestCase("rpm", "It was installed from a .rpm. To update it as root, run:", "sudo dnf install https://github.com/AmyJeanes/OpenBackupManager/releases/download/v0.3.0/OpenBackupManager-0.3.0-{0}.rpm")]
     [TestCase("docker", "In Docker, update the image instead", "docker compose pull")]
-    [TestCase("Homebrew", "It was installed by Homebrew, so update it the same way", "")]
+    [TestCase("Homebrew", "It was installed by Homebrew. Update it the same way", "")]
     public void Update_OfAnotherKindOfInstall_SaysHowInstead(string by, string how, string command)
     {
         File.WriteAllText(Path.Combine(_programs, "installed-by"), by + "\n");
@@ -282,7 +282,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Does.Contain($"obm: the hash check failed: {Tarball}'s SHA-256 hash isn't the one GitHub gives for it, so nothing was changed"));
+            Assert.That(output, Does.Contain($"obm: {Tarball}'s SHA-256 hash didn't match, so nothing was changed. Try again, and report it if it keeps happening"));
             Assert.That(File.GetLastWriteTimeUtc(Obmd), Is.EqualTo(obmd));
             Assert.That(Leftovers(), Is.Empty);
         }
@@ -395,7 +395,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Is.EqualTo($"obm: GitHub doesn't give a SHA-256 hash for {Tarball}, so it can't be checked, and nothing was changed"));
+            Assert.That(output, Is.EqualTo($"obm: GitHub doesn't give a SHA-256 hash to check {Tarball} with, so nothing was changed. Try again, and report it if it keeps happening"));
         }
     }
 
@@ -426,7 +426,7 @@ public class UpdateTests
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
             Assert.That(output, Does.StartWith("obm: can't write to ").And.EndWith(
-                ", so it can't be updated there. Unpack the new version there yourself, or into a folder of yours, such as ~/.local/share/openbackupmanager"));
+                ". Unpack the new version there yourself, or into a folder of yours, such as ~/.local/share/openbackupmanager"));
         }
     }
 
@@ -441,7 +441,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Does.StartWith("obm: obmd isn't beside obm in ").And.EndWith(", so they can't be updated together. Unpack the new version yourself"));
+            Assert.That(output, Does.StartWith("obm: obm and obmd are updated together, but obmd isn't beside obm in ").And.EndWith(". Unpack the new version yourself"));
         }
     }
 
@@ -498,7 +498,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Is.EqualTo("obm: this is a local development build (0.0.0), so obm update won't replace it with a release"));
+            Assert.That(output, Is.EqualTo("obm: obm update doesn't replace a local development build (0.0.0)"));
         }
     }
 

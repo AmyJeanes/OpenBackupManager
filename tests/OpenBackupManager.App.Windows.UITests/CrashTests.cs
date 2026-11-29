@@ -100,9 +100,9 @@ public sealed class CrashTests : AppTests
         Assert.That(WaitForExit(), Is.True);
 
         LaunchAgain();
-        Assert.That(Log(), Does.Contain("Quitting, as Windows is signing out or shutting down")
+        Assert.That(Log(), Does.Contain("Quitting because Windows is signing out or shutting down")
             .And.Contain("Stopping the app's services")
-            .And.Not.Contain("The last run closed unexpectedly"));
+            .And.Not.Contain("The last run"));
     }
 
     // Only there while it's shown, as UI Automation leaves out what's collapsed

@@ -227,7 +227,7 @@ internal sealed partial class Listener(
     [LoggerMessage(Level = LogLevel.Information, Message = "Listening at {Socket}")]
     private partial void LogListening(string socket);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Stopping, as a client asked")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stopping because a client asked")]
     private partial void LogAskedToStop();
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Refused a connection from another user")]

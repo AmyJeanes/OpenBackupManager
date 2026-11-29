@@ -58,7 +58,7 @@ public class ServiceCommandTests
             {
                 Assert.That(exitCode, Is.EqualTo(1));
                 Assert.That(output, Does.Contain("systemd isn't present or can't be reached"));
-                Assert.That(output, Does.Not.Contain("Stopping the engine"));
+                Assert.That(output, Does.Not.Contain("Stopping the running engine"));
                 Assert.That(byHand.HasExited, Is.False, "The engine was stopped");
             }
         }

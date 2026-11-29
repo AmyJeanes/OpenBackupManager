@@ -203,7 +203,7 @@ public class ServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain("Stopping the engine that's running"));
+            Assert.That(output, Does.Contain("Stopping the running engine to let the service start it"));
             Assert.That(byHand.HasExited, Is.True);
             Assert.That((await StatusAsync())?.StartedBy, Is.EqualTo(EngineStarter.Service));
         }
@@ -220,7 +220,7 @@ public class ServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Not.Contain("Stopping the engine"));
+            Assert.That(output, Does.Not.Contain("Stopping the running engine"));
             Assert.That((await StatusAsync())?.ProcessId, Is.Not.EqualTo(first.ProcessId));
         }
     }

@@ -76,7 +76,8 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
         {
             if (await UseAsync(async store => (await store.ReadAsync(name, cancellationToken))?.Reveal() == given.Reveal() && await store.RemoveAsync(name, cancellationToken), cancellationToken))
             {
-                LogRemovedStoredCopy(name);
+                var variable = SecretName.EnvVar(name);
+                LogRemovedStoredCopy(name, variable);
             }
         }
         // Such as a locked store, or none chosen. It's still given, so this can wait
@@ -93,7 +94,7 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
         var file = Environment.GetEnvironmentVariable(variable + "_FILE");
         if (value is { Length: > 0 } && file is { Length: > 0 })
         {
-            throw new EngineException($"Both {variable} and {variable}_FILE are set, so it's not clear which to use. Set only one");
+            throw new EngineException($"Both {variable} and {variable}_FILE are set. Set only one");
         }
 
         if (value is { Length: > 0 })
@@ -113,19 +114,19 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new EngineException($"{variable}_FILE is {file}, which can't be read: {e.Message}", e);
+            throw new EngineException($"{variable}_FILE names {file}, but it can't be read: {e.Message}", e);
         }
 
         // As an editor or echo adds them, and as Docker images' own _FILE variables do. Not spaces, which may be in it
         text = text.TrimEnd('\r', '\n');
-        return text.Length > 0 ? new Secret(text) : throw new EngineException($"{file}, which {variable}_FILE names, is empty");
+        return text.Length > 0 ? new Secret(text) : throw new EngineException($"{variable}_FILE names {file}, but it's empty");
     }
 
     [GeneratedRegex(@"\AOBM_[A-Z0-9_]+_SECRET(_FILE)?\z")]
     private static partial Regex EnvVarPattern();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Removed {Name} from the secret store, as its environment variable gives it")]
-    private partial void LogRemovedStoredCopy(string name);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Removed {Name} from the secret store because {Variable} sets it instead")]
+    private partial void LogRemovedStoredCopy(string name, string variable);
 
     // Each is copied and read back before the setting changes, and only then removed from the old store, so wherever
     // this stops, the setting points to a store holding them all. Until the setting changes, a failure puts the new
@@ -143,7 +144,7 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
             if (config.EnvVarOverriding(Setting) is { } envVar)
             {
                 throw new EngineException(
-                    $"{envVar} is set where the engine runs, and it wins over config.toml, so the secrets can't be moved by changing {Setting} there. "
+                    $"{envVar} is set where the engine runs, and overrides {Setting} in config.toml. "
                     + $"Set {Setting} in config.toml to {Chosen?.Name()}, remove {envVar} and restart the engine, then run this again");
             }
 
@@ -236,7 +237,7 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
             }
 
             throw new EngineException(
-                $"The secrets are still in {Title(from)}, as moving them failed: {e.Message}"
+                $"Moving the secrets failed: {e.Message}. They're still in {Title(from)}"
                 + (notPutBack.Count > 0 ? $". {Title(to)} may still have copies of {string.Join(", ", notPutBack)}" : ""), e);
         }
     }
