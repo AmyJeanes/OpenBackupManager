@@ -79,11 +79,8 @@ public class RemoteTests
         console.Input.PushTextWithEnter("local");
         // Name: the default
         console.Input.PushKey(ConsoleKey.Enter);
-        if (OperatingSystem.IsWindows())
-        {
-            // Windows only, rclone's "Disable UNC (long path names) conversion": the default No
-            console.Input.PushKey(ConsoleKey.Enter);
-        }
+        // rclone's "Disable UNC (long path names) conversion", advanced except on Windows, so asked on all: No
+        console.Input.PushKey(ConsoleKey.Enter);
 
         Assert.That(
             async () => await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: true, new Prompts(console, plain: false), new StringWriter(), CancellationToken.None),
