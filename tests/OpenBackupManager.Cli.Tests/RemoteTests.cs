@@ -122,7 +122,7 @@ public class RemoteTests
 
     // Such as S3's regions, where others are taken too, each named by its help
     [Test]
-    public void Suggestions_AreChosenByName_OrAnotherAnswerGiven()
+    public async Task Suggestions_AreChosenByName_OrAnotherAnswerGiven()
     {
         var regions = new SetupQuestion(
             "region",
@@ -146,8 +146,8 @@ public class RemoteTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Remote.Answer(regions, prompts), Is.EqualTo("eu-west-2"));
-            Assert.That(Remote.Answer(regions, prompts), Is.EqualTo("ap-south-2"));
+            Assert.That(await Remote.AnswerAsync(regions, prompts, CancellationToken.None), Is.EqualTo("eu-west-2"));
+            Assert.That(await Remote.AnswerAsync(regions, prompts, CancellationToken.None), Is.EqualTo("ap-south-2"));
             Assert.That(console.Output, Does.Contain("Something else"));
             Assert.That(console.Output, Does.Not.Contain("eu-west-2"));
         }
@@ -155,7 +155,7 @@ public class RemoteTests
 
     // rclone's help is the question, then what helps answer it, and each choice is named by its own help
     [Test]
-    public void AQuestion_IsItsHelpsFirstLine_WithTheRestAsAHint()
+    public async Task AQuestion_IsItsHelpsFirstLine_WithTheRestAsAHint()
     {
         // S3's, as rclone gives it
         var location = new SetupQuestion(
@@ -170,7 +170,7 @@ public class RemoteTests
         using var console = new TestConsole().Width(200);
         console.Input.PushTextWithEnter("2");
 
-        var answer = Remote.Answer(location, new Prompts(console, plain: true));
+        var answer = await Remote.AnswerAsync(location, new Prompts(console, plain: true), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -189,7 +189,7 @@ public class RemoteTests
 
     // rclone wraps its words, so a question can run over more than one line
     [Test]
-    public void AQuestionOverMoreThanOneLine_IsJoined()
+    public async Task AQuestionOverMoreThanOneLine_IsJoined()
     {
         // As rclone asks for what rclone authorize printed
         var paste = new SetupQuestion(
@@ -204,7 +204,7 @@ public class RemoteTests
         using var console = new TestConsole().Width(200);
         console.Input.PushTextWithEnter("{}");
 
-        Remote.Answer(paste, new Prompts(console, plain: true));
+        await Remote.AnswerAsync(paste, new Prompts(console, plain: true), CancellationToken.None);
 
         Assert.That(console.Output, Does.StartWith(
             "Then paste the result.\nFor this to work, you will need rclone available on a machine that has a web browser available (empty): "));
@@ -212,14 +212,14 @@ public class RemoteTests
 
     // The same for one that's typed, with the rest before it
     [Test]
-    public void ATypedQuestion_IsItsHelpsFirstLine_WithTheRestAsAHint()
+    public async Task ATypedQuestion_IsItsHelpsFirstLine_WithTheRestAsAHint()
     {
         // OneDrive's, as rclone gives it
         var secret = new SetupQuestion("client_secret", "OAuth Client Secret.\n\nLeave blank normally.", "", [], Required: false, IsPassword: false, Exclusive: false, "string");
         using var console = new TestConsole().Width(200);
         console.Input.PushKey(ConsoleKey.Enter);
 
-        var answer = Remote.Answer(secret, new Prompts(console, plain: true));
+        var answer = await Remote.AnswerAsync(secret, new Prompts(console, plain: true), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -230,7 +230,7 @@ public class RemoteTests
 
     // Likely a typo, so it warns. No (the engine's default for it) goes back to give the folder meant
     [Test]
-    public void TheCheck_OfAFolderNearlyNamedAsOneThatsThere_Warns()
+    public async Task TheCheck_OfAFolderNearlyNamedAsOneThatsThere_Warns()
     {
         var check = new SetupQuestion(
             SetupQuestion.RootConfirm,
@@ -245,7 +245,7 @@ public class RemoteTests
         using var console = new TestConsole().Width(200);
         console.Input.PushTextWithEnter("");
 
-        var answer = Remote.Answer(check, new Prompts(console, plain: true));
+        var answer = await Remote.AnswerAsync(check, new Prompts(console, plain: true), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -259,11 +259,11 @@ public class RemoteTests
 
     // Nothing's said yet, because it may still fail, such as when access was refused in the browser
     [Test]
-    public void TheBrowsersPartBeingOver_SaysNothing()
+    public async Task TheBrowsersPartBeingOver_SaysNothing()
     {
         using var console = new TestConsole().Width(200);
 
-        var answer = Remote.Answer(Own(SetupQuestion.SignInDone), new Prompts(console, plain: true));
+        var answer = await Remote.AnswerAsync(Own(SetupQuestion.SignInDone), new Prompts(console, plain: true), CancellationToken.None);
 
         Assert.That((answer, console.Output), Is.EqualTo(("", "")));
     }
@@ -281,7 +281,7 @@ public class RemoteTests
 
     // Why the answer before wasn't taken, in the words it came in. rclone's can't be cut down without reading them
     [Test]
-    public void AQuestionAskedAgain_SaysWhyFirst()
+    public async Task AQuestionAskedAgain_SaysWhyFirst()
     {
         var again = new SetupQuestion(
             SetupQuestion.Root,
@@ -296,14 +296,14 @@ public class RemoteTests
         using var console = new TestConsole().Width(200);
         console.Input.PushTextWithEnter("Backups");
 
-        Remote.Answer(again, new Prompts(console, plain: true));
+        await Remote.AnswerAsync(again, new Prompts(console, plain: true), CancellationToken.None);
 
         Assert.That(console.Output, Does.StartWith("Error: There's already an Open Backup Manager backup in [Work]/. Joining one isn't available yet\n"));
     }
 
     // Normal for an S3 key kept to one bucket, so it warns but keeps the default
     [Test]
-    public void TheCheck_WhereTheFoldersAboveCouldntBeListed_Warns()
+    public async Task TheCheck_WhereTheFoldersAboveCouldntBeListed_Warns()
     {
         var check = new SetupQuestion(
             SetupQuestion.RootConfirm,
@@ -318,7 +318,7 @@ public class RemoteTests
         using var console = new TestConsole().Width(200);
         console.Input.PushTextWithEnter("");
 
-        var answer = Remote.Answer(check, new Prompts(console, plain: true));
+        var answer = await Remote.AnswerAsync(check, new Prompts(console, plain: true), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -333,7 +333,7 @@ public class RemoteTests
     // Naming what it adds, so it doesn't sound as if it could change what's there
     [TestCase("Work/", "The folder \"Work\"", "Use this folder?")]
     [TestCase("", "The whole remote", "Use the whole remote?")]
-    public void TheCheck_OfAFolderWithFiles_SaysWhatItAdds(string root, string named, string asked)
+    public async Task TheCheck_OfAFolderWithFiles_SaysWhatItAdds(string root, string named, string asked)
     {
         var check = new SetupQuestion(
             SetupQuestion.RootConfirm,
@@ -348,7 +348,7 @@ public class RemoteTests
         using var console = new TestConsole().Width(200);
         console.Input.PushTextWithEnter("");
 
-        Remote.Answer(check, new Prompts(console, plain: true));
+        await Remote.AnswerAsync(check, new Prompts(console, plain: true), CancellationToken.None);
 
         Assert.That(console.Output, Does.StartWith(
             $"{named} isn't empty. Open Backup Manager will create its \".obm\" and \".obm-history\" folders next to your "

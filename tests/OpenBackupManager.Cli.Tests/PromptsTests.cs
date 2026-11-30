@@ -9,6 +9,10 @@ public class PromptsTests
     // As a terminal gives it. TestConsole's own gives it the character (, which searching takes as typed
     private static readonly ConsoleKeyInfo Down = new('\0', ConsoleKey.DownArrow, shift: false, alt: false, control: false);
 
+    private static readonly CancellationToken None = CancellationToken.None;
+
+    private static readonly CancellationToken Cancelled = new(canceled: true);
+
     private TestConsole _console = null!;
 
     [SetUp]
@@ -18,33 +22,33 @@ public class PromptsTests
     public void TearDown() => _console.Dispose();
 
     [Test]
-    public void Choosing_MovesWithTheArrows()
+    public async Task Choosing_MovesWithTheArrows()
     {
         _console.Input.PushKey(Down);
         _console.Input.PushKey(Down);
         _console.Input.PushKey(ConsoleKey.Enter);
 
-        Assert.That(Prompts(plain: false).Choose("Where should backups go?", Backends, backend => backend), Is.EqualTo("Dropbox"));
+        Assert.That(await Prompts(plain: false).ChooseAsync("Where should backups go?", Backends, backend => backend, None), Is.EqualTo("Dropbox"));
     }
 
     [Test]
-    public void Choosing_SearchesAsItsTyped()
+    public async Task Choosing_SearchesAsItsTyped()
     {
         _console.Input.PushText("goo");
         _console.Input.PushKey(ConsoleKey.Enter);
 
-        Assert.That(Prompts(plain: false).Choose("Where should backups go?", Backends, backend => backend), Is.EqualTo("Drive [Google]"));
+        Assert.That(await Prompts(plain: false).ChooseAsync("Where should backups go?", Backends, backend => backend, None), Is.EqualTo("Drive [Google]"));
     }
 
     // Read by a screen reader once because it's never redrawn
     [TestCase("2", "Local folder or NAS")]
     [TestCase("dropbox", "Dropbox")]
     [TestCase("one", "OneDrive")]
-    public void Choosing_Plainly_ListsThemNumbered_AndTakesANumberOrName(string answer, string chosen)
+    public async Task Choosing_Plainly_ListsThemNumbered_AndTakesANumberOrName(string answer, string chosen)
     {
         _console.Input.PushTextWithEnter(answer);
 
-        var choice = Prompts(plain: true).Choose("Where should backups go?", Backends, backend => backend);
+        var choice = await Prompts(plain: true).ChooseAsync("Where should backups go?", Backends, backend => backend, None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -55,7 +59,7 @@ public class PromptsTests
 
     // Such as the start of more than one, which the plain question asks again
     [Test]
-    public void Choosing_Plainly_AsksAgain_ForOneThatIsntThere()
+    public async Task Choosing_Plainly_AsksAgain_ForOneThatIsntThere()
     {
         _console.Input.PushTextWithEnter("d");
         _console.Input.PushTextWithEnter("5");
@@ -63,26 +67,26 @@ public class PromptsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Prompts(plain: true).Choose("Where should backups go?", Backends, backend => backend), Is.EqualTo("Drive [Google]"));
+            Assert.That(await Prompts(plain: true).ChooseAsync("Where should backups go?", Backends, backend => backend, None), Is.EqualTo("Drive [Google]"));
             Assert.That(_console.Output.Split("That isn't one of them").Length, Is.EqualTo(3));
         }
     }
 
     [Test]
-    public void Choosing_StartsOnTheDefault()
+    public async Task Choosing_StartsOnTheDefault()
     {
         _console.Input.PushKey(Down);
         _console.Input.PushKey(ConsoleKey.Enter);
 
-        Assert.That(Prompts(plain: false).Choose("Where should backups go?", Backends, backend => backend, "Local folder or NAS"), Is.EqualTo("Dropbox"));
+        Assert.That(await Prompts(plain: false).ChooseAsync("Where should backups go?", Backends, backend => backend, None, "Local folder or NAS"), Is.EqualTo("Dropbox"));
     }
 
     [Test]
-    public void Choosing_Plainly_GivesTheDefault_ForNoAnswer()
+    public async Task Choosing_Plainly_GivesTheDefault_ForNoAnswer()
     {
         _console.Input.PushKey(ConsoleKey.Enter);
 
-        var choice = Prompts(plain: true).Choose("Where should backups go?", Backends, backend => backend, "Dropbox");
+        var choice = await Prompts(plain: true).ChooseAsync("Where should backups go?", Backends, backend => backend, None, "Dropbox");
 
         using (Assert.EnterMultipleScope())
         {
@@ -92,20 +96,20 @@ public class PromptsTests
     }
 
     [Test]
-    public void Asking_GivesTheDefault_ForNoAnswer()
+    public async Task Asking_GivesTheDefault_ForNoAnswer()
     {
         _console.Input.PushKey(ConsoleKey.Enter);
 
-        Assert.That(Prompts(plain: false).Ask("Name [it]?", "Backups"), Is.EqualTo("Backups"));
+        Assert.That(await Prompts(plain: false).AskAsync("Name [it]?", None, "Backups"), Is.EqualTo("Backups"));
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    public void Choosing_SaysItsHint_AfterTheQuestion(bool plain)
+    public async Task Choosing_SaysItsHint_AfterTheQuestion(bool plain)
     {
         _console.Input.PushTextWithEnter(plain ? "1" : "");
 
-        Prompts(plain).Choose("Where should backups go?", Backends, backend => backend, hint: "Tested [ones] first.");
+        await Prompts(plain).ChooseAsync("Where should backups go?", Backends, backend => backend, None, hint: "Tested [ones] first.");
 
         // The picker pads its lines to its width
         Assert.That(_console.Output, Does.StartWith("Where should backups go?\nTested [ones] first."));
@@ -127,28 +131,28 @@ public class PromptsTests
     }
 
     [Test]
-    public void AskingAgain_DoesntSayTheHintAgain()
+    public async Task AskingAgain_DoesntSayTheHintAgain()
     {
         _console.Input.PushTextWithEnter("Bakups");
         _console.Input.PushTextWithEnter("Backups");
         var prompts = Prompts(plain: true);
 
-        prompts.Ask("Folder:", hint: "Where backups go.");
-        prompts.Ask("Folder:", hint: "Where backups go.");
+        await prompts.AskAsync("Folder:", None, hint: "Where backups go.");
+        await prompts.AskAsync("Folder:", None, hint: "Where backups go.");
 
         Assert.That(_console.Output, Is.EqualTo("Where backups go.\nFolder: Bakups\nFolder: Backups\n"));
     }
 
     // rclone gives some the same, such as OneDrive's client ID and secret
     [Test]
-    public void TwoQuestionsWithTheSameHint_EachSayIt()
+    public async Task TwoQuestionsWithTheSameHint_EachSayIt()
     {
         _console.Input.PushKey(ConsoleKey.Enter);
         _console.Input.PushKey(ConsoleKey.Enter);
         var prompts = Prompts(plain: true);
 
-        prompts.Ask("Client ID", hint: "Leave blank normally.");
-        prompts.Ask("Client secret", hint: "Leave blank normally.");
+        await prompts.AskAsync("Client ID", None, hint: "Leave blank normally.");
+        await prompts.AskAsync("Client secret", None, hint: "Leave blank normally.");
 
         Assert.That(_console.Output, Is.EqualTo("Leave blank normally.\nClient ID: \nLeave blank normally.\nClient secret: \n"));
     }
@@ -158,32 +162,32 @@ public class PromptsTests
     [TestCase(false, false, "Client ID:")]
     [TestCase(true, false, "Client ID (empty):")]
     [TestCase(true, true, "Client ID (abc):")]
-    public void Asking_SaysWhatEnterGives(bool canBeEmpty, bool hasDefault, string shown)
+    public async Task Asking_SaysWhatEnterGives(bool canBeEmpty, bool hasDefault, string shown)
     {
         _console.Input.PushKey(ConsoleKey.Enter);
 
-        Prompts(plain: true).Ask("Client ID.", hasDefault ? "abc" : null, canBeEmpty: canBeEmpty);
+        await Prompts(plain: true).AskAsync("Client ID.", None, hasDefault ? "abc" : null, canBeEmpty: canBeEmpty);
 
         Assert.That(_console.Output, Does.StartWith(shown + " "));
     }
 
     [Test]
-    public void ASecretThatCanBeEmpty_SaysSo()
+    public async Task ASecretThatCanBeEmpty_SaysSo()
     {
         _console.Input.PushKey(ConsoleKey.Enter);
 
-        Prompts(plain: true).AskSecret("Password", canBeEmpty: true);
+        await Prompts(plain: true).AskSecretAsync("Password", None, canBeEmpty: true);
 
         Assert.That(_console.Output, Does.StartWith("Password (empty): "));
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    public void Asking_SaysItsHint_First(bool plain)
+    public async Task Asking_SaysItsHint_First(bool plain)
     {
         _console.Input.PushTextWithEnter("Work");
 
-        Prompts(plain).Ask("Name", "OneDrive", hint: "To tell [them] apart.");
+        await Prompts(plain).AskAsync("Name", None, "OneDrive", hint: "To tell [them] apart.");
 
         Assert.That(_console.Output, Does.StartWith("To tell [them] apart.\nName (OneDrive): Work"));
     }
@@ -191,11 +195,11 @@ public class PromptsTests
     // A screen reader would read each * aloud
     [TestCase(false, "******")]
     [TestCase(true, "")]
-    public void ASecret_IsntShown(bool plain, string shown)
+    public async Task ASecret_IsntShown(bool plain, string shown)
     {
         _console.Input.PushTextWithEnter("hunter");
 
-        var secret = Prompts(plain).AskSecret("Password?");
+        var secret = await Prompts(plain).AskSecretAsync("Password?", None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -204,6 +208,27 @@ public class PromptsTests
             Assert.That(_console.Output.TrimEnd(), Is.EqualTo(("Password? " + shown).TrimEnd()));
         }
     }
+
+    // At once on Ctrl+C, rather than once System.CommandLine stops waiting for obm. With no answer given, which would
+    // otherwise be TestConsole's InvalidOperationException
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Choosing_EndsWhenCancelled(bool plain) =>
+        Assert.That(
+            () => Prompts(plain).ChooseAsync("Where should backups go?", Backends, backend => backend, Cancelled),
+            Throws.InstanceOf<OperationCanceledException>());
+
+    [Test]
+    public void Asking_EndsWhenCancelled() =>
+        Assert.That(() => Prompts(plain: false).AskAsync("Name", Cancelled), Throws.InstanceOf<OperationCanceledException>());
+
+    [Test]
+    public void AskingASecret_EndsWhenCancelled() =>
+        Assert.That(() => Prompts(plain: false).AskSecretAsync("Password", Cancelled), Throws.InstanceOf<OperationCanceledException>());
+
+    [Test]
+    public void Confirming_EndsWhenCancelled() =>
+        Assert.That(() => Prompts(plain: false).ConfirmAsync("Remove them?", false, Cancelled), Throws.InstanceOf<OperationCanceledException>());
 
     [TestCase(null, null, false)]
     [TestCase("1", null, true)]

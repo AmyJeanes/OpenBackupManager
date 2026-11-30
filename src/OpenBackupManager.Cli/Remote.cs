@@ -28,12 +28,12 @@ internal static class Remote
             }
 
             var backends = (await engine.ListBackendsAsync(cancellationToken)).Backends;
-            var backend = prompts.Choose("What kind of remote is it?", backends, backend => $"{backend.Type}: {backend.Description}");
+            var backend = await prompts.ChooseAsync("What kind of remote is it?", backends, backend => $"{backend.Type}: {backend.Description}", cancellationToken);
             var started = await engine.SetupRemoteAsync(new SetupRemoteParams(backend.Type, id, Advanced: advanced), cancellationToken);
             var step = new SetupStep(started.Question, started.Remote);
             while (step.Question is { } question)
             {
-                var answer = Answer(question, prompts);
+                var answer = await AnswerAsync(question, prompts, cancellationToken);
                 var answering = engine.AnswerSetupAsync(started.Id, answer, cancellationToken);
                 step = Waiting(question, answer) is { } waiting ? await prompts.WaitAsync(waiting, answering) : await answering;
                 if (SignedIn(question, step))
@@ -89,7 +89,7 @@ internal static class Remote
         };
 
     // rclone's in its own words, which are its help, and ours in words of our own
-    internal static string Answer(SetupQuestion question, Prompts prompts)
+    internal static async Task<string> AnswerAsync(SetupQuestion question, Prompts prompts, CancellationToken cancellationToken)
     {
         if (question.Error is { } problem)
         {
@@ -109,10 +109,11 @@ internal static class Remote
             case SetupQuestion.SignInDone:
                 return "";
             case SetupQuestion.RemoteName:
-                return prompts.Ask("Name", question.Default, hint: "A name to tell this remote apart, such as Work OneDrive.");
+                return await prompts.AskAsync("Name", cancellationToken, question.Default, hint: "A name to tell this remote apart, such as Work OneDrive.");
             case SetupQuestion.Root:
-                return prompts.Ask(
+                return await prompts.AskAsync(
                     "Folder, or empty for the whole remote:",
+                    cancellationToken,
                     hint: "Open Backup Manager only uses this folder on the remote, and never touches anything outside it. "
                         + "All your backups go inside it, along with its own files.");
             // No to a near miss goes back to the folder question, to give the one meant
@@ -134,7 +135,7 @@ internal static class Remote
                 var confirm = folder.NearMiss is not null ? $"Create \"{Named(folder.Path)}\" anyway?"
                     : folder.Path.Length == 0 ? "Use the whole remote?"
                     : "Use this folder?";
-                return prompts.Confirm(confirm, question.Default == "yes") ? "yes" : "no";
+                return await prompts.ConfirmAsync(confirm, question.Default == "yes", cancellationToken) ? "yes" : "no";
         }
 
         // Its first paragraph is the question, joined where rclone wraps it, and any after it help answer it
@@ -147,10 +148,11 @@ internal static class Remote
             // Started there when the default isn't one of them
             var choices = question.Exclusive ? question.Choices : [.. question.Choices, SomethingElse];
             // A choice is named by its help, such as a drive's name rather than its ID
-            var chosen = prompts.Choose(
+            var chosen = await prompts.ChooseAsync(
                 asked,
                 choices,
                 choice => choice.Help.Length > 0 ? choice.Help.ReplaceLineEndings(" ") : choice.Value,
+                cancellationToken,
                 choices.FirstOrDefault(choice => choice.Value == question.Default) ?? (question.Exclusive ? null : SomethingElse),
                 hint);
             if (!ReferenceEquals(chosen, SomethingElse))
@@ -160,8 +162,8 @@ internal static class Remote
         }
 
         return question.IsPassword
-            ? prompts.AskSecret(asked, hint, canBeEmpty: !question.Required)
-            : prompts.Ask(asked, question.Default.Length > 0 ? question.Default : null, hint, canBeEmpty: !question.Required);
+            ? await prompts.AskSecretAsync(asked, cancellationToken, hint, canBeEmpty: !question.Required)
+            : await prompts.AskAsync(asked, cancellationToken, question.Default.Length > 0 ? question.Default : null, hint, canBeEmpty: !question.Required);
     }
 
     private static readonly SetupChoice SomethingElse = new("", "Something else");

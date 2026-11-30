@@ -187,6 +187,7 @@ var command = new RootCommand("Open Backup Manager's command line")
     updateCommand,
 };
 
+SayStopping.Wrap(command, Console.Error);
 return await command.Parse(args).InvokeAsync();
 
 AppPaths Paths(ParseResult parseResult) => AppHome.CommandLinePaths(parseResult.GetValue(homeOption), Installed);

@@ -4,7 +4,8 @@ namespace OpenBackupManager.Cli;
 
 // obm's questions: Spectre.Console's, choosing with the arrows and searching as you type, or plain ones a line at a
 // time, for screen readers and braille displays, the same as GitHub's CLI. Everything shown is escaped, because
-// Spectre reads square brackets as styles and rclone's words have them
+// Spectre reads square brackets as styles and rclone's words have them. Asked with the command's token, because Ctrl+C
+// can't end Spectre's prompts otherwise, so obm would wait out System.CommandLine's two seconds
 internal sealed class Prompts(IAnsiConsole console, bool plain)
 {
     // Set to anything but 0 or false
@@ -46,7 +47,8 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     public void Error(string text) => console.MarkupLine($"[red]Error:[/] {Markup.Escape(text)}");
 
     // Starting on the default, which plainly is no answer. The hint helps choose, so it's after the question
-    public T Choose<T>(string question, IReadOnlyList<T> choices, Func<T, string> label, T? defaultChoice = null, string? hint = null)
+    public async Task<T> ChooseAsync<T>(
+        string question, IReadOnlyList<T> choices, Func<T, string> label, CancellationToken cancellationToken, T? defaultChoice = null, string? hint = null)
         where T : class
     {
         if (!plain)
@@ -57,7 +59,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
                 .PageSize(10)
                 .AddChoices(choices)
                 .UseConverter(choice => Markup.Escape(label(choice)));
-            return console.Prompt(defaultChoice is null ? prompt : prompt.DefaultValue(defaultChoice));
+            return await console.PromptAsync(defaultChoice is null ? prompt : prompt.DefaultValue(defaultChoice), cancellationToken);
         }
 
         // Read once, then answered by its number or name
@@ -73,7 +75,8 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         }
 
         var asked = defaultChoice is null ? "Number or name:" : $"Number or name, or nothing for {label(defaultChoice)}:";
-        var answer = console.Prompt(new TextPrompt<string>(Markup.Escape(asked)).AllowEmpty().Validate(answer => Find(answer) is not null, "That isn't one of them"));
+        var answer = await console.PromptAsync(
+            new TextPrompt<string>(Markup.Escape(asked)).AllowEmpty().Validate(answer => Find(answer) is not null, "That isn't one of them"), cancellationToken);
         return choices[Find(answer)!.Value];
 
         // A name can be its start, if no other starts the same
@@ -104,18 +107,19 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
 
     // The hint says what it's for, on its own line before the question, so the question can stay short. CanBeEmpty
     // shows (empty) where a default would be, because that's what Enter gives
-    public string Ask(string question, string? defaultAnswer = null, string? hint = null, bool canBeEmpty = false)
+    public Task<string> AskAsync(
+        string question, CancellationToken cancellationToken, string? defaultAnswer = null, string? hint = null, bool canBeEmpty = false)
     {
         Hint(question, hint);
         var prompt = new TextPrompt<string>(Shown(question, defaultAnswer, canBeEmpty)).AllowEmpty().HideDefaultValue();
-        return console.Prompt(defaultAnswer is null ? prompt : prompt.DefaultValue(defaultAnswer));
+        return console.PromptAsync(defaultAnswer is null ? prompt : prompt.DefaultValue(defaultAnswer), cancellationToken);
     }
 
     // Plain shows nothing as it's typed, because a screen reader reads each * aloud
-    public string AskSecret(string question, string? hint = null, bool canBeEmpty = false)
+    public Task<string> AskSecretAsync(string question, CancellationToken cancellationToken, string? hint = null, bool canBeEmpty = false)
     {
         Hint(question, hint);
-        return console.Prompt(new TextPrompt<string>(Shown(question, null, canBeEmpty)).AllowEmpty().Secret(plain ? null : '*'));
+        return console.PromptAsync(new TextPrompt<string>(Shown(question, null, canBeEmpty)).AllowEmpty().Secret(plain ? null : '*'), cancellationToken);
     }
 
     // Only the first time, not again when the question comes back after an answer that wasn't taken. By question too,
@@ -138,6 +142,6 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
             : shown + ":";
     }
 
-    public bool Confirm(string question, bool defaultAnswer) =>
-        console.Prompt(new ConfirmationPrompt(Markup.Escape(question)) { DefaultValue = defaultAnswer });
+    public Task<bool> ConfirmAsync(string question, bool defaultAnswer, CancellationToken cancellationToken) =>
+        console.PromptAsync(new ConfirmationPrompt(Markup.Escape(question)) { DefaultValue = defaultAnswer }, cancellationToken);
 }
