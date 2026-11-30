@@ -153,11 +153,12 @@ public class DaemonTests
     }
 
     // As Ctrl+C and service managers ask it to. Windows can't signal another process, so there it's checked by hand
-    [TestCase(PosixSignal.SIGINT)]
-    [TestCase(PosixSignal.SIGTERM)]
+    [TestCase(PosixSignal.SIGINT, "Ctrl+C was pressed")]
+    [TestCase(PosixSignal.SIGQUIT, "it was sent SIGQUIT")]
+    [TestCase(PosixSignal.SIGTERM, "it was sent SIGTERM")]
     [Platform(Exclude = "Win")]
     [UnsupportedOSPlatform("windows")]
-    public void Stops_WhenAsked(PosixSignal signal)
+    public void Stops_WhenAsked_SayingWhyFirst(PosixSignal signal, string why)
     {
         var daemon = Daemon(NewHome());
         daemon.WaitFor(Started);
@@ -168,6 +169,7 @@ public class DaemonTests
         {
             Assert.That(daemon.WaitForExit(), Is.Zero);
             Assert.That(daemon.Output, Does.Contain("Engine stopped"));
+            Assert.That(daemon.Output.IndexOf("Stopping because " + why, StringComparison.Ordinal), Is.InRange(0, daemon.Output.IndexOf("Engine stopped", StringComparison.Ordinal)));
         }
     }
 

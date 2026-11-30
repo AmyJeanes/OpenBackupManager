@@ -11,6 +11,7 @@ internal sealed partial class EngineService(Listener listener, ConfigWatcher con
     : IHostedService
 {
     private PosixSignalRegistration? _hangUp;
+    private PosixSignalRegistration[] _stopping = [];
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -29,15 +30,30 @@ internal sealed partial class EngineService(Listener listener, ConfigWatcher con
             });
         }
 
+        // The host stops on these itself, but says nothing until it has, which can take a moment
+        _stopping = [.. StopSignals().Select(stop => PosixSignalRegistration.Create(stop.Signal, _ => LogStopping(stop.Reason)))];
         LogStarted(AppVersion.Current, Environment.ProcessId, paths.State);
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         _hangUp?.Dispose();
+        foreach (var stopping in _stopping)
+        {
+            stopping.Dispose();
+        }
+
         await listener.StopAsync();
         LogStopped();
     }
+
+    // As the host has them on each. SIGINT is how Ctrl+C reaches it, and SIGTERM how service managers stop it
+    private static (PosixSignal Signal, string Reason)[] StopSignals() => OperatingSystem.IsWindows()
+        ? [(PosixSignal.SIGINT, "Ctrl+C was pressed"), (PosixSignal.SIGQUIT, "Ctrl+Break was pressed")]
+        : [(PosixSignal.SIGINT, "Ctrl+C was pressed"), (PosixSignal.SIGQUIT, "it was sent SIGQUIT"), (PosixSignal.SIGTERM, "it was sent SIGTERM")];
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stopping because {Reason}")]
+    private partial void LogStopping(string reason);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "SIGHUP received: reloading config.toml")]
     private partial void LogHangUp();
