@@ -67,6 +67,43 @@ public class RemoteTests
         }
     }
 
+    // Which obm asked, so the engine's setup is cancelled, and another's started once it's chosen again
+    [Test]
+    public async Task Add_BackFromItsFirstQuestion_AsksWhatKindItIsAgain()
+    {
+        File.WriteAllText(Path.Combine(_home, "config.toml"), "secret-store = \"file\"\n");
+        var target = Path.Combine(_home, "files");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("started, process");
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushTextWithEnter("local");
+        // Name: back
+        console.Input.PushKey(ConsoleKey.Escape);
+        // What kind of remote is it? Started on local
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(ConsoleKey.Enter);
+        if (OperatingSystem.IsWindows())
+        {
+            // Windows only, rclone's "Disable UNC (long path names) conversion": the default No
+            console.Input.PushKey(ConsoleKey.Enter);
+        }
+
+        console.Input.PushTextWithEnter(target);
+        console.Input.PushKey(ConsoleKey.Enter);
+        var error = new StringWriter();
+
+        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            // TestConsole keeps each of the picker's redraws, so it's on the line after them
+            Assert.That(console.Output, Does.Contain("Name (Local Disk): Back\n").And.Contain("What kind of remote is it? (local: Local Disk): local: Local Disk\n"));
+            // The first, cancelled, didn't keep its id
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\n"));
+        }
+    }
+
     // Through local, as far as its first advanced option, copy_links, where it runs out of answers, because local has
     // many and they change with rclone
     [Test]
@@ -278,6 +315,113 @@ public class RemoteTests
         Assert.That(Remote.SignedIn(Own(answered), new SetupStep(next is null ? null : Own(next))), Is.EqualTo(said));
 
     private static SetupQuestion Own(string name) => new(name, "", "", [], Required: false, IsPassword: false, Exclusive: false, "string");
+
+    // At a typed question, a choice or yes or no, plain too. Said once, before the first that can
+    [Test]
+    public async Task Esc_GoesBack_WhereItCan([Values("typed", "choice", "confirm")] string kind, [Values] bool plain)
+    {
+        var question = kind switch
+        {
+            "typed" => new SetupQuestion("host", "Host", "", [], Required: true, IsPassword: false, Exclusive: false, "string", CanGoBack: true),
+            "choice" => new SetupQuestion("region", "Region", "", [new("eu-west-2", "London")], Required: false, IsPassword: false, Exclusive: true, "string", CanGoBack: true),
+            _ => Own(SetupQuestion.RootConfirm) with { Folder = new RootFolder("Backups/", RootFolderState.Missing, 0, 0), CanGoBack = true },
+        };
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushKey(ConsoleKey.Escape);
+        console.Input.PushKey(ConsoleKey.Escape);
+        var prompts = new Prompts(console, plain);
+
+        var first = await Remote.AnswerAsync(question, prompts, CancellationToken.None);
+        var second = await Remote.AnswerAsync(question, prompts, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first, Is.Null);
+            Assert.That(second, Is.Null);
+            Assert.That(console.Output.Split("Press Esc to go back to the question before.").Length, Is.EqualTo(2));
+            Assert.That(console.Output, Does.Contain(": Back\n"));
+        }
+    }
+
+    // In place of what was typed, so the line ends rather than running into the question before
+    [Test]
+    public async Task Esc_SaysBack_InPlaceOfWhatWasTyped()
+    {
+        var region = new SetupQuestion("region", "Region", "", [], Required: false, IsPassword: false, Exclusive: false, "string", Previous: "eu-west-2", CanGoBack: true);
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushText("x");
+        console.Input.PushKey(ConsoleKey.Escape);
+
+        var answer = await Remote.AnswerAsync(region, new Prompts(console, plain: false), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.Null);
+            Assert.That(console.Output, Does.EndWith("Region (empty): eu-west-2x" + string.Concat(Enumerable.Repeat("\b \b", 10)) + "Back\n"));
+        }
+    }
+
+    // As though they'd typed it, so Enter keeps it, and emptying it gives what Enter would have the first time
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AnAnswerFromBefore_IsTypedIn(bool plain)
+    {
+        var region = new SetupQuestion("region", "Region", "", [], Required: false, IsPassword: false, Exclusive: false, "string", Previous: "eu-west-2", CanGoBack: true);
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(ConsoleKey.Backspace);
+        console.Input.PushTextWithEnter("1");
+        console.Input.PushKey(new ConsoleKeyInfo('\u0015', ConsoleKey.U, shift: false, alt: false, control: true));
+        console.Input.PushKey(ConsoleKey.Enter);
+        var prompts = new Prompts(console, plain);
+
+        var kept = await Remote.AnswerAsync(region, prompts, CancellationToken.None);
+        var changed = await Remote.AnswerAsync(region, prompts, CancellationToken.None);
+        var cleared = await Remote.AnswerAsync(region, prompts, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(kept, Is.EqualTo("eu-west-2"));
+            Assert.That(changed, Is.EqualTo("eu-west-1"));
+            Assert.That(cleared, Is.Empty);
+            Assert.That(console.Output, Does.Contain("Region (empty): eu-west-2"));
+            Assert.That(
+                console.Output.Contains("Your answer from before is typed in. Backspace or Ctrl+U to change it.", StringComparison.Ordinal),
+                Is.EqualTo(plain));
+        }
+    }
+
+    // Which Enter gives anyway, and can be long enough to wrap, where Backspace can't reach
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AnAnswerFromBeforeThatsTheDefault_IsntTypedIn(bool plain)
+    {
+        var chunks = new SetupQuestion("chunk_size", "Chunk size", "10Mi", [], Required: false, IsPassword: false, Exclusive: false, "string", Previous: "10Mi");
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var answer = await Remote.AnswerAsync(chunks, new Prompts(console, plain), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo("10Mi"));
+            Assert.That(console.Output, Is.EqualTo("Chunk size (10Mi): 10Mi\n"));
+        }
+    }
+
+    // Including one that isn't among them, typed in after Something else
+    [TestCase("eu-west-1", "eu-west-1")]
+    [TestCase("ap-south-2", "ap-south-2")]
+    public async Task AChoiceFromBefore_IsWhereItStarts(string previous, string answer)
+    {
+        var region = new SetupQuestion(
+            "region", "Region", "eu-west-2", [new("eu-west-2", "London"), new("eu-west-1", "Ireland")], Required: false, IsPassword: false, Exclusive: false, "string", Previous: previous);
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        Assert.That(await Remote.AnswerAsync(region, new Prompts(console, plain: false), CancellationToken.None), Is.EqualTo(answer));
+    }
 
     // Why the answer before wasn't taken, in the words it came in. rclone's can't be cut down without reading them
     [Test]

@@ -72,6 +72,27 @@ public class PromptsTests
         }
     }
 
+    // As a typed answer is, with the default too, once the picker's cleared, so what's been answered can be seen. Back
+    // in grey, as typed
+    [Test]
+    public async Task Choosing_LeavesWhatWasChosen()
+    {
+        _console.Input.PushKey(Down);
+        _console.Input.PushKey(ConsoleKey.Enter);
+        _console.Input.PushKey(ConsoleKey.Escape);
+        var prompts = Prompts(plain: false);
+
+        var chosen = await prompts.ChooseAsync("Where should backups go?", Backends, backend => backend, None);
+        var back = await prompts.ChooseAsync("Which folder:", Backends, backend => backend, None, defaultChoice: "Dropbox", back: "Back");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(chosen, Is.EqualTo("Local folder or NAS"));
+            Assert.That(back, Is.EqualTo("Back"));
+            Assert.That(_console.Output, Does.Contain("Where should backups go? Local folder or NAS\n").And.EndWith("Which folder (Dropbox): Back\n"));
+        }
+    }
+
     [Test]
     public async Task Choosing_StartsOnTheDefault()
     {
@@ -127,6 +148,41 @@ public class PromptsTests
         {
             Assert.That(done, Is.EqualTo(1));
             Assert.That(plain.Output, Does.Contain("Waiting for you to [sign] in..."));
+        }
+    }
+
+    // Only once it's taken a moment, so one that's quick doesn't flicker
+    [Test]
+    public async Task Waiting_AfterAMoment_SaysNothing_WhenItsQuick()
+    {
+        using var plain = new TestConsole();
+
+        var done = await new Prompts(plain, plain: true).WaitAsync("Starting the setup...", Task.FromResult(1), after: TimeSpan.FromSeconds(5));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(done, Is.EqualTo(1));
+            Assert.That(plain.Output, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Waiting_AfterAMoment_SaysWhatFor_OnceItsTakenThatLong()
+    {
+        using var plain = new TestConsole();
+
+        var done = await new Prompts(plain, plain: true).WaitAsync("Starting the setup...", SlowAsync(), after: TimeSpan.FromMilliseconds(10));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(done, Is.EqualTo(1));
+            Assert.That(plain.Output, Does.Contain("Starting the setup..."));
+        }
+
+        static async Task<int> SlowAsync()
+        {
+            await Task.Delay(500);
+            return 1;
         }
     }
 
@@ -208,6 +264,32 @@ public class PromptsTests
             Assert.That(_console.Output.TrimEnd(), Is.EqualTo(("Password? " + shown).TrimEnd()));
         }
     }
+
+    // Such as obm data remove's, where nothing goes back, so it's as if it wasn't pressed
+    [Test]
+    public async Task Esc_IsPassedOver_WhereNothingGoesBack()
+    {
+        _console.Input.PushKey(ConsoleKey.Escape);
+        _console.Input.PushTextWithEnter("y");
+
+        Assert.That(await Prompts(plain: false).ConfirmAsync("Remove them?", defaultAnswer: false, None), Is.True);
+    }
+
+    // Other keys are passed over
+    [Test]
+    public async Task WaitingForEsc_EndsOnceItsPressed()
+    {
+        _console.Input.PushText("b");
+        _console.Input.PushKey(ConsoleKey.Escape);
+
+        await Prompts(plain: false).WaitForEscAsync(None);
+
+        Assert.That(_console.Output, Is.Empty);
+    }
+
+    [Test]
+    public void WaitingForEsc_EndsWhenCancelled() =>
+        Assert.That(() => Prompts(plain: false).WaitForEscAsync(Cancelled), Throws.InstanceOf<OperationCanceledException>());
 
     // At once on Ctrl+C, rather than once System.CommandLine stops waiting for obm. With no answer given, which would
     // otherwise be TestConsole's InvalidOperationException

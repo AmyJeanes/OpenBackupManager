@@ -34,8 +34,23 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
 
     public void Say(string text) => console.WriteLine(text);
 
-    // A spinner while it waits, or the line once in plain, because that's how Spectre's status prints without ANSI
-    public Task<T> WaitAsync<T>(string text, Task<T> work) => console.Status().StartAsync(Markup.Escape(text), _ => work);
+    // A spinner while it waits, or the line once in plain, because that's how Spectre's status prints without ANSI.
+    // After is how long to wait first, for work that's often quick, so its spinner doesn't flicker
+    public async Task<T> WaitAsync<T>(string text, Task<T> work, TimeSpan? after = null)
+    {
+        if (after is { } quick)
+        {
+            try
+            {
+                return await work.WaitAsync(quick);
+            }
+            catch (TimeoutException)
+            {
+            }
+        }
+
+        return await console.Status().StartAsync(Markup.Escape(text), _ => work);
+    }
 
     // Each said in words as well as its colour, for whoever can't see the colour. Plain has none
     public void Warn(string text) => console.MarkupLine($"[yellow]Warning:[/] {Markup.Escape(text)}");
@@ -46,11 +61,30 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     // Such as why an answer wasn't taken, before the question's asked again
     public void Error(string text) => console.MarkupLine($"[red]Error:[/] {Markup.Escape(text)}");
 
-    // Starting on the default, which plainly is no answer. The hint helps choose, so it's after the question
+    // Each question's keys first, for Esc to go back, Ctrl+U to clear the line, and an answer typed in for them
+    private readonly Keys _keys = new(console);
+
+    // Esc throws GoingBackException, for a question that can go back
+    public bool EscGoesBack
+    {
+        get => _keys.EscGoesBack;
+        set => _keys.EscGoesBack = value;
+    }
+
+    // Starting on the default, which plainly is no answer. The hint helps choose, so it's after the question. Back is
+    // what Esc chooses, through the picker's own cancel, because it clears the picker, which a key throwing wouldn't.
+    // Once it's cleared, what was chosen is left as a line, as a typed answer is, so what's been answered can be seen
     public async Task<T> ChooseAsync<T>(
-        string question, IReadOnlyList<T> choices, Func<T, string> label, CancellationToken cancellationToken, T? defaultChoice = null, string? hint = null)
+        string question,
+        IReadOnlyList<T> choices,
+        Func<T, string> label,
+        CancellationToken cancellationToken,
+        T? defaultChoice = null,
+        string? hint = null,
+        T? back = null)
         where T : class
     {
+        _keys.Start();
         if (!plain)
         {
             var prompt = new SelectionPrompt<T>()
@@ -59,7 +93,22 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
                 .PageSize(10)
                 .AddChoices(choices)
                 .UseConverter(choice => Markup.Escape(label(choice)));
-            return await console.PromptAsync(defaultChoice is null ? prompt : prompt.DefaultValue(defaultChoice), cancellationToken);
+            prompt.CancelResult = back is null ? null : () => back;
+            var escGoesBack = _keys.EscGoesBack;
+            _keys.EscGoesBack = false;
+            T chosen;
+            try
+            {
+                chosen = await _keys.PromptAsync(defaultChoice is null ? prompt : prompt.DefaultValue(defaultChoice), cancellationToken);
+            }
+            finally
+            {
+                _keys.EscGoesBack = escGoesBack;
+            }
+
+            var shown = Shown(question, defaultChoice is null ? null : label(defaultChoice), canBeEmpty: false);
+            console.MarkupLine($"{shown} " + (ReferenceEquals(chosen, back) ? "[grey]Back[/]" : Markup.Escape(label(chosen))));
+            return chosen;
         }
 
         // Read once, then answered by its number or name
@@ -75,7 +124,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         }
 
         var asked = defaultChoice is null ? "Number or name:" : $"Number or name, or nothing for {label(defaultChoice)}:";
-        var answer = await console.PromptAsync(
+        var answer = await _keys.PromptAsync(
             new TextPrompt<string>(Markup.Escape(asked)).AllowEmpty().Validate(answer => Find(answer) is not null, "That isn't one of them"), cancellationToken);
         return choices[Find(answer)!.Value];
 
@@ -106,20 +155,54 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     private readonly HashSet<string> _hinted = [];
 
     // The hint says what it's for, on its own line before the question, so the question can stay short. CanBeEmpty
-    // shows (empty) where a default would be, because that's what Enter gives
+    // shows (empty) where a default would be, because that's what Enter gives. Typed is in the line already, as if they
+    // had typed it, such as their answer before going back, so emptying it still gives the default. Plain says so,
+    // because a screen reader reads it only once, as it's shown
     public Task<string> AskAsync(
-        string question, CancellationToken cancellationToken, string? defaultAnswer = null, string? hint = null, bool canBeEmpty = false)
+        string question,
+        CancellationToken cancellationToken,
+        string? defaultAnswer = null,
+        string? hint = null,
+        bool canBeEmpty = false,
+        string? typed = null)
     {
         Hint(question, hint);
+        if (plain && typed is { Length: > 0 })
+        {
+            console.WriteLine("Your answer from before is typed in. Backspace or Ctrl+U to change it.");
+        }
+
+        _keys.Start(typed);
         var prompt = new TextPrompt<string>(Shown(question, defaultAnswer, canBeEmpty)).AllowEmpty().HideDefaultValue();
-        return console.PromptAsync(defaultAnswer is null ? prompt : prompt.DefaultValue(defaultAnswer), cancellationToken);
+        return _keys.PromptAsync(defaultAnswer is null ? prompt : prompt.DefaultValue(defaultAnswer), cancellationToken);
     }
 
     // Plain shows nothing as it's typed, because a screen reader reads each * aloud
     public Task<string> AskSecretAsync(string question, CancellationToken cancellationToken, string? hint = null, bool canBeEmpty = false)
     {
         Hint(question, hint);
-        return console.PromptAsync(new TextPrompt<string>(Shown(question, null, canBeEmpty)).AllowEmpty().Secret(plain ? null : '*'), cancellationToken);
+        _keys.Start(echoed: !plain);
+        return _keys.PromptAsync(new TextPrompt<string>(Shown(question, null, canBeEmpty)).AllowEmpty().Secret(plain ? null : '*'), cancellationToken);
+    }
+
+    // Such as how to go back, said once before the first question it helps with, rather than on every one
+    public void Tip(string text)
+    {
+        if (_hinted.Add(text))
+        {
+            console.MarkupLine($"[grey]{Markup.Escape(text)}[/]");
+        }
+    }
+
+    // Until Esc is pressed, such as to go back while it waits for something else
+    public async Task WaitForEscAsync(CancellationToken cancellationToken)
+    {
+        // Spectre's read gives no key once it's cancelled, rather than throwing
+        do
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        while (await console.Input.ReadKeyAsync(intercept: true, cancellationToken) is not { Key: ConsoleKey.Escape });
     }
 
     // Only the first time, not again when the question comes back after an answer that wasn't taken. By question too,
@@ -142,6 +225,9 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
             : shown + ":";
     }
 
-    public Task<bool> ConfirmAsync(string question, bool defaultAnswer, CancellationToken cancellationToken) =>
-        console.PromptAsync(new ConfirmationPrompt(Markup.Escape(question)) { DefaultValue = defaultAnswer }, cancellationToken);
+    public Task<bool> ConfirmAsync(string question, bool defaultAnswer, CancellationToken cancellationToken)
+    {
+        _keys.Start();
+        return _keys.PromptAsync(new ConfirmationPrompt(Markup.Escape(question)) { DefaultValue = defaultAnswer }, cancellationToken);
+    }
 }

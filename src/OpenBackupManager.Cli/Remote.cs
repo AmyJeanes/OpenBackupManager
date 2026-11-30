@@ -28,18 +28,14 @@ internal static class Remote
             }
 
             var backends = (await engine.ListBackendsAsync(cancellationToken)).Backends;
-            var backend = await prompts.ChooseAsync("What kind of remote is it?", backends, backend => $"{backend.Type}: {backend.Description}", cancellationToken);
-            var started = await engine.SetupRemoteAsync(new SetupRemoteParams(backend.Type, id, Advanced: advanced), cancellationToken);
-            var step = new SetupStep(started.Question, started.Remote);
-            while (step.Question is { } question)
+            BackendInfo? backend = null;
+            SetupStep? step = null;
+            Task? cancelling = null;
+            while (step is null)
             {
-                var answer = await AnswerAsync(question, prompts, cancellationToken);
-                var answering = engine.AnswerSetupAsync(started.Id, answer, cancellationToken);
-                step = Waiting(question, answer) is { } waiting ? await prompts.WaitAsync(waiting, answering) : await answering;
-                if (SignedIn(question, step))
-                {
-                    prompts.Say("Signed in.");
-                }
+                backend = await prompts.ChooseAsync(
+                    "What kind of remote is it?", backends, backend => $"{backend.Type}: {backend.Description}", cancellationToken, backend);
+                (step, cancelling) = await SetUpAsync(engine, new SetupRemoteParams(backend.Type, id, Advanced: advanced), cancelling, prompts, cancellationToken);
             }
 
             // 0 even when it couldn't start, because it's added, and obm status --json tells scripts how it's going
@@ -59,6 +55,58 @@ internal static class Remote
         {
             await error.WriteLineAsync("obm: " + e.Message, cancellationToken);
             return 1;
+        }
+    }
+
+    // The last step, or none when its first question goes back. That's to the kind of remote, which is ours to ask, so
+    // the setup's cancelled, and another's started once it's chosen again. Cancelling stops its rclone, which takes a
+    // moment, so it's left going while the kind's chosen again, and the next waits for it
+    private static async Task<(SetupStep? Done, Task? Cancelling)> SetUpAsync(
+        EngineClient engine, SetupRemoteParams start, Task? cancelling, Prompts prompts, CancellationToken cancellationToken)
+    {
+        var started = await prompts.WaitAsync("Starting the setup...", StartAsync(), after: TimeSpan.FromMilliseconds(250));
+        var step = new SetupStep(started.Question, started.Remote);
+        while (step.Question is { } question)
+        {
+            var first = !question.CanGoBack && question.Name != SetupQuestion.SignInDone;
+            var asked = first ? question with { CanGoBack = true } : question;
+            SetupStep? next = null;
+            if (await AnswerAsync(asked, prompts, cancellationToken) is { } answer)
+            {
+                next = asked is { Name: SetupQuestion.SignIn, CanGoBack: true } ? await SignedInOrBackAsync(engine, started.Id, prompts, cancellationToken)
+                    : Waiting(asked, answer) is { } waiting ? await prompts.WaitAsync(waiting, engine.AnswerSetupAsync(started.Id, answer, cancellationToken))
+                    : await engine.AnswerSetupAsync(started.Id, answer, cancellationToken);
+            }
+
+            if (next is null && first)
+            {
+                return (null, engine.CancelSetupAsync(started.Id, cancellationToken));
+            }
+
+            if (next is null)
+            {
+                step = await engine.BackSetupAsync(started.Id, cancellationToken);
+                continue;
+            }
+
+            if (SignedIn(question, next))
+            {
+                prompts.Say("Signed in.");
+            }
+
+            step = next;
+        }
+
+        return (step, null);
+
+        async Task<SetupRemoteResult> StartAsync()
+        {
+            if (cancelling is not null)
+            {
+                await cancelling;
+            }
+
+            return await engine.SetupRemoteAsync(start, cancellationToken);
         }
     }
 
@@ -88,8 +136,58 @@ internal static class Remote
             _ => "",
         };
 
-    // rclone's in its own words, which are its help, and ours in words of our own
-    internal static async Task<string> AnswerAsync(SetupQuestion question, Prompts prompts, CancellationToken cancellationToken)
+    // Null when Esc stops waiting, to go back, which stops the sign-in. One that finishes as Esc is pressed is kept
+    private static async Task<SetupStep?> SignedInOrBackAsync(EngineClient engine, string id, Prompts prompts, CancellationToken cancellationToken)
+    {
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var answering = engine.AnswerSetupAsync(id, "", waiting.Token);
+        var esc = prompts.WaitForEscAsync(waiting.Token);
+        await prompts.WaitAsync("Waiting for you to finish signing in... (Esc to go back, Ctrl+C to cancel)", Task.WhenAny(answering, esc));
+        await waiting.CancelAsync();
+        try
+        {
+            await esc;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        try
+        {
+            return await answering;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
+    // Null to go back, with Esc, where it can. How is said once, before the first that can
+    internal static async Task<string?> AnswerAsync(SetupQuestion question, Prompts prompts, CancellationToken cancellationToken)
+    {
+        if (question.CanGoBack)
+        {
+            prompts.Tip("Press Esc to go back to the question before.");
+        }
+
+        prompts.EscGoesBack = question.CanGoBack;
+        try
+        {
+            return await AskAsync(question, prompts, cancellationToken);
+        }
+        catch (GoingBackException)
+        {
+            return null;
+        }
+        finally
+        {
+            prompts.EscGoesBack = false;
+        }
+    }
+
+    // rclone's in its own words, which are its help, and ours in words of our own. An answer from before going back is
+    // typed in, or chosen, to keep with Enter
+    private static async Task<string?> AskAsync(SetupQuestion question, Prompts prompts, CancellationToken cancellationToken)
     {
         if (question.Error is { } problem)
         {
@@ -109,13 +207,15 @@ internal static class Remote
             case SetupQuestion.SignInDone:
                 return "";
             case SetupQuestion.RemoteName:
-                return await prompts.AskAsync("Name", cancellationToken, question.Default, hint: "A name to tell this remote apart, such as Work OneDrive.");
+                return await prompts.AskAsync(
+                    "Name", cancellationToken, question.Default, hint: "A name to tell this remote apart, such as Work OneDrive.", typed: Typed(question));
             case SetupQuestion.Root:
                 return await prompts.AskAsync(
                     "Folder, or empty for the whole remote:",
                     cancellationToken,
                     hint: "Open Backup Manager only uses this folder on the remote, and never touches anything outside it. "
-                        + "All your backups go inside it, along with its own files.");
+                        + "All your backups go inside it, along with its own files.",
+                    typed: Typed(question));
             // No to a near miss goes back to the folder question, to give the one meant
             case SetupQuestion.RootConfirm:
                 var folder = question.Folder!;
@@ -135,7 +235,7 @@ internal static class Remote
                 var confirm = folder.NearMiss is not null ? $"Create \"{Named(folder.Path)}\" anyway?"
                     : folder.Path.Length == 0 ? "Use the whole remote?"
                     : "Use this folder?";
-                return await prompts.ConfirmAsync(confirm, question.Default == "yes", cancellationToken) ? "yes" : "no";
+                return await prompts.ConfirmAsync(confirm, (question.Previous ?? question.Default) == "yes", cancellationToken) ? "yes" : "no";
         }
 
         // Its first paragraph is the question, joined where rclone wraps it, and any after it help answer it
@@ -145,7 +245,7 @@ internal static class Remote
         if (question.Choices.Count > 0)
         {
             // Not exclusive, they're only suggestions, such as OneDrive's drives, so another answer can be typed.
-            // Started there when the default isn't one of them
+            // Started there when the answer from before, or the default, isn't one of them
             var choices = question.Exclusive ? question.Choices : [.. question.Choices, SomethingElse];
             // A choice is named by its help, such as a drive's name rather than its ID
             var chosen = await prompts.ChooseAsync(
@@ -153,8 +253,14 @@ internal static class Remote
                 choices,
                 choice => choice.Help.Length > 0 ? choice.Help.ReplaceLineEndings(" ") : choice.Value,
                 cancellationToken,
-                choices.FirstOrDefault(choice => choice.Value == question.Default) ?? (question.Exclusive ? null : SomethingElse),
-                hint);
+                choices.FirstOrDefault(choice => choice.Value == (question.Previous ?? question.Default)) ?? (question.Exclusive ? null : SomethingElse),
+                hint,
+                question.CanGoBack ? GoBack : null);
+            if (ReferenceEquals(chosen, GoBack))
+            {
+                return null;
+            }
+
             if (!ReferenceEquals(chosen, SomethingElse))
             {
                 return chosen.Value;
@@ -163,10 +269,17 @@ internal static class Remote
 
         return question.IsPassword
             ? await prompts.AskSecretAsync(asked, cancellationToken, hint, canBeEmpty: !question.Required)
-            : await prompts.AskAsync(asked, cancellationToken, question.Default.Length > 0 ? question.Default : null, hint, canBeEmpty: !question.Required);
+            : await prompts.AskAsync(
+                asked, cancellationToken, question.Default.Length > 0 ? question.Default : null, hint, canBeEmpty: !question.Required, typed: Typed(question));
     }
 
+    // Not the default, which Enter gives anyway, and which can be long enough to wrap, where Backspace can't reach
+    private static string? Typed(SetupQuestion question) => question.Previous != question.Default ? question.Previous : null;
+
     private static readonly SetupChoice SomethingElse = new("", "Something else");
+
+    // What Esc chooses, not among the choices
+    private static readonly SetupChoice GoBack = new("", "Back");
 
     // Only once rclone's past it, whether straight after the browser or once it's checked the account, because the
     // browser's part being over doesn't mean it worked
