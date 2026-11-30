@@ -102,22 +102,41 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
 
     private readonly HashSet<string> _hinted = [];
 
-    // The hint says what it's for, on its own line before the question, so the question can stay short. Said only the
-    // first time, not again when the question comes back after an answer that wasn't taken
-    public string Ask(string question, string? defaultAnswer = null, string? hint = null)
+    // The hint says what it's for, on its own line before the question, so the question can stay short. CanBeEmpty
+    // shows (empty) where a default would be, because that's what Enter gives
+    public string Ask(string question, string? defaultAnswer = null, string? hint = null, bool canBeEmpty = false)
     {
-        if (hint is not null && _hinted.Add(hint))
-        {
-            console.MarkupLine($"[grey]{Markup.Escape(hint)}[/]");
-        }
-
-        var prompt = new TextPrompt<string>(Markup.Escape(question)).AllowEmpty();
+        Hint(question, hint);
+        var prompt = new TextPrompt<string>(Shown(question, defaultAnswer, canBeEmpty)).AllowEmpty().HideDefaultValue();
         return console.Prompt(defaultAnswer is null ? prompt : prompt.DefaultValue(defaultAnswer));
     }
 
     // Plain shows nothing as it's typed, because a screen reader reads each * aloud
-    public string AskSecret(string question) =>
-        console.Prompt(new TextPrompt<string>(Markup.Escape(question)).AllowEmpty().Secret(plain ? null : '*'));
+    public string AskSecret(string question, string? hint = null, bool canBeEmpty = false)
+    {
+        Hint(question, hint);
+        return console.Prompt(new TextPrompt<string>(Shown(question, null, canBeEmpty)).AllowEmpty().Secret(plain ? null : '*'));
+    }
+
+    // Only the first time, not again when the question comes back after an answer that wasn't taken. By question too,
+    // because rclone gives some the same, such as Leave blank normally
+    private void Hint(string question, string? hint)
+    {
+        if (hint is not null && _hinted.Add(question + "\n" + hint))
+        {
+            console.MarkupLine($"[grey]{Markup.Escape(hint)}[/]");
+        }
+    }
+
+    // Ending in a colon, which Spectre only adds after a default, unless it's a question mark. Without rclone's full
+    // stop
+    private static string Shown(string question, string? defaultAnswer, bool canBeEmpty)
+    {
+        var shown = Markup.Escape(question.TrimEnd().TrimEnd('.', ':'));
+        return (defaultAnswer ?? (canBeEmpty ? "empty" : null)) is { } given ? $"{shown} [green]({Markup.Escape(given)})[/]:"
+            : shown.EndsWith('?') ? shown
+            : shown + ":";
+    }
 
     public bool Confirm(string question, bool defaultAnswer) =>
         console.Prompt(new ConfirmationPrompt(Markup.Escape(question)) { DefaultValue = defaultAnswer });

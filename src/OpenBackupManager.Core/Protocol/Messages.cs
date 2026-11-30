@@ -136,9 +136,10 @@ public sealed record AnswerSetupParams(string Id, string Answer);
 // The next question, or none once it's set up, when Remote is the remote as config.toml now has it, with its name
 public sealed record SetupStep(SetupQuestion? Question = null, RemoteStatus? Remote = null);
 
-// One of rclone's questions, in its own words, which are only in English. The first line of Help is the question, and
-// any after it help answer it. Choices are the answers it suggests, always with the default among them when there are
-// any, and Exclusive says it has to be one of them. Error is what rclone said about the step before, if anything
+// One of rclone's questions, in its own words, which are only in English. The first paragraph of Help is the question,
+// its lines joined because rclone wraps them, and any after it help answer it. Choices are the answers it suggests,
+// always with the default among them when there are any, and Exclusive says it has to be one of them. Error is what
+// rclone said about the step before, if anything
 public sealed record SetupQuestion(
     string Name,
     string Help,

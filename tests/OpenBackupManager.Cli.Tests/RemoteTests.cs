@@ -190,6 +190,47 @@ public class RemoteTests
         }
     }
 
+    // rclone wraps its words, so a question can run over more than one line
+    [Test]
+    public void AQuestionOverMoreThanOneLine_IsJoined()
+    {
+        // As rclone asks for what rclone authorize printed
+        var paste = new SetupQuestion(
+            "config_token",
+            "For this to work, you will need rclone available on a machine that has\na web browser available.\n\nThen paste the result.\n",
+            "",
+            [],
+            Required: false,
+            IsPassword: false,
+            Exclusive: false,
+            "string");
+        using var console = new TestConsole().Width(200);
+        console.Input.PushTextWithEnter("{}");
+
+        Remote.Answer(paste, new Prompts(console, plain: true));
+
+        Assert.That(console.Output, Does.StartWith(
+            "Then paste the result.\nFor this to work, you will need rclone available on a machine that has a web browser available (empty): "));
+    }
+
+    // The same for one that's typed, with the rest before it
+    [Test]
+    public void ATypedQuestion_IsItsHelpsFirstLine_WithTheRestAsAHint()
+    {
+        // OneDrive's, as rclone gives it
+        var secret = new SetupQuestion("client_secret", "OAuth Client Secret.\n\nLeave blank normally.", "", [], Required: false, IsPassword: false, Exclusive: false, "string");
+        using var console = new TestConsole().Width(200);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var answer = Remote.Answer(secret, new Prompts(console, plain: true));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.Empty);
+            Assert.That(console.Output, Is.EqualTo("Leave blank normally.\nOAuth Client Secret (empty): \n"));
+        }
+    }
+
     // Likely a typo, so it warns. No (the engine's default for it) goes back to give the folder meant
     [Test]
     public void TheCheck_OfAFolderNearlyNamedAsOneThatsThere_Warns()

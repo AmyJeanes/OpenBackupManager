@@ -139,6 +139,44 @@ public class PromptsTests
         Assert.That(_console.Output, Is.EqualTo("Where backups go.\nFolder: Bakups\nFolder: Backups\n"));
     }
 
+    // rclone gives some the same, such as OneDrive's client ID and secret
+    [Test]
+    public void TwoQuestionsWithTheSameHint_EachSayIt()
+    {
+        _console.Input.PushKey(ConsoleKey.Enter);
+        _console.Input.PushKey(ConsoleKey.Enter);
+        var prompts = Prompts(plain: true);
+
+        prompts.Ask("Client ID", hint: "Leave blank normally.");
+        prompts.Ask("Client secret", hint: "Leave blank normally.");
+
+        Assert.That(_console.Output, Is.EqualTo("Leave blank normally.\nClient ID: \nLeave blank normally.\nClient secret: \n"));
+    }
+
+    // Where a default would be, because that's what Enter gives. Always with a colon, though Spectre only adds one
+    // after a default, and without rclone's full stop
+    [TestCase(false, false, "Client ID:")]
+    [TestCase(true, false, "Client ID (empty):")]
+    [TestCase(true, true, "Client ID (abc):")]
+    public void Asking_SaysWhatEnterGives(bool canBeEmpty, bool hasDefault, string shown)
+    {
+        _console.Input.PushKey(ConsoleKey.Enter);
+
+        Prompts(plain: true).Ask("Client ID.", hasDefault ? "abc" : null, canBeEmpty: canBeEmpty);
+
+        Assert.That(_console.Output, Does.StartWith(shown + " "));
+    }
+
+    [Test]
+    public void ASecretThatCanBeEmpty_SaysSo()
+    {
+        _console.Input.PushKey(ConsoleKey.Enter);
+
+        Prompts(plain: true).AskSecret("Password", canBeEmpty: true);
+
+        Assert.That(_console.Output, Does.StartWith("Password (empty): "));
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void Asking_SaysItsHint_First(bool plain)

@@ -137,29 +137,31 @@ internal static class Remote
                 return prompts.Confirm(confirm, question.Default == "yes") ? "yes" : "no";
         }
 
-        var asked = question.Help.Length > 0 ? question.Help : question.Name;
-        var given = question.Default.Length > 0 ? question.Default : null;
+        // Its first paragraph is the question, joined where rclone wraps it, and any after it help answer it
+        var paragraphs = (question.Help.Length > 0 ? question.Help : question.Name).ReplaceLineEndings("\n").Split("\n\n", 2);
+        var asked = string.Join(' ', paragraphs[0].Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+        var hint = paragraphs.Length > 1 && paragraphs[1].Trim() is { Length: > 0 } rest ? rest : null;
         if (question.Choices.Count > 0)
         {
             // Not exclusive, they're only suggestions, such as OneDrive's drives, so another answer can be typed.
             // Started there when the default isn't one of them
             var choices = question.Exclusive ? question.Choices : [.. question.Choices, SomethingElse];
-            // Its first line is the question, and any after it help answer it. A choice is named by its help, such as a
-            // drive's name rather than its ID
-            var lines = asked.Split('\n', 2, StringSplitOptions.TrimEntries);
+            // A choice is named by its help, such as a drive's name rather than its ID
             var chosen = prompts.Choose(
-                lines[0],
+                asked,
                 choices,
                 choice => choice.Help.Length > 0 ? choice.Help.ReplaceLineEndings(" ") : choice.Value,
                 choices.FirstOrDefault(choice => choice.Value == question.Default) ?? (question.Exclusive ? null : SomethingElse),
-                lines.Length > 1 && lines[1].Length > 0 ? lines[1] : null);
+                hint);
             if (!ReferenceEquals(chosen, SomethingElse))
             {
                 return chosen.Value;
             }
         }
 
-        return question.IsPassword ? prompts.AskSecret(asked) : prompts.Ask(asked, given);
+        return question.IsPassword
+            ? prompts.AskSecret(asked, hint, canBeEmpty: !question.Required)
+            : prompts.Ask(asked, question.Default.Length > 0 ? question.Default : null, hint, canBeEmpty: !question.Required);
     }
 
     private static readonly SetupChoice SomethingElse = new("", "Something else");

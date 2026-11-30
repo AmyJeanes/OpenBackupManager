@@ -871,7 +871,7 @@ public class SetupsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(first.Question?.Name, Is.EqualTo("config_is_local"));
-            Assert.That(first.Question?.Help, Is.EqualTo("Sign in to Microsoft with a web browser on this computer?\nChoose No when this computer has no browser, such as over SSH."));
+            Assert.That(first.Question?.Help, Is.EqualTo("Sign in to Microsoft with a web browser on this computer?\n\nChoose No when this computer has no browser, such as over SSH."));
             Assert.That(
                 first.Question?.Choices,
                 Is.EqualTo((SetupChoice[])[new("true", "Yes, open the browser here"), new("false", "No, sign in on another device")]));

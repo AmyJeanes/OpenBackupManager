@@ -39,7 +39,7 @@
       "help": "Permissions to ask Microsoft for\n\nOpen Backup Manager's are as few as backups need. SharePoint also needs Sites.Read.All, to find its sites."
     },
     "config_is_local": {
-      "help": "Sign in to Microsoft with a web browser on this computer?\nChoose No when this computer has no browser, such as over SSH.",
+      "help": "Sign in to Microsoft with a web browser on this computer?\n\nChoose No when this computer has no browser, such as over SSH.",
       "choices": {
         "true": "Yes, open the browser here",
         "false": "No, sign in on another device"
