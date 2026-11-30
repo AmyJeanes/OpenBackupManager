@@ -144,7 +144,7 @@ public class RemoteSetupTests
         var setup = new RemoteSetup(client, "remote", NoParameters);
 
         Assert.That(() => setup.StartAsync("onedrive", CancellationToken.None),
-            Throws.TypeOf<RcloneException>().With.Message.EqualTo("rclone couldn't set remote up: Couldn't decode response"));
+            Throws.TypeOf<RcloneException>().With.Message.EqualTo("rclone couldn't set the remote up: Couldn't decode response"));
     }
 
     [Test]
@@ -155,7 +155,7 @@ public class RemoteSetupTests
         var setup = new RemoteSetup(client, "remote", NoParameters);
 
         Assert.That(() => setup.StartAsync("onedrive", CancellationToken.None),
-            Throws.TypeOf<RcloneException>().With.Message.EqualTo("rclone couldn't set remote up: No drives found"));
+            Throws.TypeOf<RcloneException>().With.Message.EqualTo("rclone couldn't set the remote up: No drives found"));
     }
 
     [Test]

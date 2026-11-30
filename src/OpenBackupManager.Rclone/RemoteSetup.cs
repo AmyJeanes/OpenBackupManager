@@ -52,7 +52,7 @@ public sealed class RemoteSetup
             {
                 if (error is not null || step.State is not { Length: > 0 })
                 {
-                    throw new RcloneException($"rclone couldn't set {_name} up: {stepError.Trim()}");
+                    throw new RcloneException($"rclone couldn't set the remote up: {stepError.Trim()}");
                 }
 
                 error = stepError.Trim();
