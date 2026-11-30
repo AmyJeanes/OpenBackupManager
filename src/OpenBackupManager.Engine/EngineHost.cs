@@ -29,6 +29,13 @@ public static class EngineHost
             .AddSingleton<Secrets>()
             .AddSingleton<RcloneConfig>()
             .AddSingleton<Setups>()
+            // By backend type, for what its preset can't say
+            .AddKeyedSingleton<IPresetHook, OneDriveHook>("onedrive")
+            .AddKeyedSingleton(OneDriveHook.GraphClient, (_, _) => new HttpClient
+            {
+                Timeout = TimeSpan.FromSeconds(30),
+                DefaultRequestHeaders = { { "User-Agent", Remotes.UserAgent } },
+            })
             .AddSingleton<Backends>()
             .AddSingleton<Listener>()
             // Before the engine. They stop in reverse, so the engine stops answering first

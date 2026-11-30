@@ -65,6 +65,10 @@ public sealed class RcClient : IDisposable
         CallAsync("config/update", new UpdateConfigParams(name, parameters, new ConfigOpt(NonInteractive: true, Obscure: true, Continue: true, State: state, Result: result)),
             RcJson.Default.UpdateConfigParams, RcJson.Default.ConfigStep, cancellationToken);
 
+    // A remote's section of the config, secrets and all, such as its sign-in token
+    public Task<Dictionary<string, string>> GetConfigAsync(string name, CancellationToken cancellationToken) =>
+        CallAsync("config/get", new NameParams(name), RcJson.Default.NameParams, RcJson.Default.DictionaryStringString, cancellationToken);
+
     // As rclone keeps passwords in its config
     internal async Task<string> ObscureAsync(string clear, CancellationToken cancellationToken) =>
         (await CallAsync("core/obscure", new ObscureParams(clear), RcJson.Default.ObscureParams, RcJson.Default.ObscureResult, cancellationToken)).Obscured;
@@ -179,6 +183,8 @@ public sealed record ListItem(string Path, string Name, long Size, bool IsDir);
 
 internal sealed record FsParams(string Fs);
 
+internal sealed record NameParams(string Name);
+
 internal sealed record PathParams(string Fs, string Remote);
 
 internal sealed record ItemParams(string Fs, string Remote, ItemOpt Opt);
@@ -250,6 +256,8 @@ internal sealed record RcError(string? Error);
 [JsonSerializable(typeof(ListRemotesResult))]
 [JsonSerializable(typeof(ProvidersResult))]
 [JsonSerializable(typeof(FsParams))]
+[JsonSerializable(typeof(NameParams))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(FsInfoResult))]
 [JsonSerializable(typeof(PathParams))]
 [JsonSerializable(typeof(ItemParams))]

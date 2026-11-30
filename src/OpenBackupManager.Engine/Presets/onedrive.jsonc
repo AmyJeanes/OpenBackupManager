@@ -16,7 +16,9 @@
     // the registration doesn't have
     "access_scopes": "Files.ReadWrite.All offline_access",
     // Your own OneDrive, personal or work or school, because SharePoint isn't offered yet
-    "config_type": "onedrive"
+    "config_type": "onedrive",
+    // OneDriveHook chooses the account's own drive, so there's nothing to check
+    "config_drive_ok": "true"
   },
 
   // Plainer words for the questions left, in place of rclone's

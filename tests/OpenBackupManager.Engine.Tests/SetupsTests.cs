@@ -78,6 +78,41 @@ public class SetupsTests
     }
 
     // Skipping those in config.toml and those still being set up
+    // The backend's own code answers rclone's question, and the setup carries straight on
+    [Test]
+    public async Task AQuestionItsHookAnswers_IsntAsked()
+    {
+        await StartAsync(services => services.AddKeyedSingleton<IPresetHook>("alias", new FakeHook(asked => asked.Name == "remote" ? Hooked.Answered(asked, Target) : Hooked.Ask(asked))));
+        using var client = await ConnectAsync();
+
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
+
+        Assert.That(first.Question?.Name, Is.EqualTo(SetupQuestion.Root));
+    }
+
+    [Test]
+    public async Task AQuestionItsHookChanges_IsAskedAsChanged()
+    {
+        await StartAsync(services => services.AddKeyedSingleton<IPresetHook>("alias", new FakeHook(asked => Hooked.Ask(asked with { Help = "Which folder?" }, "it couldn't tell"))));
+        using var client = await ConnectAsync();
+
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.Question?.Name, Is.EqualTo("remote"));
+            Assert.That(first.Question?.Help, Is.EqualTo("Which folder?"));
+        }
+    }
+
+    [Test]
+    public async Task OneDrive_HasItsHook()
+    {
+        await StartAsync();
+
+        Assert.That(_engine!.Services.GetKeyedService<IPresetHook>("onedrive"), Is.TypeOf<OneDriveHook>());
+    }
+
     [Test]
     public async Task WithoutAnId_ItsMadeFromItsType_NumberedWhenTaken()
     {
@@ -951,9 +986,9 @@ public class SetupsTests
         Assert.That((await TrySetupAsync(client, "nas")).Question, Is.Not.Null);
     }
 
-    private async Task StartAsync()
+    private async Task StartAsync(Action<IServiceCollection>? services = null)
     {
-        _engine = EngineHost.Build(_home);
+        _engine = EngineHost.Build(_home, platform: services);
         await _engine.StartAsync();
     }
 
@@ -1086,5 +1121,12 @@ public class SetupsTests
         while (DateTime.UtcNow < timeout);
 
         return now;
+    }
+
+    private sealed class FakeHook(Func<Rclone.SetupQuestion, Hooked> hooked) : IPresetHook
+    {
+        public Task<Hooked> AskingAsync(
+            Rclone.SetupQuestion asked, Func<CancellationToken, Task<Dictionary<string, string>>> config, CancellationToken cancellationToken) =>
+            Task.FromResult(hooked(asked));
     }
 }

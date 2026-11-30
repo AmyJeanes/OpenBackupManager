@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OpenBackupManager.Core;
 using OpenBackupManager.Core.Configuration;
@@ -14,7 +15,8 @@ namespace OpenBackupManager.Engine;
 // Sets remotes up through rclone's own questions, each with an rcd of its own while it lasts. It writes a copy of the
 // remote's config. The copy replaces its own only once it's set up, so one stopped part way, or one being set up
 // again, leaves what was there. A new one is added to config.toml last, which starts its own rcd
-internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, RcloneConfig rcloneConfig, Remotes remotes, ILogger<Setups> logger)
+internal sealed partial class Setups(
+    AppPaths paths, ConfigWatcher config, RcloneConfig rcloneConfig, Remotes remotes, IServiceProvider services, ILogger<Setups> logger)
 {
     // The account's section in the remote's config, named the way crypt over it would be [crypt]
     internal const string Section = "remote";
@@ -101,6 +103,7 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
                 start,
                 new RemoteSetup(rcd.Client, Section, Preset.Answer(preset, start.Parameters)),
                 preset,
+                services.GetKeyedService<IPresetHook>(start.Type),
                 own,
                 choices,
                 folders,
@@ -262,6 +265,13 @@ internal sealed partial class Setups(AppPaths paths, ConfigWatcher config, Rclon
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Set up remote {Id}")]
     private partial void LogSetUp(string id);
+
+    // Not the answer, such as which OneDrive, whose name can name the person, and logs go with bug reports
+    [LoggerMessage(Level = LogLevel.Information, Message = "Remote {Id}'s {Question} was answered by its preset")]
+    internal partial void LogHookAnswered(string id, string question);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Remote {Id}'s {Question} is asked, because {Why}")]
+    internal partial void LogHookAsked(string id, string question, string why);
 }
 
 // One remote's setup, which belongs to the connection that started it, and ends with it: rclone's questions, then
@@ -272,6 +282,7 @@ internal sealed class Setup(
     SetupRemoteParams start,
     RemoteSetup remoteSetup,
     Preset? preset,
+    IPresetHook? hook,
     IReadOnlyList<OwnQuestion> own,
     SetupChoices choices,
     RemoteFolders folders,
@@ -435,6 +446,24 @@ internal sealed class Setup(
 
     private async Task NextAsync(Rclone.SetupQuestion? asked, CancellationToken cancellationToken)
     {
+        if (asked is not null && hook is not null)
+        {
+            var hooked = await hook.AskingAsync(asked, config => rcd.Client.GetConfigAsync(Setups.Section, config), cancellationToken);
+            if (hooked.Answer is { } answer)
+            {
+                setups.LogHookAnswered(Id, asked.Name);
+                await StepAsync((remoteSetup, ending) => remoteSetup.AnswerAsync(answer, ending), cancellationToken);
+                return;
+            }
+
+            if (hooked.Why is { } why)
+            {
+                setups.LogHookAsked(Id, asked.Name, why);
+            }
+
+            asked = hooked.Asked;
+        }
+
         if (asked is not null)
         {
             var question = Offered(asked);

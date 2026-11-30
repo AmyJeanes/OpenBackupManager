@@ -16,6 +16,11 @@ public class PresetTests
         }
     }
 
+    // Its hook chooses the account's own drive, so rclone's check of it is answered
+    [Test]
+    public void OneDrive_AnswersTheDriveCheck() =>
+        Assert.That(Preset.For("onedrive")!.Answers["config_drive_ok"], Is.EqualTo("true"));
+
     [Test]
     public void ABackendWithoutOne_HasOnlyTheClientsAnswers()
     {
