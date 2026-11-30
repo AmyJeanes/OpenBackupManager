@@ -323,5 +323,77 @@ public class PromptsTests
     public void Plain_WhenAsked_OrTheTerminalCantRedraw(string? asked, string? term, bool plain) =>
         Assert.That(Cli.Prompts.IsPlain(asked, term), Is.EqualTo(plain));
 
+    [Test]
+    public async Task ANote_IsBesideItsChoice_LinedUpAfterTheLongest()
+    {
+        _console.Width(200);
+        _console.Input.PushKey(ConsoleKey.Enter);
+
+        await Prompts(plain: false).ChooseAsync("Where should backups go?", Backends, backend => backend, None, note: backend => backend == "Dropbox" ? "quick setup" : null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_console.Output, Does.Contain("Dropbox" + new string(' ', "Local folder or NAS".Length - "Dropbox".Length + 2) + "quick setup"));
+            // Not part of the answer
+            Assert.That(_console.Output, Does.EndWith("Where should backups go? OneDrive\n"));
+        }
+    }
+
+    [Test]
+    public async Task ANote_Plainly_IsAfterItsChoice()
+    {
+        _console.Input.PushTextWithEnter("3");
+
+        await Prompts(plain: true).ChooseAsync("Where should backups go?", Backends, backend => backend, None, note: backend => backend == "Dropbox" ? "quick setup" : null);
+
+        Assert.That(_console.Output, Does.Contain("  2. Local folder or NAS\n  3. Dropbox (quick setup)\n"));
+    }
+
+    // Including a row the terminal wrapped, and a full one, which only moves down once the next starts
+    [Test]
+    public void Erasing_TakesBackTheRowsSaidSince()
+    {
+        _console.EmitAnsiSequences().Width(10);
+        var prompts = Prompts(plain: false);
+        prompts.Say("before");
+        var said = prompts.Here();
+        prompts.Say("one");
+        prompts.Say("twelve chars");
+        prompts.Say("ten chars!");
+
+        prompts.Erase(said);
+
+        Assert.That(_console.Output, Does.EndWith("\u001b[4A\r\u001b[J"));
+    }
+
+    // A tip taken back is said again, as if it never was
+    [Test]
+    public void Erasing_TakesBackATip()
+    {
+        _console.EmitAnsiSequences().Width(80);
+        var prompts = Prompts(plain: false);
+        var said = prompts.Here();
+        prompts.Tip("Press Esc to go back.");
+
+        prompts.Erase(said);
+        prompts.Tip("Press Esc to go back.");
+
+        Assert.That(_console.Output.Split("Press Esc to go back.").Length - 1, Is.EqualTo(2));
+    }
+
+    // A screen reader's already read it out
+    [Test]
+    public void Erasing_Plainly_TakesNothingBack()
+    {
+        var prompts = Prompts(plain: true);
+        var said = prompts.Here();
+        prompts.Tip("Press Esc to go back.");
+
+        prompts.Erase(said);
+        prompts.Tip("Press Esc to go back.");
+
+        Assert.That(_console.Output, Is.EqualTo("Press Esc to go back.\n"));
+    }
+
     private Prompts Prompts(bool plain) => new(_console, plain);
 }

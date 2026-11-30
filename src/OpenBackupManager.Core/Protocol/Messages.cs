@@ -109,12 +109,14 @@ public sealed record RetryRemoteParams(string Id);
 // Once it's started, or still starting after 30 s. WasRunning when it already was, so nothing was done
 public sealed record RetryRemoteResult(RemoteStatus Remote, bool WasRunning = false);
 
-// The backends a remote can be set up with, those Open Backup Manager is tested with first
+// The backends a remote can be set up with: the Optimised ones first, then the rest by rclone's tier and name
 public sealed record ListBackendsResult(IReadOnlyList<BackendInfo> Backends);
 
-// Type is what setupRemote takes, and the description is rclone's, in English. Tier is rclone's own rating, from 1
-// (Core) to 4 (Experimental), as on rclone.org/tiers. Docs is rclone's page about it
-public sealed record BackendInfo(string Type, string Description, bool Tested, int Tier, Uri Docs);
+// Type is what setupRemote takes. Description says more, for an Optimised one only. Tier is rclone's rating, from 1
+// (Core) to 4 (Experimental). CanSync and CanVersion are rclone's word for the type, which a remote can differ from
+// (see docs/design/rclone-bundling.md)
+public sealed record BackendInfo(
+    string Type, string Name, bool Optimised, int Tier, Uri Docs, bool CanSync = true, bool CanVersion = true, string? Description = null);
 
 // Sets a remote up through rclone's own questions, or one that needs setting up again. Without an id, the engine makes
 // one from the type, such as onedrive or onedrive-2. Parameters answer any question by its name, over the engine's

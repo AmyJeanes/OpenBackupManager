@@ -4,9 +4,15 @@ using Spectre.Console.Rendering;
 namespace OpenBackupManager.Cli;
 
 // obm's console, seeing each key before Spectre's prompts do, because they can't go back, clear a line or start with
-// an answer typed in themselves. Writing is the console's own
+// an answer typed in themselves. Writing is the console's own, counted in rows, for what's been said to be taken back
 internal sealed class Keys(IAnsiConsole console) : IAnsiConsole, IAnsiConsoleInput
 {
+    // Rows the cursor's moved down, and where it is in its row, with a full row waiting to wrap until the next
+    // character, as a terminal does
+    private int _column;
+
+    public int Rows { get; private set; }
+
     private readonly Queue<ConsoleKeyInfo> _typed = new();
 
     // Characters in the line so far, for Ctrl+U to take back
@@ -42,7 +48,65 @@ internal sealed class Keys(IAnsiConsole console) : IAnsiConsole, IAnsiConsoleInp
 
     public void Clear(bool home) => console.Clear(home);
 
-    public void Write(IRenderable renderable) => console.Write(renderable);
+    public void Write(IRenderable renderable)
+    {
+        Count(renderable);
+        console.Write(renderable);
+    }
+
+    // Back to the start of the row it was at, clearing everything after it. Only for rows that were all written here,
+    // and not past a picker, which moves the cursor itself
+    public void EraseTo(int rows)
+    {
+        console.Write(new ControlCode((Rows > rows ? $"\u001b[{Rows - rows}A" : "") + "\r\u001b[J"));
+        Rows = rows;
+        _column = 0;
+    }
+
+    private void Count(IRenderable renderable)
+    {
+        var width = console.Profile.Width;
+        foreach (var segment in renderable.Render(RenderOptions.Create(console, console.Profile.Capabilities), width))
+        {
+            if (segment.IsControlCode)
+            {
+                continue;
+            }
+
+            if (segment.IsLineBreak)
+            {
+                Rows++;
+                _column = 0;
+                continue;
+            }
+
+            foreach (var character in segment.Text)
+            {
+                switch (character)
+                {
+                    case '\n':
+                        Rows++;
+                        _column = 0;
+                        break;
+                    case '\r':
+                        _column = 0;
+                        break;
+                    case '\b':
+                        _column = Math.Max(0, _column - 1);
+                        break;
+                    default:
+                        if (_column == width)
+                        {
+                            Rows++;
+                            _column = 0;
+                        }
+
+                        _column++;
+                        break;
+                }
+            }
+        }
+    }
 
     public void WriteAnsi(Action<AnsiWriter> action) => console.WriteAnsi(action);
 
@@ -67,10 +131,10 @@ internal sealed class Keys(IAnsiConsole console) : IAnsiConsole, IAnsiConsoleInp
         {
             if (_echoed)
             {
-                console.Write(string.Concat(Enumerable.Repeat("\b \b", _line)));
+                this.Write(string.Concat(Enumerable.Repeat("\b \b", _line)));
             }
 
-            console.MarkupLine("[grey]Back[/]");
+            this.MarkupLine("[grey]Back[/]");
             throw new GoingBackException();
         }
 

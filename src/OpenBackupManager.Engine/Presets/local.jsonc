@@ -1,0 +1,8 @@
+{
+  // Listed as what it's for, rather than rclone's Local Disk, which a new remote's still named
+  "title": "A folder on this computer or a NAS",
+  "description": "A folder on this computer, another drive, or a NAS mounted as a drive",
+
+  "answers": {},
+  "questions": {}
+}

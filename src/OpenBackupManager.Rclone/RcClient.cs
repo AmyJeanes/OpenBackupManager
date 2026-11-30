@@ -207,9 +207,10 @@ public sealed record ProvidersResult(IReadOnlyList<Provider> Providers);
 // marks an old name for another
 public sealed record Provider(string Name, string Prefix, string Description, bool Hide, ProviderOverview Overview);
 
-// rclone's own rating of a backend, as on rclone.org/tiers: its tier, such as "Tier 1", whether it wraps another
-// remote, such as crypt, and how its integration tests went, such as "Passing", or "N/A" where they can't run
-public sealed record ProviderOverview(string Tier, bool Virtual, string IntegrationTests);
+// rclone's own rating of a backend, as on rclone.org/tiers. Virtual is a wrapper, such as crypt, and IntegrationTests
+// is "N/A" where they can't run. Precision is of modified times, in nanoseconds. Features is missing for a few backends
+public sealed record ProviderOverview(
+    string Tier, bool Virtual, string IntegrationTests, long Precision = 0, IReadOnlyList<string>? Hashes = null, IReadOnlyList<string>? Features = null);
 
 internal sealed record UnlockParams(string ConfigPassword);
 

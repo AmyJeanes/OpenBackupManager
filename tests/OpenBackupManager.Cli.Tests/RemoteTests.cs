@@ -36,8 +36,9 @@ public class RemoteTests
         using var daemon = Tool.Start("obmd", "--home", _home);
         daemon.WaitFor("started, process");
         using var console = new TestConsole().Interactive().Width(200);
-        // What kind of remote is it? Searched for because its place in the list moves with rclone's backends
-        console.Input.PushTextWithEnter("local");
+        // What type of remote is it? A folder, the second of the Optimised ones
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
         // Name: the default, rclone's Local Disk
         console.Input.PushKey(ConsoleKey.Enter);
         if (OperatingSystem.IsWindows())
@@ -69,17 +70,18 @@ public class RemoteTests
 
     // Which obm asked, so the engine's setup is cancelled, and another's started once it's chosen again
     [Test]
-    public async Task Add_BackFromItsFirstQuestion_AsksWhatKindItIsAgain()
+    public async Task Add_BackFromItsFirstQuestion_AsksWhatTypeItIsAgain()
     {
         File.WriteAllText(Path.Combine(_home, "config.toml"), "secret-store = \"file\"\n");
         var target = Path.Combine(_home, "files");
         using var daemon = Tool.Start("obmd", "--home", _home);
         daemon.WaitFor("started, process");
         using var console = new TestConsole().Interactive().Width(200);
-        console.Input.PushTextWithEnter("local");
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
         // Name: back
         console.Input.PushKey(ConsoleKey.Escape);
-        // What kind of remote is it? Started on local
+        // What type of remote is it? Started on a folder
         console.Input.PushKey(ConsoleKey.Enter);
         console.Input.PushKey(ConsoleKey.Enter);
         if (OperatingSystem.IsWindows())
@@ -98,7 +100,8 @@ public class RemoteTests
         {
             Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
             // TestConsole keeps each of the picker's redraws, so it's on the line after them
-            Assert.That(console.Output, Does.Contain("Name (Local Disk): Back\n").And.Contain("What kind of remote is it? (local: Local Disk): local: Local Disk\n"));
+            Assert.That(console.Output, Does.Contain("Name (Local Disk): Back\n").And.Contain(
+                "What type of remote is it? (A folder on this computer or a NAS): A folder on this computer or a NAS\n"));
             // The first, cancelled, didn't keep its id
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\n"));
         }
@@ -113,7 +116,8 @@ public class RemoteTests
         using var daemon = Tool.Start("obmd", "--home", _home);
         daemon.WaitFor("started, process");
         using var console = new TestConsole().Interactive().Width(200);
-        console.Input.PushTextWithEnter("local");
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
         // Name: the default
         console.Input.PushKey(ConsoleKey.Enter);
         // rclone's "Disable UNC (long path names) conversion", advanced except on Windows, so asked on all: No
@@ -497,6 +501,129 @@ public class RemoteTests
         Assert.That(console.Output, Does.StartWith(
             $"{named} isn't empty. Open Backup Manager will create its \".obm\" and \".obm-history\" folders next to your "
             + $"existing files.\n{asked} [y/n] (n):"));
+    }
+
+    private static readonly BackendInfo[] Types =
+    [
+        new("onedrive", "OneDrive", Optimised: true, 1, new Uri("https://rclone.org/onedrive/")),
+        new("drive", "Google Drive", Optimised: false, 1, new Uri("https://rclone.org/drive/")),
+        new("internxt", "Internxt Drive", Optimised: false, 2, new Uri("https://rclone.org/internxt/"), CanSync: false, CanVersion: false),
+    ];
+
+    // Down from OneDrive passes over the Supported heading. Optimised ones say so, and the rest only their warnings
+    [Test]
+    public async Task EveryType_IsInOneList_UnderItsHeading()
+    {
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var chosen = await Remote.ChooseTypeAsync(Types, null, new Prompts(console, plain: false), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(chosen.Type, Is.EqualTo("drive"));
+            Assert.That(console.Output, Does.Contain("Optimised for Open Backup Manager").And.Contain("Supported"));
+            Assert.That(console.Output, Does.Contain("OneDrive        quick setup"));
+            Assert.That(console.Output, Does.Contain("Internxt Drive  limited features"));
+        }
+    }
+
+    // Every type, not only those under the heading on screen
+    [Test]
+    public async Task Searching_FindsAnyType()
+    {
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushText("intern");
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var chosen = await Remote.ChooseTypeAsync(Types, null, new Prompts(console, plain: false), CancellationToken.None);
+
+        Assert.That(chosen.Type, Is.EqualTo("internxt"));
+    }
+
+    [Test]
+    public async Task ChoosingPlainly_ListsEachHeading_NumberingOnThroughThem()
+    {
+        using var console = new TestConsole().Width(200);
+        console.Input.PushTextWithEnter("3");
+
+        var chosen = await Remote.ChooseTypeAsync(Types, null, new Prompts(console, plain: true), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(chosen.Type, Is.EqualTo("internxt"));
+            Assert.That(console.Output, Does.StartWith(
+                "What type of remote is it?\n"
+                + "All remotes are powered by rclone, with some optimised for a smoother experience out of the box.\n"
+                + "Optimised for Open Backup Manager:\n"
+                + "  1. OneDrive (quick setup)\n"
+                + "Supported:\n"
+                + "  2. Google Drive\n"
+                + "  3. Internxt Drive (limited features)\n"));
+        }
+    }
+
+    // As after going back to it, such as with No to being sure
+    [TestCase(0)]
+    [TestCase(2)]
+    public async Task ChoosingAgain_StartsOnTheTypeChosenBefore(int before)
+    {
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var chosen = await Remote.ChooseTypeAsync(Types, Types[before], new Prompts(console, plain: false), CancellationToken.None);
+
+        Assert.That(chosen, Is.EqualTo(Types[before]));
+    }
+
+    // What's the same for every type, then each warning apart
+    [Test]
+    public void AChosenType_IsDescribed_ThenWarnedAbout()
+    {
+        using var console = new TestConsole().Width(200);
+        var sia = new BackendInfo("sia", "Sia", Optimised: false, 4, new Uri("https://rclone.org/sia/"), CanSync: false, CanVersion: false);
+
+        Remote.Describe(sia, new Prompts(console, plain: true));
+
+        Assert.That(console.Output, Is.EqualTo(
+            "\n"
+            + "Remote type:    Sia\n"
+            + "App support:    Supported\n"
+            + "Rclone support: Tier 4, Experimental (https://rclone.org/sia/)\n"
+            + "\nWarning: This remote cannot two-way sync, only one-way backup and mirror\n"
+            + "\nWarning: File versioning isn't recommended on this remote\n"
+            + "\nWarning: This remote is experimental in rclone\n"
+            + "\n"));
+    }
+
+    [Test]
+    public void AnOptimisedType_IsDescribedInItsPresetsWords_WithNoWarnings()
+    {
+        using var console = new TestConsole().Width(200);
+
+        Remote.Describe(Types[0] with { Description = "Your own OneDrive" }, new Prompts(console, plain: true));
+
+        Assert.That(console.Output, Does.Contain("Description:    Your own OneDrive\nApp support:    Optimised\n").And.Not.Contain("Warning"));
+    }
+
+    // Yes for one that only does less, no for an experimental one, and Esc goes back
+    [TestCase(2, false, true)]
+    [TestCase(4, false, false)]
+    [TestCase(2, true, false)]
+    public async Task SettingUpOneWithWarnings_AsksToBeSure(int tier, bool esc, bool sure)
+    {
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushKey(esc ? ConsoleKey.Escape : ConsoleKey.Enter);
+        var internxt = Types[2] with { Tier = tier };
+
+        var answer = await Remote.SureAsync(internxt, new Prompts(console, plain: false), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo(sure));
+            Assert.That(console.Output, Does.Contain($"Set up Internxt Drive anyway? [y/n] ({(tier < 4 ? "y" : "n")})"));
+        }
     }
 
     // As a terminal gives it. TestConsole's own gives it the character (, which searching takes as typed

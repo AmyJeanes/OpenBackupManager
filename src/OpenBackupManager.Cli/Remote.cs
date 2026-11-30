@@ -33,9 +33,20 @@ internal static class Remote
             Task? cancelling = null;
             while (step is null)
             {
-                backend = await prompts.ChooseAsync(
-                    "What kind of remote is it?", backends, backend => $"{backend.Type}: {backend.Description}", cancellationToken, backend);
+                backend = await ChooseTypeAsync(backends, backend, prompts, cancellationToken);
+                var chosen = prompts.Here();
+                Describe(backend, prompts);
+                if (Warnings(backend).Count > 0 && !await SureAsync(backend, prompts, cancellationToken))
+                {
+                    prompts.Erase(chosen);
+                    continue;
+                }
+
                 (step, cancelling) = await SetUpAsync(engine, new SetupRemoteParams(backend.Type, id, Advanced: advanced), cancelling, prompts, cancellationToken);
+                if (step is null)
+                {
+                    prompts.Erase(chosen);
+                }
             }
 
             // 0 even when it couldn't start, because it's added, and obm status --json tells scripts how it's going
@@ -58,7 +69,98 @@ internal static class Remote
         }
     }
 
-    // The last step, or none when its first question goes back. That's to the kind of remote, which is ours to ask, so
+    // All in one list, so typing searches every type at once, the Optimised ones under their heading first. Starting on
+    // the one chosen before going back to it
+    internal static Task<BackendInfo> ChooseTypeAsync(
+        IReadOnlyList<BackendInfo> backends, BackendInfo? before, Prompts prompts, CancellationToken cancellationToken)
+    {
+        ChoiceGroup<BackendInfo>[] groups =
+        [
+            new(OptimisedHeading, [.. backends.Where(backend => backend.Optimised)]),
+            new(SupportedHeading, [.. backends.Where(backend => !backend.Optimised)]),
+        ];
+        return prompts.ChooseInGroupsAsync(
+            "What type of remote is it?",
+            [.. groups.Where(group => group.Choices.Count > 0)],
+            backend => backend.Name,
+            cancellationToken,
+            before,
+            "All remotes are powered by rclone, with some optimised for a smoother experience out of the box.",
+            note: Noted);
+    }
+
+    // Not among the types, and never chosen
+    private static readonly BackendInfo OptimisedHeading = new("", "Optimised for Open Backup Manager", Optimised: true, 0, new Uri("https://rclone.org/"));
+
+    private static readonly BackendInfo SupportedHeading = new("", "Supported", Optimised: false, 0, new Uri("https://rclone.org/"));
+
+    // Quick setup says which group it's in once its heading's scrolled away, as searching does. Otherwise, that it has
+    // warnings, which its details say once it's chosen. Experimental's apart, because it's a risk rather than something
+    // it can't do
+    private static string? Noted(BackendInfo backend)
+    {
+        string?[] notes =
+        [
+            backend.Optimised ? "quick setup" : null,
+            backend.CanSync && backend.CanVersion ? null : "limited features",
+            backend.Tier >= Experimental ? "experimental" : null,
+        ];
+        return string.Join(", ", notes.OfType<string>()) is { Length: > 0 } noted ? noted : null;
+    }
+
+    // rclone's tier names, as on rclone.org/tiers
+    private static readonly string[] Tiers = ["", "Core", "Stable", "Supported", "Experimental"];
+
+    private const int Experimental = 4;
+
+    // What's the same for every type, then what it can't do or what's risky, each apart, so none is missed
+    internal static void Describe(BackendInfo backend, Prompts prompts)
+    {
+        prompts.Say("");
+        prompts.Details(
+        [
+            ("Remote type", backend.Name),
+            .. backend.Description is { } description ? [("Description", description)] : Array.Empty<(string, string)>(),
+            ("App support", backend.Optimised ? "Optimised" : "Supported"),
+            ("Rclone support", $"Tier {backend.Tier}, {Tiers[backend.Tier]} ({backend.Docs})"),
+        ]);
+        foreach (var warning in Warnings(backend))
+        {
+            prompts.Say("");
+            prompts.Warn(warning);
+        }
+
+        prompts.Say("");
+    }
+
+    internal static IReadOnlyList<string> Warnings(BackendInfo backend) =>
+    [
+        .. backend.CanSync ? Array.Empty<string>() : ["This remote cannot two-way sync, only one-way backup and mirror"],
+        .. backend.CanVersion ? Array.Empty<string>() : ["File versioning isn't recommended on this remote"],
+        .. backend.Tier >= Experimental ? ["This remote is experimental in rclone"] : Array.Empty<string>(),
+    ];
+
+    // Once there's a warning, so Enter through setup doesn't pass it unread. Yes when it only does less, but no when
+    // it's experimental, which is a risk. Esc goes back too
+    internal static async Task<bool> SureAsync(BackendInfo backend, Prompts prompts, CancellationToken cancellationToken)
+    {
+        prompts.Tip("Press Esc to go back to the question before.");
+        prompts.EscGoesBack = true;
+        try
+        {
+            return await prompts.ConfirmAsync($"Set up {backend.Name} anyway?", backend.Tier < Experimental, cancellationToken);
+        }
+        catch (GoingBackException)
+        {
+            return false;
+        }
+        finally
+        {
+            prompts.EscGoesBack = false;
+        }
+    }
+
+    // The last step, or none when its first question goes back. That's to the type of remote, which is ours to ask, so
     // the setup's cancelled, and another's started once it's chosen again. Cancelling stops its rclone, which takes a
     // moment, so it's left going while the kind's chosen again, and the next waits for it
     private static async Task<(SetupStep? Done, Task? Cancelling)> SetUpAsync(
@@ -208,7 +310,11 @@ internal static class Remote
                 return "";
             case SetupQuestion.RemoteName:
                 return await prompts.AskAsync(
-                    "Name", cancellationToken, question.Default, hint: "A name to tell this remote apart, such as Work OneDrive.", typed: Typed(question));
+                    "Name",
+                    cancellationToken,
+                    question.Default,
+                    hint: "A name to tell this remote apart, such as Personal or Work. You can change it any time.",
+                    typed: Typed(question));
             case SetupQuestion.Root:
                 return await prompts.AskAsync(
                     "Folder, or empty for the whole remote:",

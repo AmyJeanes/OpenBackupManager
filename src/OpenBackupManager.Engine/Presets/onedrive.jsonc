@@ -1,6 +1,7 @@
 {
   // A new remote's default name, rather than rclone's Microsoft OneDrive
   "name": "OneDrive",
+  "description": "Your own OneDrive, personal or work or school, signed in to in your browser",
 
   // Answered for the person, so rclone never asks. Set up as advanced, they're asked, these as the defaults
   "answers": {

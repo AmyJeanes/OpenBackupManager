@@ -35,32 +35,70 @@ public class BackendsTests
     }
 
     [Test]
-    public async Task TheTestedOnes_ComeFirst_ThenTheRestByType()
+    public async Task TheOptimisedOnes_ComeFirst_InTheirPresetsWords_ThenTheRestByTierAndName()
     {
         using var client = await ConnectAsync();
 
         var backends = (await client.ListBackendsAsync(CancellationToken.None)).Backends;
 
-        BackendInfo[] tested =
+        BackendInfo[] optimised =
         [
-            new("onedrive", "Microsoft OneDrive", Tested: true, 1, new Uri("https://rclone.org/onedrive/")),
-            new("local", "Local Disk", Tested: true, 1, new Uri("https://rclone.org/local/")),
+            new("onedrive", "OneDrive", Optimised: true, 1, new Uri("https://rclone.org/onedrive/"),
+                Description: "Your own OneDrive, personal or work or school, signed in to in your browser"),
+            new("local", "A folder on this computer or a NAS", Optimised: true, 1, new Uri("https://rclone.org/local/"),
+                Description: "A folder on this computer, another drive, or a NAS mounted as a drive"),
         ];
+        var rest = backends.Skip(2).ToList();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(backends.Take(2), Is.EqualTo(tested));
-            Assert.That(backends.Skip(2).Select(backend => backend.Type), Is.Ordered.Using<string>(StringComparer.Ordinal));
-            Assert.That(backends.Skip(2).Any(backend => backend.Tested), Is.False);
-            Assert.That(backends.Single(backend => backend.Type == "mega").Tier, Is.EqualTo(2));
-            Assert.That(backends.Single(backend => backend.Type == "gcs").Docs, Is.EqualTo(new Uri("https://rclone.org/googlecloudstorage/")));
+            Assert.That(backends.Take(2), Is.EqualTo(optimised));
+            Assert.That(rest.Select(backend => backend.Tier), Is.Ordered);
+            foreach (var tier in rest.GroupBy(backend => backend.Tier))
+            {
+                Assert.That(tier.Select(backend => backend.Name), Is.Ordered.Using<string>(StringComparer.OrdinalIgnoreCase), $"Tier {tier.Key}");
+            }
+
+            Assert.That(rest.Any(backend => backend.Optimised || backend.Description is not null), Is.False);
+            Assert.That(rest.Single(backend => backend.Type == "mega").Tier, Is.EqualTo(2));
+            Assert.That(rest.Single(backend => backend.Type == "gcs").Docs, Is.EqualTo(new Uri("https://rclone.org/googlecloudstorage/")));
         }
     }
 
-    // A wrapper, an old name, one rclone no longer maintains, and one its tests can't run on
+    [Test]
+    public async Task WhatABackendCantDo_IsRclones()
+    {
+        using var client = await ConnectAsync();
+
+        var backends = (await client.ListBackendsAsync(CancellationToken.None)).Backends.ToDictionary(backend => backend.Type);
+
+        using (Assert.EnterMultipleScope())
+        {
+            // Neither modified times nor checksums
+            Assert.That(backends["mega"].CanSync, Is.False);
+            // Neither a move nor a copy on the server
+            Assert.That(backends["netstorage"].CanVersion, Is.False);
+            // Copies without moving, which still keeps an old version on the server
+            Assert.That(backends["s3"].CanVersion, Is.True);
+            Assert.That(backends["drive"].CanSync && backends["drive"].CanVersion, Is.True);
+        }
+    }
+
+    [Test]
+    public async Task ADescriptionThatGoesOnToNameProviders_IsListedWithoutThem()
+    {
+        using var client = await ConnectAsync();
+
+        var backends = (await client.ListBackendsAsync(CancellationToken.None)).Backends;
+
+        Assert.That(backends.Single(backend => backend.Type == "s3").Name, Is.EqualTo("Amazon S3 Compliant Storage Providers"));
+    }
+
+    // A wrapper, an old name, one rclone no longer maintains, one its tests can't run on, and its in-memory one
     [TestCase("crypt")]
     [TestCase("tardigrade")]
     [TestCase("gphotos")]
     [TestCase("http")]
+    [TestCase("memory")]
     public async Task OnesRcloneRatesOut_AreLeftOut(string type)
     {
         using var client = await ConnectAsync();

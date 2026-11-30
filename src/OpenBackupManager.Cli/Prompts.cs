@@ -32,7 +32,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     // Not in a script or with its input piped in, where a command names the option to pass instead
     public bool CanAsk => console.Profile.Capabilities.Interactive;
 
-    public void Say(string text) => console.WriteLine(text);
+    public void Say(string text) => _keys.WriteLine(text);
 
     // A spinner while it waits, or the line once in plain, because that's how Spectre's status prints without ANSI.
     // After is how long to wait first, for work that's often quick, so its spinner doesn't flicker
@@ -53,13 +53,13 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     }
 
     // Each said in words as well as its colour, for whoever can't see the colour. Plain has none
-    public void Warn(string text) => console.MarkupLine($"[yellow]Warning:[/] {Markup.Escape(text)}");
+    public void Warn(string text) => _keys.MarkupLine($"[yellow]Warning:[/] {Markup.Escape(text)}");
 
     // For a line whose words already say what went wrong
-    public void SayAsWarning(string text) => console.MarkupLine($"[yellow]{Markup.Escape(text)}[/]");
+    public void SayAsWarning(string text) => _keys.MarkupLine($"[yellow]{Markup.Escape(text)}[/]");
 
     // Such as why an answer wasn't taken, before the question's asked again
-    public void Error(string text) => console.MarkupLine($"[red]Error:[/] {Markup.Escape(text)}");
+    public void Error(string text) => _keys.MarkupLine($"[red]Error:[/] {Markup.Escape(text)}");
 
     // Each question's keys first, for Esc to go back, Ctrl+U to clear the line, and an answer typed in for them
     private readonly Keys _keys = new(console);
@@ -73,17 +73,34 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
 
     // Starting on the default, which plainly is no answer. The hint helps choose, so it's after the question. Back is
     // what Esc chooses, through the picker's own cancel, because it clears the picker, which a key throwing wouldn't.
-    // Once it's cleared, what was chosen is left as a line, as a typed answer is, so what's been answered can be seen
-    public async Task<T> ChooseAsync<T>(
+    // Once it's cleared, what was chosen is left as a line, as a typed answer is, so what's been answered can be seen.
+    // A note is beside its choice, lined up after the longest, such as what it can't do
+    public Task<T> ChooseAsync<T>(
         string question,
         IReadOnlyList<T> choices,
         Func<T, string> label,
         CancellationToken cancellationToken,
         T? defaultChoice = null,
         string? hint = null,
-        T? back = null)
+        T? back = null,
+        Func<T, string?>? note = null)
+        where T : class =>
+        ChooseInGroupsAsync(question, [new ChoiceGroup<T>(null, choices)], label, cancellationToken, defaultChoice, hint, back, note);
+
+    // The same, with each group's choices under its heading, which can't be chosen and the cursor passes over. Plain
+    // says each heading as a line, numbering on through them, because it lists everything at once
+    public async Task<T> ChooseInGroupsAsync<T>(
+        string question,
+        IReadOnlyList<ChoiceGroup<T>> groups,
+        Func<T, string> label,
+        CancellationToken cancellationToken,
+        T? defaultChoice = null,
+        string? hint = null,
+        T? back = null,
+        Func<T, string?>? note = null)
         where T : class
     {
+        var choices = groups.SelectMany(group => group.Choices).ToList();
         _keys.Start();
         if (!plain)
         {
@@ -91,8 +108,19 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
                 .Title(Markup.Escape(question) + (hint is null ? "" : $"\n[grey]{Markup.Escape(hint)}[/]"))
                 .EnableSearch()
                 .PageSize(10)
-                .AddChoices(choices)
-                .UseConverter(choice => Markup.Escape(label(choice)));
+                .UseConverter(choice => Noted(choice));
+            foreach (var group in groups)
+            {
+                if (group.Heading is { } heading)
+                {
+                    prompt.Mode(SelectionMode.Leaf).AddChoiceGroup(heading, group.Choices);
+                }
+                else
+                {
+                    prompt.AddChoices(group.Choices);
+                }
+            }
+
             prompt.CancelResult = back is null ? null : () => back;
             var escGoesBack = _keys.EscGoesBack;
             _keys.EscGoesBack = false;
@@ -107,26 +135,42 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
             }
 
             var shown = Shown(question, defaultChoice is null ? null : label(defaultChoice), canBeEmpty: false);
-            console.MarkupLine($"{shown} " + (ReferenceEquals(chosen, back) ? "[grey]Back[/]" : Markup.Escape(label(chosen))));
+            _keys.MarkupLine($"{shown} " + (ReferenceEquals(chosen, back) ? "[grey]Back[/]" : Markup.Escape(label(chosen))));
             return chosen;
         }
 
         // Read once, then answered by its number or name
-        console.WriteLine(question);
+        _keys.WriteLine(question);
         if (hint is not null)
         {
-            console.WriteLine(hint);
+            _keys.WriteLine(hint);
         }
 
-        for (var i = 0; i < choices.Count; i++)
+        var number = 0;
+        foreach (var group in groups)
         {
-            console.WriteLine($"  {i + 1}. {label(choices[i])}");
+            if (group.Heading is { } heading)
+            {
+                _keys.WriteLine(label(heading) + ":");
+            }
+
+            foreach (var choice in group.Choices)
+            {
+                _keys.WriteLine($"  {++number}. {label(choice)}" + (note?.Invoke(choice) is { } noted ? $" ({noted})" : ""));
+            }
         }
 
         var asked = defaultChoice is null ? "Number or name:" : $"Number or name, or nothing for {label(defaultChoice)}:";
         var answer = await _keys.PromptAsync(
             new TextPrompt<string>(Markup.Escape(asked)).AllowEmpty().Validate(answer => Find(answer) is not null, "That isn't one of them"), cancellationToken);
         return choices[Find(answer)!.Value];
+
+        // A heading's in bold, so it stands apart from its choices
+        string Noted(T choice) =>
+            groups.Any(group => ReferenceEquals(group.Heading, choice)) ? $"[bold]{Markup.Escape(label(choice))}[/]"
+            : note?.Invoke(choice) is { } noted
+                ? Markup.Escape(label(choice).PadRight(Math.Min(choices.Max(other => label(other).Length), 40))) + $"  [grey]{Markup.Escape(noted)}[/]"
+                : Markup.Escape(label(choice));
 
         // A name can be its start, if no other starts the same
         int? Find(string answer)
@@ -169,7 +213,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         Hint(question, hint);
         if (plain && typed is { Length: > 0 })
         {
-            console.WriteLine("Your answer from before is typed in. Backspace or Ctrl+U to change it.");
+            _keys.WriteLine("Your answer from before is typed in. Backspace or Ctrl+U to change it.");
         }
 
         _keys.Start(typed);
@@ -185,12 +229,39 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         return _keys.PromptAsync(new TextPrompt<string>(Shown(question, null, canBeEmpty)).AllowEmpty().Secret(plain ? null : '*'), cancellationToken);
     }
 
+    // Each line labelled, with the labels lined up, such as about a type of remote once it's chosen
+    public void Details(IReadOnlyList<(string Label, string Value)> lines)
+    {
+        var width = lines.Max(line => line.Label.Length) + 2;
+        foreach (var (label, value) in lines)
+        {
+            _keys.MarkupLine($"[grey]{Markup.Escape((label + ":").PadRight(width))}[/]{Markup.Escape(value)}");
+        }
+    }
+
+    // Where it's got to, for Erase to take back what's said after it, such as a type of remote's details once it's
+    // gone back over. Only at the start of a line
+    public Said Here() => new(_keys.Rows, new HashSet<string>(_hinted));
+
+    // Hints and tips taken back are shown again. Plain takes nothing back, because a screen reader's already read it,
+    // and nor can a terminal that can't move the cursor
+    public void Erase(Said said)
+    {
+        if (plain || !console.Profile.Capabilities.Ansi)
+        {
+            return;
+        }
+
+        _keys.EraseTo(said.Rows);
+        _hinted.IntersectWith(said.Hinted);
+    }
+
     // Such as how to go back, said once before the first question it helps with, rather than on every one
     public void Tip(string text)
     {
         if (_hinted.Add(text))
         {
-            console.MarkupLine($"[grey]{Markup.Escape(text)}[/]");
+            _keys.MarkupLine($"[grey]{Markup.Escape(text)}[/]");
         }
     }
 
@@ -211,7 +282,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     {
         if (hint is not null && _hinted.Add(question + "\n" + hint))
         {
-            console.MarkupLine($"[grey]{Markup.Escape(hint)}[/]");
+            _keys.MarkupLine($"[grey]{Markup.Escape(hint)}[/]");
         }
     }
 
@@ -231,3 +302,10 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         return _keys.PromptAsync(new ConfirmationPrompt(Markup.Escape(question)) { DefaultValue = defaultAnswer }, cancellationToken);
     }
 }
+
+// How many rows had been written, and which hints shown
+internal sealed record Said(int Rows, IReadOnlySet<string> Hinted);
+
+// Choices under a heading, or none
+internal sealed record ChoiceGroup<T>(T? Heading, IReadOnlyList<T> Choices)
+    where T : class;
