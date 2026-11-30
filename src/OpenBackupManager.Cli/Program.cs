@@ -154,9 +154,10 @@ var idOption = new Option<string?>("--id")
 {
     Description = "Its id in config.toml, rather than one made from its type, such as onedrive-2. An existing one's sets it up again",
 };
-var addCommand = new Command("add", "Set up somewhere new for backups to go, answering rclone's questions and then ours") { idOption };
+var advancedOption = new Option<bool>("--advanced") { Description = "Also ask what's normally answered for you, and rclone's advanced options" };
+var addCommand = new Command("add", "Set up somewhere new for backups to go, answering rclone's questions and then ours") { idOption, advancedOption };
 addCommand.SetAction((parseResult, cancellationToken) =>
-    RefuseUnderSudo() ?? Remote.AddAsync(Paths(parseResult), parseResult.GetValue(idOption), Prompts.ForThisTerminal(), Console.Error, cancellationToken));
+    RefuseUnderSudo() ?? Remote.AddAsync(Paths(parseResult), parseResult.GetValue(idOption), parseResult.GetValue(advancedOption), Prompts.ForThisTerminal(), Console.Error, cancellationToken));
 
 var remoteCommand = new Command("remote", "Where this device's backups go, such as a cloud account or a NAS")
 {

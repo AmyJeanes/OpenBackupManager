@@ -77,7 +77,6 @@ public class SetupsTests
         }
     }
 
-    // Skipping those in config.toml and those still being set up
     // The backend's own code answers rclone's question, and the setup carries straight on
     [Test]
     public async Task AQuestionItsHookAnswers_IsntAsked()
@@ -105,6 +104,22 @@ public class SetupsTests
         }
     }
 
+    // Set up as advanced, its answer is only the default
+    [Test]
+    public async Task AQuestionItsHookAnswers_IsAskedWithItAsTheDefault_WhenAdvanced()
+    {
+        await StartAsync(services => services.AddKeyedSingleton<IPresetHook>("alias", new FakeHook(asked => asked.Name == "remote" ? Hooked.Answered(asked, Target) : Hooked.Ask(asked))));
+        using var client = await ConnectAsync();
+
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS", Advanced: true), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.Question?.Name, Is.EqualTo("remote"));
+            Assert.That(first.Question?.Default, Is.EqualTo(Target));
+        }
+    }
+
     [Test]
     public async Task OneDrive_HasItsHook()
     {
@@ -113,6 +128,20 @@ public class SetupsTests
         Assert.That(_engine!.Services.GetKeyedService<IPresetHook>("onedrive"), Is.TypeOf<OneDriveHook>());
     }
 
+    // rclone's, such as alias's description, which are otherwise left as they are
+    [Test]
+    public async Task Advanced_AsksTheBackendsAdvancedOptions()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS", Advanced: true), CancellationToken.None);
+        var next = await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
+
+        Assert.That(next.Question?.Name, Is.EqualTo("description"));
+    }
+
+    // Skipping those in config.toml and those still being set up
     [Test]
     public async Task WithoutAnId_ItsMadeFromItsType_NumberedWhenTaken()
     {
@@ -846,6 +875,34 @@ public class SetupsTests
             Assert.That(
                 first.Question?.Choices,
                 Is.EqualTo((SetupChoice[])[new("true", "Yes, open the browser here"), new("false", "No, sign in on another device")]));
+        }
+    }
+
+    // Set up as advanced, so taking every default before signing in sets it up the same as without
+    [Test]
+    public async Task OneDrive_AsksWhatItsPresetAnswers_WithItsAnswersAsTheDefaults_WhenAdvanced()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var asked = new Dictionary<string, SetupQuestion>();
+
+        var step = await client.SetupRemoteAsync(new SetupRemoteParams("onedrive", "work", "Work", Advanced: true), CancellationToken.None);
+        var question = step.Question;
+        while (question is { Name: not "config_is_local" } && asked.TryAdd(question.Name, question))
+        {
+            question = (await client.AnswerSetupAsync("work", question.Default, CancellationToken.None)).Question;
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(question?.Name, Is.EqualTo("config_is_local"));
+            Assert.That(asked.Keys.First(), Is.EqualTo("client_id"));
+            Assert.That(asked["client_id"].Default, Is.EqualTo(Preset.For("onedrive")!.Answers["client_id"]));
+            // In its preset's words, rather than rclone's Leave blank normally
+            Assert.That(asked["client_id"].Help, Does.StartWith("Client ID of the Microsoft app registration to sign in with\n\n"));
+            Assert.That(asked["access_scopes"].Default, Is.EqualTo("Files.ReadWrite.All offline_access"));
+            // One the preset doesn't answer keeps rclone's
+            Assert.That(asked["chunk_size"].Default, Is.EqualTo("10Mi"));
         }
     }
 

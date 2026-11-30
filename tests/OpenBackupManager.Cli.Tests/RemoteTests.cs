@@ -52,7 +52,7 @@ public class RemoteTests
         console.Input.PushKey(ConsoleKey.Enter);
         var error = new StringWriter();
 
-        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, new Prompts(console, plain: false), error, CancellationToken.None);
+        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -65,6 +65,30 @@ public class RemoteTests
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\nname = \"Local Disk\"\n"));
             Assert.That(() => Tool.Run("obm", "status", "--home", _home).Output, Does.Contain("Local Disk (local): running").After(15_000, 500));
         }
+    }
+
+    // Through local, as far as its first advanced option, copy_links, where it runs out of answers, because local has
+    // many and they change with rclone
+    [Test]
+    public void Add_WithAdvanced_AsksTheAdvancedOptionsToo()
+    {
+        File.WriteAllText(Path.Combine(_home, "config.toml"), "secret-store = \"file\"\n");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("started, process");
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushTextWithEnter("local");
+        // Name: the default
+        console.Input.PushKey(ConsoleKey.Enter);
+        if (OperatingSystem.IsWindows())
+        {
+            // Windows only, rclone's "Disable UNC (long path names) conversion": the default No
+            console.Input.PushKey(ConsoleKey.Enter);
+        }
+
+        Assert.That(
+            async () => await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: true, new Prompts(console, plain: false), new StringWriter(), CancellationToken.None),
+            Throws.InvalidOperationException);
+        Assert.That(console.Output, Does.Contain("Follow symlinks and copy the pointed to item."));
     }
 
     // Once the engine's waited for it to start. Yellow when it couldn't, but in words too
@@ -302,7 +326,7 @@ public class RemoteTests
         using var console = new TestConsole();
         var error = new StringWriter();
 
-        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, new Prompts(console, plain: false), error, CancellationToken.None);
+        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {

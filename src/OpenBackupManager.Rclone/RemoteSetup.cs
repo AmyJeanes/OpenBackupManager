@@ -9,20 +9,29 @@ namespace OpenBackupManager.Rclone;
 /// </summary>
 public sealed class RemoteSetup
 {
+    // rclone's "Edit advanced config?"
+    private const string EditAdvanced = "config_fs_advanced";
+
     private readonly RcClient _client;
     private readonly string _name;
     private readonly Dictionary<string, string> _parameters;
+    private bool _editedAdvanced;
     private string? _state;
     private SetupQuestion? _asked;
 
-    // Parameters answer any question by its name, such as a preset's, so it's never asked
-    public RemoteSetup(RcClient client, string name, IReadOnlyDictionary<string, string> parameters)
+    // Parameters answer any question by its name, such as a preset's, so it's never asked. Advanced asks the backend's
+    // advanced options, rather than asking whether to
+    public RemoteSetup(RcClient client, string name, IReadOnlyDictionary<string, string> parameters, bool advanced = false)
     {
         _client = client;
         _name = name;
-        // Advanced options are hidden until other backends are offered, and each backend has some. rclone doesn't open
-        // a browser to sign in. The client opens it where the person is. rclone may not be there, such as in a service
-        _parameters = new Dictionary<string, string>(parameters) { ["config_fs_advanced"] = "false", ["config_auth_no_browser"] = "true" };
+        // rclone doesn't open a browser to sign in. The client opens it where the person is. rclone may not be there,
+        // such as in a service
+        _parameters = new Dictionary<string, string>(parameters) { ["config_auth_no_browser"] = "true" };
+        if (!advanced)
+        {
+            _parameters[EditAdvanced] = "false";
+        }
     }
 
     public async Task<SetupQuestion?> StartAsync(string type, CancellationToken cancellationToken) =>
@@ -61,6 +70,15 @@ public sealed class RemoteSetup
             if (step.State is not { Length: > 0 } state)
             {
                 return null;
+            }
+
+            // Yes only the first time, because rclone asks again once they're done, so a parameter would go round
+            // forever
+            if (step.Option is { Name: EditAdvanced })
+            {
+                step = await _client.ContinueConfigAsync(_name, _parameters, state, _editedAdvanced ? "false" : "true", cancellationToken);
+                _editedAdvanced = true;
+                continue;
             }
 
             if (step.Option is { } option)

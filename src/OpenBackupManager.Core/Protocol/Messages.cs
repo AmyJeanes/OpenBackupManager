@@ -118,13 +118,15 @@ public sealed record BackendInfo(string Type, string Description, bool Tested, i
 // Sets a remote up through rclone's own questions, or one that needs setting up again. Without an id, the engine makes
 // one from the type, such as onedrive or onedrive-2. Parameters answer any question by its name, over the engine's
 // preset for the backend, such as someone's own client ID. A new one is asked for its name first, unless it's given,
-// and for its root last. It's added to config.toml once it's set up
+// and for its root last. It's added to config.toml once it's set up. Advanced asks rclone's advanced options too, and
+// what the preset would answer, with its answers as the defaults
 public sealed record SetupRemoteParams(
     string Type,
     string? Id = null,
     string? Name = null,
     IReadOnlyDictionary<string, string>? Parameters = null,
-    bool StartAfresh = false);
+    bool StartAfresh = false,
+    bool Advanced = false);
 
 // The id it's set up as, which the calls after it take. Remote as in SetupStep
 public sealed record SetupRemoteResult(string Id, SetupQuestion? Question = null, RemoteStatus? Remote = null);

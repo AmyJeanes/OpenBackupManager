@@ -9,7 +9,8 @@ internal static class Remote
 {
     // Through the engine, which asks the name, rclone's questions and then ours, and makes the id unless it's given.
     // The setup is the connection's, so quitting, such as with Ctrl+C, ends it
-    public static async Task<int> AddAsync(AppPaths paths, string? id, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> AddAsync(
+        AppPaths paths, string? id, bool advanced, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
     {
         if (!prompts.CanAsk)
         {
@@ -28,7 +29,7 @@ internal static class Remote
 
             var backends = (await engine.ListBackendsAsync(cancellationToken)).Backends;
             var backend = prompts.Choose("What kind of remote is it?", backends, backend => $"{backend.Type}: {backend.Description}");
-            var started = await engine.SetupRemoteAsync(new SetupRemoteParams(backend.Type, id), cancellationToken);
+            var started = await engine.SetupRemoteAsync(new SetupRemoteParams(backend.Type, id, Advanced: advanced), cancellationToken);
             var step = new SetupStep(started.Question, started.Remote);
             while (step.Question is { } question)
             {

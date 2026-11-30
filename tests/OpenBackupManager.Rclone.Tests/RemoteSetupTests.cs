@@ -37,6 +37,25 @@ public class RemoteSetupTests
         }
     }
 
+    // Once each, though rclone asks again whether to edit them once they're done
+    [Test]
+    public async Task Advanced_AsksTheAdvancedOptions_AndThenEnds()
+    {
+        await using var rcd = await Rcd.StartAsync(Options(), CancellationToken.None);
+        var setup = new RemoteSetup(rcd.Client, "remote", NoParameters, advanced: true);
+
+        await setup.StartAsync("alias", CancellationToken.None);
+        var advanced = await setup.AnswerAsync(Target, CancellationToken.None);
+        var done = await setup.AnswerAsync("Backups", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(advanced?.Name, Is.EqualTo("description"));
+            Assert.That(done, Is.Null);
+            Assert.That(Config(), Does.Contain("description = Backups"));
+        }
+    }
+
     [Test]
     public async Task AParameter_AnswersItsQuestion()
     {

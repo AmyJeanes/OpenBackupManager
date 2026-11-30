@@ -2,7 +2,7 @@
   // A new remote's default name, rather than rclone's Microsoft OneDrive
   "name": "OneDrive",
 
-  // Answered for the person, so rclone never asks
+  // Answered for the person, so rclone never asks. Set up as advanced, they're asked, these as the defaults
   "answers": {
     // Our own Microsoft app registration, so Microsoft's sign-in pages name us and we don't share rclone's throttling.
     // Not a secret
@@ -12,8 +12,8 @@
     // It works for any organisation, and national clouds would need registrations of their own
     "tenant": "",
     "region": "global",
-    // No more than it needs: shared folders need the all-files scope. SharePoint would also need Sites.Read.All, which
-    // the registration doesn't have
+    // No more than it needs: shared folders need the all-files scope. SharePoint would also need Sites.Read.All,
+    // to find its sites
     "access_scopes": "Files.ReadWrite.All offline_access",
     // Your own OneDrive, personal or work or school, because SharePoint isn't offered yet
     "config_type": "onedrive",
@@ -21,8 +21,23 @@
     "config_drive_ok": "true"
   },
 
-  // Plainer words for the questions left, in place of rclone's
+  // Plainer words in place of rclone's, for the questions left and, set up as advanced, those answered above
   "questions": {
+    "client_id": {
+      "help": "Client ID of the Microsoft app registration to sign in with\n\nOpen Backup Manager's own, unless you've registered your own app."
+    },
+    "client_secret": {
+      "help": "Client secret of your own app registration\n\nLeave empty for Open Backup Manager's, which doesn't use one."
+    },
+    "tenant": {
+      "help": "Tenant ID, also called directory ID, to sign in to\n\nLeave empty to allow personal accounts and any organisation's."
+    },
+    "region": {
+      "help": "Microsoft's cloud to use\n\nOnly Global works with Open Backup Manager's app registration."
+    },
+    "access_scopes": {
+      "help": "Permissions to ask Microsoft for\n\nOpen Backup Manager's are as few as backups need. SharePoint also needs Sites.Read.All, to find its sites."
+    },
     "config_is_local": {
       "help": "Sign in to Microsoft with a web browser on this computer?\nChoose No when this computer has no browser, such as over SSH.",
       "choices": {

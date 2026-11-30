@@ -101,7 +101,8 @@ internal sealed partial class Setups(
                 this,
                 id,
                 start,
-                new RemoteSetup(rcd.Client, Section, Preset.Answer(preset, start.Parameters)),
+                // Advanced asks what the preset would answer, so its answers are only the defaults
+                new RemoteSetup(rcd.Client, Section, Preset.Answer(start.Advanced ? null : preset, start.Parameters), start.Advanced),
                 preset,
                 services.GetKeyedService<IPresetHook>(start.Type),
                 own,
@@ -467,6 +468,12 @@ internal sealed class Setup(
         if (asked is not null && hook is not null)
         {
             var hooked = await hook.AskingAsync(asked, config => rcd.Client.GetConfigAsync(Setups.Section, config), cancellationToken);
+            // With Advanced, its answer is only the default, the same as the preset's
+            if (hooked.Answer is { } suggested && start.Advanced)
+            {
+                hooked = Hooked.Ask(hooked.Asked with { Default = suggested });
+            }
+
             if (hooked.Answer is { } answer)
             {
                 setups.LogHookAnswered(Id, asked.Name);
@@ -484,6 +491,11 @@ internal sealed class Setup(
 
         if (asked is not null)
         {
+            if (start.Advanced && preset?.Answers.GetValueOrDefault(asked.Name) is { } presets)
+            {
+                asked = asked with { Default = presets };
+            }
+
             var question = Offered(asked);
             Question = preset?.Word(question) ?? question;
             return;
