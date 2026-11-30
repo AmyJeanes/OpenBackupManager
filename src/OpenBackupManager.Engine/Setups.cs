@@ -321,6 +321,7 @@ internal sealed class Setup(
     public Task AnswerAsync(string answer, CancellationToken cancellationToken) =>
         Question?.Name == SetupQuestion.RemoteName ? NamedAsync(answer, cancellationToken)
         : Question?.Name == SetupQuestion.SignIn ? SignedInAsync(cancellationToken)
+        : Question?.Name == SetupQuestion.SignInDone ? RcloneDoneAsync(cancellationToken)
         : _signedIn ? AnswerOwnAsync(answer, cancellationToken)
         : AnswerRcloneAsync(answer, cancellationToken);
 
@@ -409,7 +410,24 @@ internal sealed class Setup(
         await NextAsync(await step, cancellationToken);
     }
 
-    private async Task SignedInAsync(CancellationToken cancellationToken) =>
+    // Once rclone stops waiting for the browser, rather than once its step's done, which can take a while longer
+    private async Task SignedInAsync(CancellationToken cancellationToken)
+    {
+        var step = _step!;
+        while (await Task.WhenAny(step, Task.Delay(SignInCheck, cancellationToken)) != step)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if ((await Setups.RcloneAsync(Id, () => rcd.Client.OAuthStatusAsync(cancellationToken))).AuthUrl is null)
+            {
+                Question = new SetupQuestion(SetupQuestion.SignInDone, "", "", [], Required: false, IsPassword: false, Exclusive: false, "string");
+                return;
+            }
+        }
+
+        await NextAsync(await step, cancellationToken);
+    }
+
+    private async Task RcloneDoneAsync(CancellationToken cancellationToken) =>
         await NextAsync(await _step!.WaitAsync(cancellationToken), cancellationToken);
 
     // rclone often suggests only the answer that changes something, such as true alone for local's nounc (false unless

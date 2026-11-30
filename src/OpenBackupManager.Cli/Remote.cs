@@ -35,6 +35,10 @@ internal static class Remote
                 var answer = Answer(question, prompts);
                 var answering = engine.AnswerSetupAsync(started.Id, answer, cancellationToken);
                 step = Waiting(question, answer) is { } waiting ? await prompts.WaitAsync(waiting, answering) : await answering;
+                if (SignedIn(question, step))
+                {
+                    prompts.Say("Signed in.");
+                }
             }
 
             // 0 even when it couldn't start, because it's added, and obm status --json tells scripts how it's going
@@ -101,6 +105,8 @@ internal static class Remote
                 prompts.Say(opened ? "Continue in your browser to sign in. If it didn't open, go to:" : "Couldn't open your browser. Open this link to sign in:");
                 prompts.Say(link);
                 return "";
+            case SetupQuestion.SignInDone:
+                return "";
             case SetupQuestion.RemoteName:
                 return prompts.Ask("Name", question.Default, hint: "A name to tell this remote apart, such as Work OneDrive.");
             case SetupQuestion.Root:
@@ -157,11 +163,18 @@ internal static class Remote
 
     private static readonly SetupChoice SomethingElse = new("", "Something else");
 
+    // Only once rclone's past it, whether straight after the browser or once it's checked the account, because the
+    // browser's part being over doesn't mean it worked
+    internal static bool SignedIn(SetupQuestion answered, SetupStep next) =>
+        answered.Name is SetupQuestion.SignIn or SetupQuestion.SignInDone && next.Question?.Name != SetupQuestion.SignInDone;
+
     // Only for the answers the engine takes a while over, because a spinner for the rest would just flicker
     private static string? Waiting(SetupQuestion question, string answer) => question.Name switch
     {
         // The engine only answers once they've signed in in their browser
         SetupQuestion.SignIn => "Waiting for you to finish signing in... (Ctrl+C to cancel)",
+        // rclone carries on, such as listing a OneDrive's drives, which can take a while
+        SetupQuestion.SignInDone => "Checking your account...",
         // It lists the folder on the remote, over the network
         SetupQuestion.Root => answer.Length > 0 ? $"Checking the folder \"{Named(answer)}\"..." : "Checking the remote...",
         // It's the last answer, and the engine waits for the remote to start

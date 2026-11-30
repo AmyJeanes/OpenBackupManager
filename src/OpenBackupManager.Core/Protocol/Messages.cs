@@ -164,6 +164,11 @@ public sealed record SetupQuestion(
     // rclone's waiting for someone to sign in in a browser, at Link, which the client opens. Answered with anything
     // once it has, and the answer comes back once they've signed in
     public const string SignIn = "obm-sign-in";
+
+    // After SignIn, once the browser's part is over and rclone carries on, such as listing a OneDrive's drives, so the
+    // client can say so while it waits. Not that it worked: answered with anything, it comes back with rclone's next
+    // question once it has, or its error, such as when access was refused in the browser
+    public const string SignInDone = "obm-sign-in-done";
 }
 
 // Path is the root in the remote's own case. NearMiss is a folder that's there, for one that isn't, that it may have

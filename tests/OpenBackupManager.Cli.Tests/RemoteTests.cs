@@ -195,6 +195,28 @@ public class RemoteTests
         }
     }
 
+    // Nothing's said yet, because it may still fail, such as when access was refused in the browser
+    [Test]
+    public void TheBrowsersPartBeingOver_SaysNothing()
+    {
+        using var console = new TestConsole().Width(200);
+
+        var answer = Remote.Answer(Own(SetupQuestion.SignInDone), new Prompts(console, plain: true));
+
+        Assert.That((answer, console.Output), Is.EqualTo(("", "")));
+    }
+
+    // Once rclone's past the sign-in, whether straight away or after checking the account, and never before
+    [TestCase(SetupQuestion.SignIn, "config_driveid", true)]
+    [TestCase(SetupQuestion.SignIn, null, true)]
+    [TestCase(SetupQuestion.SignIn, SetupQuestion.SignInDone, false)]
+    [TestCase(SetupQuestion.SignInDone, SetupQuestion.Root, true)]
+    [TestCase(SetupQuestion.Root, SetupQuestion.RootConfirm, false)]
+    public void SignedIn_IsSaid_OnceItsKnown(string answered, string? next, bool said) =>
+        Assert.That(Remote.SignedIn(Own(answered), new SetupStep(next is null ? null : Own(next))), Is.EqualTo(said));
+
+    private static SetupQuestion Own(string name) => new(name, "", "", [], Required: false, IsPassword: false, Exclusive: false, "string");
+
     // Why the answer before wasn't taken, in the words it came in. rclone's can't be cut down without reading them
     [Test]
     public void AQuestionAskedAgain_SaysWhyFirst()

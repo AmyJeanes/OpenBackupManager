@@ -898,6 +898,30 @@ public class SetupsTests
         }
     }
 
+    // It ends with why, though the browser's part may be seen to be over first
+    [Test]
+    public async Task ASignInRefusedInTheBrowser_EndsIt()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await client.SetupRemoteAsync(new SetupRemoteParams("onedrive", "work", "Work"), CancellationToken.None);
+        var signIn = await client.AnswerSetupAsync("work", "true", CancellationToken.None).WaitAsync(Timeout);
+        var waiting = PastSignInAsync();
+        var state = signIn.Question!.Link!.Query.Split("state=")[1];
+        using var browser = new HttpClient();
+
+        // As Microsoft sends the browser back when access is refused
+        using var refused = await browser.GetAsync($"http://127.0.0.1:53682/?state={state}&error=access_denied&error_description=refused");
+
+        Assert.That(async () => await waiting.WaitAsync(Timeout), Throws.TypeOf<EngineException>());
+
+        async Task<SetupStep> PastSignInAsync()
+        {
+            var step = await client.AnswerSetupAsync("work", "", CancellationToken.None);
+            return step.Question?.Name == SetupQuestion.SignInDone ? await client.AnswerSetupAsync("work", "", CancellationToken.None) : step;
+        }
+    }
+
     // rclone would take it as nothing to change, and carry on without a sign-in
     [TestCase("")]
     [TestCase(" \n")]
