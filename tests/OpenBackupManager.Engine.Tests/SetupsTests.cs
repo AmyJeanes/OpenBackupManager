@@ -690,6 +690,139 @@ public class SetupsTests
         Assert.That(confirm?.Folder?.NearMiss, Is.Null);
     }
 
+    // Going on from it as though what came after was never answered
+    [Test]
+    public async Task Back_AsksTheQuestionBeforeAgain_WithWhatWasAnswered()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var other = Path.Combine(_home.State, "other");
+        Directory.CreateDirectory(other);
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
+        var root = await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
+
+        var back = await client.BackSetupAsync("nas", CancellationToken.None);
+        await client.AnswerSetupAsync("nas", other, CancellationToken.None);
+        await client.AnswerSetupAsync("nas", "Backups", CancellationToken.None);
+        await client.AnswerSetupAsync("nas", "yes", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.Question?.CanGoBack, Is.False);
+            Assert.That(root.Question?.CanGoBack, Is.True);
+            Assert.That(back.Question?.Name, Is.EqualTo("remote"));
+            Assert.That(back.Question?.Previous, Is.EqualTo(Target));
+            Assert.That(back.Question?.Default, Is.Empty);
+            Assert.That(back.Question?.CanGoBack, Is.False);
+            Assert.That(Directory.Exists(Path.Combine(other, "Backups")), Is.True);
+            Assert.That(Directory.Exists(Path.Combine(Target, "Backups")), Is.False);
+        }
+    }
+
+    // Refused, but it carries on from where it was
+    [Test]
+    public async Task TheFirstQuestion_CantGoBack()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
+
+        Assert.That(
+            async () => await client.BackSetupAsync("nas", CancellationToken.None),
+            Throws.TypeOf<EngineException>().With.Message.EqualTo("There's no question before this one to go back to"));
+        Assert.That((await client.AnswerSetupAsync("nas", Target, CancellationToken.None)).Question?.Name, Is.EqualTo(SetupQuestion.Root));
+    }
+
+    // Answering it starts rclone's questions again
+    [Test]
+    public async Task Back_ToTheName_AsksItAgain()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas"), CancellationToken.None);
+        await client.AnswerSetupAsync("nas", "NAS", CancellationToken.None);
+
+        var back = await client.BackSetupAsync("nas", CancellationToken.None);
+        var again = await client.AnswerSetupAsync("nas", "Home", CancellationToken.None);
+        await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
+        await client.AnswerSetupAsync("nas", "Backups", CancellationToken.None);
+        await client.AnswerSetupAsync("nas", "yes", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(back.Question?.Name, Is.EqualTo(SetupQuestion.RemoteName));
+            Assert.That(back.Question?.Previous, Is.EqualTo("NAS"));
+            Assert.That(back.Question?.Default, Is.EqualTo("Alias for an existing remote"));
+            Assert.That(again.Question?.Name, Is.EqualTo("remote"));
+            Assert.That((await client.StatusAsync(CancellationToken.None)).Remotes.Single().Name, Is.EqualTo("Home"));
+        }
+    }
+
+    [Test]
+    public async Task Back_FromConfirmingTheRoot_AsksForItAgain_WithTheFolderGiven()
+    {
+        using var client = await SignedInAsync();
+        await client.AnswerSetupAsync("nas", "Backups", CancellationToken.None);
+
+        var back = await client.BackSetupAsync("nas", CancellationToken.None);
+        var before = await client.BackSetupAsync("nas", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(back.Question?.Name, Is.EqualTo(SetupQuestion.Root));
+            Assert.That(back.Question?.Previous, Is.EqualTo("Backups"));
+            Assert.That(before.Question?.Name, Is.EqualTo("remote"));
+            Assert.That(before.Question?.Previous, Is.EqualTo(Target));
+        }
+    }
+
+    // Such as the advanced options after going back to the question before them
+    [Test]
+    public async Task AnswersGoneBackOver_AreTheDefaults_WhenTheyreAskedAgain()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS", Advanced: true), CancellationToken.None);
+        await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
+        await client.AnswerSetupAsync("nas", "Backups", CancellationToken.None);
+        await client.BackSetupAsync("nas", CancellationToken.None);
+        await client.BackSetupAsync("nas", CancellationToken.None);
+
+        var description = await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(description.Question?.Name, Is.EqualTo("description"));
+            Assert.That(description.Question?.Previous, Is.EqualTo("Backups"));
+        }
+    }
+
+    // Rather than kept from before, because what it answered from may have changed
+    [Test]
+    public async Task AQuestionItsHookAnswers_IsAnsweredAgain_OnceItsGoneBackOver()
+    {
+        var hooked = 0;
+        await StartAsync(services => services.AddKeyedSingleton<IPresetHook>("alias", new FakeHook(asked =>
+        {
+            hooked++;
+            return asked.Name == "remote" ? Hooked.Answered(asked, Target) : Hooked.Ask(asked);
+        })));
+        using var client = await ConnectAsync();
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas"), CancellationToken.None);
+        var root = await client.AnswerSetupAsync("nas", "NAS", CancellationToken.None);
+
+        var back = await client.BackSetupAsync("nas", CancellationToken.None);
+        var again = await client.AnswerSetupAsync("nas", "NAS", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(root.Question?.Name, Is.EqualTo(SetupQuestion.Root));
+            Assert.That(back.Question?.Name, Is.EqualTo(SetupQuestion.RemoteName));
+            Assert.That(again.Question?.Name, Is.EqualTo(SetupQuestion.Root));
+            Assert.That(hooked, Is.EqualTo(2));
+        }
+    }
+
     [Test]
     public async Task No_AsksForTheRootAgain()
     {
@@ -822,7 +955,7 @@ public class SetupsTests
         Assert.That((await SetUpAgainAsync(another, "nas")).Question, Is.Not.Null);
     }
 
-    // Such as the app's Cancel during a sign-in, which the engine stops too, rather than finishing it first
+    // Such as a folder check that's taking too long, which the engine stops too, rather than finishing it first
     [Test]
     public async Task CancellingALongCall_StopsItInTheEngine_AndEndsTheSetup()
     {
@@ -929,10 +1062,11 @@ public class SetupsTests
             new("question", "Question", defaultAnswer, choices, Required: false, IsPassword: false, Exclusive: false, type);
     }
 
-    // The client opens the link because it's where the person is. Cancelling stops rclone waiting, so its web server's
-    // port is free for the next
+    // The client opens the link because it's where the person is. Its waiting for the sign-in can be cancelled, which
+    // leaves rclone waiting, to go back from. Cancelling the setup stops rclone, so its web server's port is free for
+    // the next
     [Test]
-    public async Task SigningInWithABrowser_IsAskedWithItsLink_AndCancellingStopsIt()
+    public async Task SigningInWithABrowser_IsAskedWithItsLink_AndCancellingTheSetupStopsIt()
     {
         await StartAsync();
         using var client = await ConnectAsync();
@@ -948,10 +1082,89 @@ public class SetupsTests
             Assert.That(signIn.Question?.Name, Is.EqualTo(SetupQuestion.SignIn));
             Assert.That(signIn.Question?.Link?.ToString(), Does.StartWith("http://127.0.0.1:53682/auth?state="));
             Assert.That(async () => await waiting, Throws.InstanceOf<OperationCanceledException>());
+            // Still there, so another can't start
+            Assert.That(
+                async () => await client.SetupRemoteAsync(new SetupRemoteParams("onedrive", "work", "Work"), CancellationToken.None),
+                Throws.TypeOf<EngineException>().With.Message.EqualTo("work is already being set up"));
+            await client.CancelSetupAsync("work", CancellationToken.None);
             await SetUpAgainAsync(client, "work", "onedrive");
             Assert.That(
                 (await client.AnswerSetupAsync("work", "true", CancellationToken.None).WaitAsync(Timeout)).Question?.Name,
                 Is.EqualTo(SetupQuestion.SignIn));
+        }
+    }
+
+    // As the client does once it's stopped waiting. rclone stops waiting too, so the next sign-in has its port
+    [Test]
+    public async Task Back_FromASignIn_StopsIt_AndAsksTheQuestionBefore()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("onedrive", "work", "Work"), CancellationToken.None);
+        var signIn = await client.AnswerSetupAsync("work", "true", CancellationToken.None).WaitAsync(Timeout);
+        using var cancel = new CancellationTokenSource();
+        var waiting = client.AnswerSetupAsync("work", "", cancel.Token);
+        await cancel.CancelAsync();
+        Assert.That(async () => await waiting, Throws.InstanceOf<OperationCanceledException>());
+
+        var back = await client.BackSetupAsync("work", CancellationToken.None).WaitAsync(Timeout);
+        var again = await client.AnswerSetupAsync("work", "true", CancellationToken.None).WaitAsync(Timeout);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.Question?.CanGoBack, Is.False);
+            Assert.That(signIn.Question?.CanGoBack, Is.True);
+            Assert.That(back.Question?.Name, Is.EqualTo("config_is_local"));
+            Assert.That(back.Question?.Previous, Is.EqualTo("true"));
+            Assert.That(back.Question?.CanGoBack, Is.False);
+            Assert.That(again.Question?.Name, Is.EqualTo(SetupQuestion.SignIn));
+            Assert.That(again.Question?.Link, Is.Not.EqualTo(signIn.Question?.Link));
+        }
+    }
+
+    // Once the browser's part is over, rclone's step is taken again from before its token, which signs in again
+    [Test]
+    public async Task Back_OverASignInThatsFinished_SignsInAgain()
+    {
+        using var tokens = new TcpListener(IPAddress.Loopback, 0);
+        tokens.Start();
+        var serving = ServeATokenAsync(tokens);
+        await StartAsync();
+        using var client = await ConnectAsync();
+        // Dropbox, because it's done once it's signed in, with nothing to reach on the way
+        var signIn = await client.SetupRemoteAsync(
+            new SetupRemoteParams("dropbox", "box", Parameters: new Dictionary<string, string>
+            {
+                ["client_id"] = "id",
+                ["client_secret"] = "secret",
+                ["token_url"] = $"http://127.0.0.1:{((IPEndPoint)tokens.LocalEndpoint).Port}/token",
+                ["config_is_local"] = "true",
+            }),
+            CancellationToken.None).WaitAsync(Timeout);
+        var name = await client.AnswerSetupAsync("box", "Box", CancellationToken.None).WaitAsync(Timeout);
+        var waiting = PastSignInAsync();
+        using var browser = new HttpClient();
+        using var signedIn = await browser.GetAsync($"http://127.0.0.1:53682/?state={name.Question!.Link!.Query.Split("state=")[1]}&code=code");
+        var root = await waiting.WaitAsync(Timeout);
+        await serving.WaitAsync(Timeout);
+
+        var back = await client.BackSetupAsync("box", CancellationToken.None).WaitAsync(Timeout);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(signIn.Question?.Name, Is.EqualTo(SetupQuestion.RemoteName));
+            Assert.That(root.Question?.Name, Is.EqualTo(SetupQuestion.Root));
+            Assert.That(root.Question?.CanGoBack, Is.True);
+            Assert.That(back.Question?.Name, Is.EqualTo(SetupQuestion.SignIn));
+            Assert.That(back.Question?.Link, Is.Not.EqualTo(name.Question.Link));
+            Assert.That(back.Question?.CanGoBack, Is.True);
+            Assert.That((await client.BackSetupAsync("box", CancellationToken.None)).Question?.Name, Is.EqualTo(SetupQuestion.RemoteName));
+        }
+
+        async Task<SetupStep> PastSignInAsync()
+        {
+            var step = await client.AnswerSetupAsync("box", "", CancellationToken.None);
+            return step.Question?.Name == SetupQuestion.SignInDone ? await client.AnswerSetupAsync("box", "", CancellationToken.None) : step;
         }
     }
 
@@ -1148,6 +1361,36 @@ public class SetupsTests
         }
 
         return client;
+    }
+
+    // As an OAuth server gives the token for a code, once
+    private static async Task ServeATokenAsync(TcpListener server)
+    {
+        using var asked = await server.AcceptTcpClientAsync();
+        using var stream = asked.GetStream();
+        var read = new byte[64 * 1024];
+        var request = "";
+        while (!request.Contains("\r\n\r\n", StringComparison.Ordinal) || !HasBody(request))
+        {
+            var count = await stream.ReadAsync(read);
+            if (count == 0)
+            {
+                break;
+            }
+
+            request += System.Text.Encoding.ASCII.GetString(read, 0, count);
+        }
+
+        var token = """{"access_token":"access","token_type":"bearer","refresh_token":"refresh","expires_in":3600}""";
+        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
+            $"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {token.Length}\r\nConnection: close\r\n\r\n{token}"));
+
+        static bool HasBody(string request)
+        {
+            var headers = request[..request.IndexOf("\r\n\r\n", StringComparison.Ordinal)];
+            var length = headers.Split("\r\n").FirstOrDefault(line => line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase));
+            return length is null || request.Length - headers.Length - 4 >= int.Parse(length["Content-Length:".Length..].Trim(), System.Globalization.CultureInfo.InvariantCulture);
+        }
     }
 
     private async Task<EngineClient> ConnectAsync() =>

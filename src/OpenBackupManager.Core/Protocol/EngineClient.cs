@@ -141,6 +141,15 @@ public sealed class EngineClient : IDisposable
             cancellationToken,
             limited: false);
 
+    // Not limited, because going back over a sign-in starts another
+    public Task<SetupStep> BackSetupAsync(string id, CancellationToken cancellationToken) =>
+        CallAsync(
+            EngineProtocol.BackSetup,
+            JsonSerializer.SerializeToElement(new BackSetupParams(id), ProtocolJson.Default.BackSetupParams),
+            ProtocolJson.Default.SetupStep,
+            cancellationToken,
+            limited: false);
+
     // Not limited, because a listing takes as long as the remote does
     public Task<ListFoldersResult> ListFoldersAsync(string id, string path, CancellationToken cancellationToken) =>
         CallAsync(

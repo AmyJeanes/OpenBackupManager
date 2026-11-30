@@ -128,6 +128,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
                 EngineProtocol.ListBackends => Result(id, new ListBackendsResult(await backends.ListAsync(cancellationToken)), ProtocolJson.Default.ListBackendsResult),
                 EngineProtocol.SetupRemote => await SetupRemoteAsync(id, parameters, cancellationToken),
                 EngineProtocol.AnswerSetup => await AnswerSetupAsync(id, parameters, cancellationToken),
+                EngineProtocol.BackSetup => await BackSetupAsync(id, parameters, cancellationToken),
                 EngineProtocol.ListFolders => await ListFoldersAsync(id, parameters, cancellationToken),
                 EngineProtocol.CancelSetup => await CancelSetupAsync(id, parameters),
 #if DEBUG
@@ -247,7 +248,8 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
         return Result(id, new SetupRemoteResult(setup.Id, setup.Question, await AddedAsync(setup, cancellationToken)), ProtocolJson.Default.SetupRemoteResult);
     }
 
-    // A step that fails or is cancelled ends it, because rclone's own setup can't be told to go back
+    // A step that fails or is cancelled ends it, because it's left part way through, except a sign-in, which the client
+    // stops waiting for to go back
     private async Task<RpcResponse> AnswerSetupAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)
     {
         if (Params(parameters, ProtocolJson.Default.AnswerSetupParams) is not { } answer)
@@ -271,7 +273,11 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
         }
         catch (OperationCanceledException)
         {
-            await EndAsync(setup);
+            if (setup.Question?.Name != SetupQuestion.SignIn)
+            {
+                await EndAsync(setup);
+            }
+
             throw;
         }
 
@@ -281,6 +287,42 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
         }
 
         return Result(id, new SetupStep(setup.Question, await AddedAsync(setup, cancellationToken)), ProtocolJson.Default.SetupStep);
+    }
+
+    // Nothing to go back to leaves it where it was. Otherwise it ends if this fails or is cancelled, like an answer
+    private async Task<RpcResponse> BackSetupAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)
+    {
+        if (Params(parameters, ProtocolJson.Default.BackSetupParams) is not { } back)
+        {
+            return Error(id, RpcError.InvalidParams, $"{EngineProtocol.BackSetup} needs the remote's id");
+        }
+
+        if (!_setups.TryGetValue(back.Id, out var setup))
+        {
+            return Error(id, RpcError.Failed, $"There's no setup of {back.Id} here. It may have finished or been cancelled, or another program may have started it");
+        }
+
+        if (setup.Question is not { CanGoBack: true })
+        {
+            return Error(id, RpcError.Failed, "There's no question before this one to go back to");
+        }
+
+        try
+        {
+            await setup.BackAsync(cancellationToken);
+        }
+        catch (EngineException e)
+        {
+            await EndAsync(setup);
+            return Error(id, RpcError.Failed, e.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            await EndAsync(setup);
+            throw;
+        }
+
+        return Result(id, new SetupStep(setup.Question), ProtocolJson.Default.SetupStep);
     }
 
     // Once it's started, so the client can say whether it's running

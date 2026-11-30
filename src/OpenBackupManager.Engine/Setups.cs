@@ -296,13 +296,21 @@ internal sealed class Setup(
     // rclone's, for a sign-in pasted from rclone authorize on another device
     private const string PastedSignIn = "config_token";
 
-    // Cancelled as it ends, because rclone's step can outlast the client's call, such as one waiting for a sign-in
-    private readonly CancellationTokenSource _ending = new();
+    // What's been answered, latest on top, each with the way back to asking it
+    private readonly Stack<Given> _given = new();
+
+    // Answers gone back over, by question, offered again if their questions are
+    private readonly Dictionary<string, string> _taken = [];
 
     private bool _ended;
 
-    // rclone's latest, which may still be going
+    // rclone's latest, which may still be going, and where it started, to take again to sign in again
     private Task<Rclone.SetupQuestion?>? _step;
+    private RemoteSetup.Point? _stepFrom;
+    private Func<RemoteSetup, CancellationToken, Task<Rclone.SetupQuestion?>>? _stepTaken;
+
+    // Cancelled to stop it, because rclone's step can outlast the client's call, such as one waiting for a sign-in
+    private CancellationTokenSource? _stepping;
 
     // Once rclone's questions are done, because only then can it reach the remote
     private bool _signedIn;
@@ -316,8 +324,12 @@ internal sealed class Setup(
 
     public string? Root => choices.Root;
 
-    // Null once it's set up
-    public SetupQuestion? Question { get; private set; }
+    // Null once it's set up. Not back from SignInDone, because rclone's busy with the sign-in by then
+    public SetupQuestion? Question
+    {
+        get => field is null ? null : field with { CanGoBack = _given.Count > 0 && field.Name != SetupQuestion.SignInDone };
+        private set;
+    }
 
     public Task AnswerAsync(string answer, CancellationToken cancellationToken) =>
         Question?.Name == SetupQuestion.RemoteName ? NamedAsync(answer, cancellationToken)
@@ -325,6 +337,24 @@ internal sealed class Setup(
         : Question?.Name == SetupQuestion.SignInDone ? RcloneDoneAsync(cancellationToken)
         : _signedIn ? AnswerOwnAsync(answer, cancellationToken)
         : AnswerRcloneAsync(answer, cancellationToken);
+
+    // The question before, asked again with what was answered, as if nothing after it was. Each answer knows its way
+    // back, because rclone's need its step and config as they were, and ours only where they were
+    public async Task BackAsync(CancellationToken cancellationToken)
+    {
+        if (Question is not { CanGoBack: true })
+        {
+            throw new InvalidOperationException("There's no question before this one to go back to");
+        }
+
+        var given = _given.Pop();
+        if (Remembers(given.Asked))
+        {
+            _taken[given.Asked.Name] = given.Answer;
+        }
+
+        await given.BackAsync(cancellationToken);
+    }
 
     // Without changing where the setup is, so a client can look around before it answers
     public async Task<FoundFolder> ListFoldersAsync(string path, CancellationToken cancellationToken)
@@ -352,54 +382,93 @@ internal sealed class Setup(
         if (!_ended)
         {
             _ended = true;
-            if (_step is { IsCompleted: false } step)
-            {
-                await StopAsync(step);
-            }
-
+            await StopStepAsync();
             await setups.EndAsync(Id, rcd, copy);
         }
 
-        _ending.Dispose();
+        _stepping?.Dispose();
     }
 
     // A new one's first question, before rclone's
     internal void AskName(string suggested) =>
         Question = new SetupQuestion(SetupQuestion.RemoteName, "", suggested, [], Required: false, IsPassword: false, Exclusive: false, "string");
 
+    // Back to it starts rclone again, which starts the remote's config again
     private Task NamedAsync(string answer, CancellationToken cancellationToken)
     {
-        Name = answer.Trim() is { Length: > 0 } named ? named : Question!.Default;
+        var asked = Question!;
+        Name = answer.Trim() is { Length: > 0 } named ? named : asked.Default;
+        _given.Push(new Given(asked, answer, async _ =>
+        {
+            await BackToRcloneAsync();
+            Question = WithPrevious(asked, answer);
+        }));
         return StartRcloneAsync(cancellationToken);
     }
 
     internal Task StartRcloneAsync(CancellationToken cancellationToken) =>
-        StepAsync((remoteSetup, ending) => remoteSetup.StartAsync(start.Type, ending), cancellationToken);
+        StepAsync(null, (remoteSetup, ending) => remoteSetup.StartAsync(start.Type, ending), cancellationToken);
 
     // A blank sign-in is asked for again, because rclone would take it as nothing to change and carry on without one
-    private Task AnswerRcloneAsync(string answer, CancellationToken cancellationToken)
+    private async Task AnswerRcloneAsync(string answer, CancellationToken cancellationToken)
     {
         if (Question is { Name: PastedSignIn } question && string.IsNullOrWhiteSpace(answer))
         {
             Question = question with { Error = "Paste what rclone authorize printed" };
-            return Task.CompletedTask;
+            return;
         }
 
         // rclone's API would carry on without it, though its own prompt refuses it, in these words
         if (Question is { Required: true, Default: "" } required && answer.Length == 0)
         {
             Question = required with { Error = "This value is required and it has no default" };
-            return Task.CompletedTask;
+            return;
         }
 
-        return StepAsync((remoteSetup, ending) => remoteSetup.AnswerAsync(answer, ending), cancellationToken);
+        var asked = Question!;
+        var here = await Setups.RcloneAsync(Id, () => remoteSetup.HereAsync(cancellationToken));
+        _given.Push(new Given(asked, answer, async backCancellation =>
+        {
+            await BackToRcloneAsync();
+            await Setups.RcloneAsync(Id, async () =>
+            {
+                await remoteSetup.RewindAsync(here, backCancellation);
+                return true;
+            });
+            Question = WithPrevious(asked, answer);
+        }));
+        await StepAsync(here, (remoteSetup, ending) => remoteSetup.AnswerAsync(answer, ending), cancellationToken);
     }
 
-    internal Task StepAsync(Func<RemoteSetup, CancellationToken, Task<Rclone.SetupQuestion?>> step, CancellationToken cancellationToken)
+    // From is where rclone was asking, or null to start it
+    internal Task StepAsync(
+        RemoteSetup.Point? from, Func<RemoteSetup, CancellationToken, Task<Rclone.SetupQuestion?>> step, CancellationToken cancellationToken)
     {
-        _step = Setups.RcloneAsync(Id, () => step(remoteSetup, _ending.Token));
+        _stepping?.Dispose();
+        _stepping = new CancellationTokenSource();
+        var stepping = _stepping.Token;
+        (_stepFrom, _stepTaken) = (from, step);
+        _step = Setups.RcloneAsync(Id, () => step(remoteSetup, stepping));
         return AskedAsync(cancellationToken);
     }
+
+    // Stopping whatever rclone's doing, such as waiting for a sign-in, and leaving our own questions
+    private async Task BackToRcloneAsync()
+    {
+        await StopStepAsync();
+        _signedIn = false;
+        _own = 0;
+    }
+
+    // Not a password, or a sign-in pasted, which would be shown
+    private static bool Remembers(SetupQuestion asked) => !asked.IsPassword && asked.Name is not (PastedSignIn or SetupQuestion.SignIn);
+
+    // Only where it can be the answer again, among the choices of one that has to be one of them
+    private static SetupQuestion WithPrevious(SetupQuestion asked, string answer) =>
+        !Remembers(asked) || (asked.Exclusive && !asked.Choices.Any(choice => choice.Value == answer)) ? asked : asked with { Previous = answer };
+
+    // One answered, and the way back to asking it again
+    private sealed record Given(SetupQuestion Asked, string Answer, Func<CancellationToken, Task> BackAsync);
 
     // Once rclone's asked its next question, or is waiting for a sign-in, which is asked as our own, with its link
     private async Task AskedAsync(CancellationToken cancellationToken)
@@ -418,7 +487,9 @@ internal sealed class Setup(
         await NextAsync(await step, cancellationToken);
     }
 
-    // Once rclone stops waiting for the browser, rather than once its step's done, which can take a while longer
+    // Once rclone stops waiting for the browser, rather than once its step's done, which can take a while longer. A
+    // client that stops waiting leaves it waiting, so it can go back, which stops it. Back over it once it's over
+    // takes rclone's step again, from before its token, which starts another sign-in
     private async Task SignedInAsync(CancellationToken cancellationToken)
     {
         var step = _step!;
@@ -427,12 +498,33 @@ internal sealed class Setup(
             cancellationToken.ThrowIfCancellationRequested();
             if ((await Setups.RcloneAsync(Id, () => rcd.Client.OAuthStatusAsync(cancellationToken))).AuthUrl is null)
             {
+                SignedIn();
                 Question = new SetupQuestion(SetupQuestion.SignInDone, "", "", [], Required: false, IsPassword: false, Exclusive: false, "string");
                 return;
             }
         }
 
+        SignedIn();
         await NextAsync(await step, cancellationToken);
+
+        void SignedIn()
+        {
+            var (asked, from, taken) = (Question!, _stepFrom, _stepTaken!);
+            _given.Push(new Given(asked, "", async backCancellation =>
+            {
+                await BackToRcloneAsync();
+                if (from is not null)
+                {
+                    await Setups.RcloneAsync(Id, async () =>
+                    {
+                        await remoteSetup.RewindAsync(from, backCancellation);
+                        return true;
+                    });
+                }
+
+                await StepAsync(from, taken, backCancellation);
+            }));
+        }
     }
 
     private async Task RcloneDoneAsync(CancellationToken cancellationToken) =>
@@ -484,7 +576,8 @@ internal sealed class Setup(
             if (hooked.Answer is { } answer)
             {
                 setups.LogHookAnswered(Id, asked.Name);
-                await StepAsync((remoteSetup, ending) => remoteSetup.AnswerAsync(answer, ending), cancellationToken);
+                var here = await Setups.RcloneAsync(Id, () => remoteSetup.HereAsync(cancellationToken));
+                await StepAsync(here, (remoteSetup, ending) => remoteSetup.AnswerAsync(answer, ending), cancellationToken);
                 return;
             }
 
@@ -504,7 +597,8 @@ internal sealed class Setup(
             }
 
             var question = Offered(asked);
-            Question = preset?.Word(question) ?? question;
+            question = preset?.Word(question) ?? question;
+            Question = _taken.GetValueOrDefault(question.Name) is { } taken ? WithPrevious(question, taken) : question;
             return;
         }
 
@@ -514,8 +608,13 @@ internal sealed class Setup(
 
     // Now rather than as its rcd stops, to free rclone's sign-in port for the next. Seen to end, or the engine would
     // log its failure as one nothing saw
-    private async Task StopAsync(Task step)
+    private async Task StopStepAsync()
     {
+        if (_step is not { IsCompleted: false } step)
+        {
+            return;
+        }
+
         try
         {
             if ((await rcd.Client.OAuthStatusAsync(CancellationToken.None)).AuthUrl is not null)
@@ -528,7 +627,7 @@ internal sealed class Setup(
         {
         }
 
-        await _ending.CancelAsync();
+        await _stepping!.CancelAsync();
         try
         {
             await step;
@@ -538,13 +637,29 @@ internal sealed class Setup(
         }
     }
 
+    // No, from RootConfirm, goes back to the root as Back would
     private async Task AnswerOwnAsync(string answer, CancellationToken cancellationToken)
     {
+        var (asked, at) = (Question!, _own);
         var answered = await own[_own].AnswerAsync(answer, cancellationToken);
         // Ours take rclone's errors as the answer's fault, so they'd be asked forever with nothing to reach the remote
         if (rcd.HasExited)
         {
             throw new EngineException($"{Id} couldn't be set up because rclone stopped with exit code {rcd.ExitCode}");
+        }
+
+        if (answered.Move > 0)
+        {
+            _given.Push(new Given(asked, answer, _ =>
+            {
+                _own = at;
+                Question = WithPrevious(asked, answer);
+                return Task.CompletedTask;
+            }));
+        }
+        else if (answered.Move < 0 && _given.TryPop(out var before) && Remembers(before.Asked))
+        {
+            _taken[before.Asked.Name] = before.Answer;
         }
 
         _own += answered.Move;
@@ -555,7 +670,8 @@ internal sealed class Setup(
     {
         if (_own < own.Count)
         {
-            Question = own[_own].Ask() with { Error = why };
+            var asked = own[_own].Ask() with { Error = why };
+            Question = _taken.GetValueOrDefault(asked.Name) is { } taken ? WithPrevious(asked, taken) : asked;
             return;
         }
 

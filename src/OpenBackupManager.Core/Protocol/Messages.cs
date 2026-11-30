@@ -22,6 +22,7 @@ public static class EngineProtocol
     public const string SetupRemote = "setupRemote";
     public const string ListFolders = "listFolders";
     public const string AnswerSetup = "answerSetup";
+    public const string BackSetup = "backSetup";
     public const string CancelSetup = "cancelSetup";
 
     // LSP's, like StreamJsonRpc's. A notification, so it's never answered, but the call it names is, as cancelled
@@ -133,13 +134,21 @@ public sealed record SetupRemoteResult(string Id, SetupQuestion? Question = null
 
 public sealed record AnswerSetupParams(string Id, string Answer);
 
+// Asks the question before again, as SetupStep, with what was answered as Previous. Once it's answered, it goes on as
+// if the answers after it were never given. While a sign-in waits, the client cancels its
+// answer to SignIn with cancelRequest first, which leaves it waiting, and going back stops it. Back over a sign-in
+// that's finished means signing in again
+public sealed record BackSetupParams(string Id);
+
 // The next question, or none once it's set up, when Remote is the remote as config.toml now has it, with its name
 public sealed record SetupStep(SetupQuestion? Question = null, RemoteStatus? Remote = null);
 
 // One of rclone's questions, in its own words, which are only in English. The first paragraph of Help is the question,
 // its lines joined because rclone wraps them, and any after it help answer it. Choices are the answers it suggests,
 // always with the default among them when there are any, and Exclusive says it has to be one of them. Error is what
-// rclone said about the step before, if anything
+// rclone said about the step before, if anything. Previous is what was answered before going back over it, for the
+// client to start from, such as typed in already, while an empty answer still gives Default. Never a password's.
+// CanGoBack says whether backSetup can, which it can't for the first question or SignInDone
 public sealed record SetupQuestion(
     string Name,
     string Help,
@@ -151,7 +160,9 @@ public sealed record SetupQuestion(
     string Type,
     string? Error = null,
     RootFolder? Folder = null,
-    Uri? Link = null)
+    Uri? Link = null,
+    string? Previous = null,
+    bool CanGoBack = false)
 {
     // Ours, which clients word themselves. No rclone question's name starts with obm-. The name is asked first, and
     // the default is the backend's name, numbered when it's taken, such as OneDrive 2. An empty answer takes it
@@ -276,6 +287,7 @@ public sealed record CrashResult;
 [JsonSerializable(typeof(ListFoldersParams))]
 [JsonSerializable(typeof(ListFoldersResult))]
 [JsonSerializable(typeof(AnswerSetupParams))]
+[JsonSerializable(typeof(BackSetupParams))]
 [JsonSerializable(typeof(SetupStep))]
 [JsonSerializable(typeof(CancelSetupParams))]
 [JsonSerializable(typeof(CancelSetupResult))]
