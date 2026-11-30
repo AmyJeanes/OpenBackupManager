@@ -65,6 +65,10 @@ public sealed class RcClient : IDisposable
         CallAsync("config/update", new UpdateConfigParams(name, parameters, new ConfigOpt(NonInteractive: true, Obscure: true, Continue: true, State: state, Result: result)),
             RcJson.Default.UpdateConfigParams, RcJson.Default.ConfigStep, cancellationToken);
 
+    // Such as those an answer taken back left, which nothing would ask again on another way through
+    internal Task UnsetConfigAsync(string name, IReadOnlyList<string> keys, CancellationToken cancellationToken) =>
+        CallAsync("config/unset", new UnsetParams(name, keys), RcJson.Default.UnsetParams, RcJson.Default.NoResult, cancellationToken);
+
     // A remote's section of the config, secrets and all, such as its sign-in token
     public Task<Dictionary<string, string>> GetConfigAsync(string name, CancellationToken cancellationToken) =>
         CallAsync("config/get", new NameParams(name), RcJson.Default.NameParams, RcJson.Default.DictionaryStringString, cancellationToken);
@@ -185,6 +189,8 @@ internal sealed record FsParams(string Fs);
 
 internal sealed record NameParams(string Name);
 
+internal sealed record UnsetParams(string Name, IReadOnlyList<string> Keys);
+
 internal sealed record PathParams(string Fs, string Remote);
 
 internal sealed record ItemParams(string Fs, string Remote, ItemOpt Opt);
@@ -257,6 +263,7 @@ internal sealed record RcError(string? Error);
 [JsonSerializable(typeof(ProvidersResult))]
 [JsonSerializable(typeof(FsParams))]
 [JsonSerializable(typeof(NameParams))]
+[JsonSerializable(typeof(UnsetParams))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(FsInfoResult))]
 [JsonSerializable(typeof(PathParams))]

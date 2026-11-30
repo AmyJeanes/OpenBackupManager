@@ -56,6 +56,73 @@ public class RemoteSetupTests
         }
     }
 
+    // Without what was answered since, because another way through may not ask it again: AWS has no endpoint to give
+    [Test]
+    public async Task Rewound_AsksThatQuestionAgain_WithoutWhatWasAnsweredSince()
+    {
+        await using var rcd = await Rcd.StartAsync(Options(), CancellationToken.None);
+        var setup = new RemoteSetup(rcd.Client, "remote", NoParameters);
+        await setup.StartAsync("s3", CancellationToken.None);
+        var provider = await setup.HereAsync(CancellationToken.None);
+        var question = await setup.AnswerAsync("Minio", CancellationToken.None);
+        while (question!.Name != "endpoint")
+        {
+            question = await setup.AnswerAsync("", CancellationToken.None);
+        }
+
+        await setup.AnswerAsync("minio.example", CancellationToken.None);
+        var before = Config();
+
+        await setup.RewindAsync(provider, CancellationToken.None);
+        var next = await setup.AnswerAsync("AWS", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(before, Does.Contain("endpoint = minio.example"));
+            Assert.That(next?.Name, Is.EqualTo("env_auth"));
+            Assert.That(Config(), Does.Contain("provider = AWS").And.Not.Contain("endpoint"));
+        }
+    }
+
+    // Even once it's done, and asking whether to edit the advanced options again, as it's back before they were
+    [Test]
+    public async Task RewoundToBeforeTheAdvancedOptions_AsksThemAgain()
+    {
+        await using var rcd = await Rcd.StartAsync(Options(), CancellationToken.None);
+        var setup = new RemoteSetup(rcd.Client, "remote", NoParameters, advanced: true);
+        await setup.StartAsync("alias", CancellationToken.None);
+        var remote = await setup.HereAsync(CancellationToken.None);
+        await setup.AnswerAsync(Target, CancellationToken.None);
+        var done = await setup.AnswerAsync("Backups", CancellationToken.None);
+        var before = Config();
+
+        await setup.RewindAsync(remote, CancellationToken.None);
+        var again = await setup.AnswerAsync(Target, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(done, Is.Null);
+            Assert.That(before, Does.Contain("description = Backups"));
+            Assert.That(again?.Name, Is.EqualTo("description"));
+            Assert.That(Config(), Does.Not.Contain("description"));
+        }
+    }
+
+    [Test]
+    public async Task StartedAgain_AsksTheAdvancedOptionsAgain()
+    {
+        await using var rcd = await Rcd.StartAsync(Options(), CancellationToken.None);
+        var setup = new RemoteSetup(rcd.Client, "remote", NoParameters, advanced: true);
+        await setup.StartAsync("alias", CancellationToken.None);
+        await setup.AnswerAsync(Target, CancellationToken.None);
+        await setup.AnswerAsync("Backups", CancellationToken.None);
+
+        await setup.StartAsync("alias", CancellationToken.None);
+        var advanced = await setup.AnswerAsync(Target, CancellationToken.None);
+
+        Assert.That(advanced?.Name, Is.EqualTo("description"));
+    }
+
     [Test]
     public async Task AParameter_AnswersItsQuestion()
     {

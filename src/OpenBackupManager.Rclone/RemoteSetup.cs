@@ -34,8 +34,33 @@ public sealed class RemoteSetup
         }
     }
 
-    public async Task<SetupQuestion?> StartAsync(string type, CancellationToken cancellationToken) =>
-        await NextAsync(await _client.CreateConfigAsync(_name, type, _parameters, cancellationToken), cancellationToken);
+    // Afresh each time, because rclone starts the remote's section again
+    public async Task<SetupQuestion?> StartAsync(string type, CancellationToken cancellationToken)
+    {
+        _editedAdvanced = false;
+        return await NextAsync(await _client.CreateConfigAsync(_name, type, _parameters, cancellationToken), cancellationToken);
+    }
+
+    // The question waiting, to come back to. Its config is as it was asked, because only answering changes it
+    public async Task<Point> HereAsync(CancellationToken cancellationToken)
+    {
+        var asked = _asked ?? throw new InvalidOperationException("There's no question waiting for an answer");
+        return new(_state!, asked, _editedAdvanced, (await _client.GetConfigAsync(_name, cancellationToken)).Keys.ToHashSet());
+    }
+
+    // Asking the question there again, even once it's done, because rclone goes on from whichever step it's given.
+    // Without what was answered since, which another way through might not ask again, such as S3's endpoint once the
+    // provider's changed to AWS
+    public async Task RewindAsync(Point point, CancellationToken cancellationToken)
+    {
+        var since = (await _client.GetConfigAsync(_name, cancellationToken)).Keys.Where(key => !point.Keys.Contains(key)).ToList();
+        if (since.Count > 0)
+        {
+            await _client.UnsetConfigAsync(_name, since, cancellationToken);
+        }
+
+        (_state, _asked, _editedAdvanced) = (point.State, point.Asked, point.EditedAdvanced);
+    }
 
     // An empty password stays empty, because obscuring makes it something
     public async Task<SetupQuestion?> AnswerAsync(string answer, CancellationToken cancellationToken)
@@ -102,6 +127,21 @@ public sealed class RemoteSetup
         option.Exclusive,
         option.Type ?? "string",
         error);
+
+    // Where a question was asked: rclone's step, and what the config had then
+    public sealed class Point
+    {
+        internal Point(string state, SetupQuestion asked, bool editedAdvanced, IReadOnlySet<string> keys) =>
+            (State, Asked, EditedAdvanced, Keys) = (state, asked, editedAdvanced, keys);
+
+        internal string State { get; }
+
+        internal SetupQuestion Asked { get; }
+
+        internal bool EditedAdvanced { get; }
+
+        internal IReadOnlySet<string> Keys { get; }
+    }
 }
 
 /// <summary>
