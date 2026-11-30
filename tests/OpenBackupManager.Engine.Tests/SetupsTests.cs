@@ -1000,6 +1000,27 @@ public class SetupsTests
         }
     }
 
+    // Such as alias's remote, which rclone's API would leave out and carry on
+    [Test]
+    public async Task ABlankAnswerToOneThatsRequired_IsAskedForAgain()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
+
+        var again = await client.AnswerSetupAsync("nas", "", CancellationToken.None);
+        var answered = await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.Question?.Required, Is.True);
+            Assert.That(again.Question?.Name, Is.EqualTo("remote"));
+            Assert.That(again.Question?.Help, Is.EqualTo(first.Question?.Help));
+            Assert.That(again.Question?.Error, Is.EqualTo("This value is required and it has no default"));
+            Assert.That(answered.Question?.Name, Is.EqualTo(SetupQuestion.Root));
+        }
+    }
+
     [Test]
     public async Task OneBeingSetUp_IsRefused_ElsewhereToo()
     {

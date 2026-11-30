@@ -385,6 +385,13 @@ internal sealed class Setup(
             return Task.CompletedTask;
         }
 
+        // rclone's API would carry on without it, though its own prompt refuses it, in these words
+        if (Question is { Required: true, Default: "" } required && answer.Length == 0)
+        {
+            Question = required with { Error = "This value is required and it has no default" };
+            return Task.CompletedTask;
+        }
+
         return StepAsync((remoteSetup, ending) => remoteSetup.AnswerAsync(answer, ending), cancellationToken);
     }
 
