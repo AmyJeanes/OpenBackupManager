@@ -39,14 +39,8 @@ public class RemoteTests
         // What type of remote is it? A folder, the second of the Optimised ones
         console.Input.PushKey(Down);
         console.Input.PushKey(ConsoleKey.Enter);
-        // Name: the default, rclone's Local Disk
+        // Name: the default, rclone's Local Disk. Its preset answers the rest of rclone's
         console.Input.PushKey(ConsoleKey.Enter);
-        if (OperatingSystem.IsWindows())
-        {
-            // Windows only, rclone's "Disable UNC (long path names) conversion": the default No
-            console.Input.PushKey(ConsoleKey.Enter);
-        }
-
         // Where should backups go? Down to Type a path, then the folder
         console.Input.PushKey(Down);
         console.Input.PushKey(ConsoleKey.Enter);
@@ -86,12 +80,6 @@ public class RemoteTests
         // What type of remote is it? Started on a folder
         console.Input.PushKey(ConsoleKey.Enter);
         console.Input.PushKey(ConsoleKey.Enter);
-        if (OperatingSystem.IsWindows())
-        {
-            // Windows only, rclone's "Disable UNC (long path names) conversion": the default No
-            console.Input.PushKey(ConsoleKey.Enter);
-        }
-
         console.Input.PushKey(Down);
         console.Input.PushKey(ConsoleKey.Enter);
         console.Input.PushTextWithEnter(target);
@@ -124,13 +112,13 @@ public class RemoteTests
         console.Input.PushKey(ConsoleKey.Enter);
         // Name: the default
         console.Input.PushKey(ConsoleKey.Enter);
-        // rclone's "Disable UNC (long path names) conversion", advanced except on Windows, so asked on all: No
+        // Turn off long path support? Its preset answers it, so it's asked only as advanced: No
         console.Input.PushKey(ConsoleKey.Enter);
 
         Assert.That(
             async () => await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: true, new Prompts(console, plain: false), new StringWriter(), CancellationToken.None),
             Throws.InvalidOperationException);
-        Assert.That(console.Output, Does.Contain("Follow symlinks and copy the pointed to item."));
+        Assert.That(console.Output, Does.Contain("Turn off long path support on Windows?").And.Contain("Follow symlinks and copy the pointed to item."));
     }
 
     // Once the engine's waited for it to start. Yellow when it couldn't, but in words too

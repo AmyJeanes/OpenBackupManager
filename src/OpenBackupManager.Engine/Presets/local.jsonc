@@ -3,6 +3,18 @@
   "title": "A folder on this computer or a NAS",
   "description": "A folder on this computer, another drive, or a NAS mounted as a drive",
 
-  "answers": {},
-  "questions": {}
+  "answers": {
+    // rclone's default, which keeps paths over 260 characters working on Windows, as deep backups reach
+    "nounc": "false"
+  },
+
+  "questions": {
+    "nounc": {
+      "help": "Turn off long path support on Windows?\n\nOnly for a tool or share that can't take paths over 260 characters. Leave it as No.",
+      "choices": {
+        "true": "Yes, turn it off",
+        "false": "No"
+      }
+    }
+  }
 }

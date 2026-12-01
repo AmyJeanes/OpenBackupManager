@@ -21,6 +21,11 @@ public class PresetTests
     public void OneDrive_AnswersTheDriveCheck() =>
         Assert.That(Preset.For("onedrive")!.Answers["config_drive_ok"], Is.EqualTo("true"));
 
+    // Keeping long paths working, as rclone does unless told otherwise, so Windows doesn't ask
+    [Test]
+    public void Local_AnswersLongPaths() =>
+        Assert.That(Preset.For("local")!.Answers["nounc"], Is.EqualTo("false"));
+
     [Test]
     public void ABackendWithoutOne_HasOnlyTheClientsAnswers()
     {
