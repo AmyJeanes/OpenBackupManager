@@ -1,3 +1,4 @@
+using System.Text;
 using Spectre.Console;
 
 namespace OpenBackupManager.Cli;
@@ -15,6 +16,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     public static Prompts ForThisTerminal()
     {
         var plain = IsPlain(Environment.GetEnvironmentVariable(PlainVariable), Environment.GetEnvironmentVariable("TERM"));
+        UseUtf8();
         // Without ANSI, Spectre's spinners and progress print lines rather than redrawing, with no colours
         var console = AnsiConsole.Create(new AnsiConsoleSettings { Ansi = plain ? AnsiSupport.No : AnsiSupport.Detect });
         // Not wrapped at Spectre's 80 columns when it's piped, such as into a script, which reads it a line at a time
@@ -24,6 +26,21 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         }
 
         return new(console, plain);
+    }
+
+    // A Windows console starts on its old code page, even in Windows Terminal, so Spectre would think it can't draw
+    // symbols such as ✓. The code page is the console's own, shared with the shell, so it's put back on the way out.
+    // Not when it's piped, where whatever reads it expects the code page it had
+    private static void UseUtf8()
+    {
+        if (!OperatingSystem.IsWindows() || Console.IsOutputRedirected || Console.OutputEncoding.CodePage == Encoding.UTF8.CodePage)
+        {
+            return;
+        }
+
+        var before = Console.OutputEncoding;
+        Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Console.OutputEncoding = before;
     }
 
     internal static bool IsPlain(string? asked, string? term) =>
