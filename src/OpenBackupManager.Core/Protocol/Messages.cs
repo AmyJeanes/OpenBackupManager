@@ -170,7 +170,7 @@ public sealed record SetupQuestion(
     // the default is the backend's name, numbered when it's taken, such as OneDrive 2. An empty answer takes it
     public const string RemoteName = "obm-name";
 
-    // After rclone's. The root is the path inside the remote, as rclone takes it, such as OpenBackupManager/, or empty
+    // After rclone's. The root is the path inside the remote, as rclone takes it, such as Backups/, or empty
     // for the whole remote. listFolders helps choose it
     public const string Root = "obm-root";
 
@@ -207,7 +207,27 @@ public sealed record SetupChoice(string Value, string Help);
 // The folders at a path on a remote being set up, once it's signed in. The path comes back in the remote's own case
 public sealed record ListFoldersParams(string Id, string Path);
 
-public sealed record ListFoldersResult(string Path, IReadOnlyList<string> Folders);
+// Path ends in Separator unless it's the top. Files is how many are in Path itself. Labels are drives' names, by
+// folder. IgnoresCase says whether the remote takes work for Work
+public sealed record ListFoldersResult(
+    string Path,
+    IReadOnlyList<string> Folders,
+    int Files = 0,
+    string Separator = "/",
+    FolderLevel Level = FolderLevel.Folder,
+    bool IgnoresCase = false,
+    IReadOnlyDictionary<string, string>? Labels = null);
+
+public enum FolderLevel
+{
+    Folder,
+
+    // local's top on Windows, which holds no files and can't have folders made in it
+    Drives,
+
+    // A bucket remote's top, such as S3's, which holds no files, where a new folder is a new bucket
+    Buckets,
+}
 
 // Leaves a remote that needs setting up again as it was
 public sealed record CancelSetupParams(string Id);
@@ -268,6 +288,7 @@ public sealed record CrashResult;
         typeof(CamelCaseEnumConverter<RemoteState>),
         typeof(CamelCaseEnumConverter<RemoteReason>),
         typeof(CamelCaseEnumConverter<RootFolderState>),
+        typeof(CamelCaseEnumConverter<FolderLevel>),
     ])]
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(RpcRequest))]

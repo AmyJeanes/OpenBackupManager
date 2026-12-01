@@ -493,6 +493,25 @@ public class SetupsTests
     [TestCase(@"\\nas\")]
     public async Task ALocalRootFromNoDrive_IsAskedAgain(string root) => await AskedAgainForAFullPathAsync(root);
 
+    // A drive can't be made as a folder can, so it's said before the confirm rather than after it. A drive letter no
+    // drive has, because a share that isn't there can take seconds to give up on
+    [Platform("Win")]
+    [TestCase("")]
+    [TestCase(@"Backups\Laptop")]
+    public async Task ALocalRootOnADriveThatIsntThere_IsAskedAgain(string under)
+    {
+        var drive = "ZYXWVUTSRQPONMLKJIHGFED".Select(letter => $"{letter}:\\").First(name => !Directory.Exists(name));
+        using var client = await LocalAsync();
+
+        var again = (await client.AnswerSetupAsync("nas", drive + under, CancellationToken.None)).Question;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(again?.Name, Is.EqualTo(SetupQuestion.Root));
+            Assert.That(again?.Error, Is.EqualTo($"Couldn't find \"{drive}\". Check its name, and that this computer can reach it"));
+        }
+    }
+
     // As Windows writes them, from a drive or a share, kept as given apart from the case
     [Test]
     [Platform("Win")]
@@ -608,10 +627,71 @@ public class SetupsTests
         {
             Assert.That(top.Path, Is.Empty);
             Assert.That(top.Folders, Is.EqualTo<string[]>(["Work"]));
+            Assert.That((top.Files, top.Level), Is.EqualTo((0, FolderLevel.Folder)));
             Assert.That(work.Path, Is.EqualTo("Work/"));
             Assert.That(work.Folders, Is.EqualTo<string[]>(["Archive", "Backups"]));
+            Assert.That((work.Files, work.Separator), Is.EqualTo((1, "/")));
+            // As rclone's local backend says, which alias passes on
+            Assert.That(work.IgnoresCase, Is.EqualTo(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()));
             Assert.That(last.Question, Is.Null);
         }
+    }
+
+    // Where there's nothing above to start from, because local only takes full paths
+    [Test]
+    public async Task LocalsTop_IsItsDrivesOnWindows_AndSlashElsewhere()
+    {
+        Directory.CreateDirectory(Path.Combine(Target, "Work"));
+        using var client = await LocalAsync();
+
+        var top = await client.ListFoldersAsync("nas", "", CancellationToken.None);
+        var target = await client.ListFoldersAsync("nas", Target, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Assert.That((top.Path, top.Level, top.Separator), Is.EqualTo(("", FolderLevel.Drives, "\\")));
+                Assert.That(top.Folders, Does.Contain(Path.GetPathRoot(Target)));
+                Assert.That(target.Separator, Is.EqualTo("\\"));
+            }
+            else
+            {
+                Assert.That((top.Path, top.Level, top.Separator), Is.EqualTo(("/", FolderLevel.Folder, "/")));
+                // Not the temporary folder's first, which on macOS is var, a link rclone passes over
+                Assert.That(top.Folders, Does.Contain("usr"));
+            }
+
+            Assert.That(target.Folders, Is.EqualTo<string[]>(["Work"]));
+        }
+    }
+
+    // memory is a bucket remote, as S3 is, so its top holds only buckets
+    [Test]
+    public async Task ABucketRemotesTop_SaysItHoldsBuckets()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var step = new SetupStep((await client.SetupRemoteAsync(new SetupRemoteParams("memory", "nas", "NAS"), CancellationToken.None)).Question);
+        while (step.Question is { Name: not SetupQuestion.Root } question)
+        {
+            step = await client.AnswerSetupAsync("nas", question.Default, CancellationToken.None);
+        }
+
+        var top = await client.ListFoldersAsync("nas", "", CancellationToken.None);
+
+        Assert.That(top.Level, Is.EqualTo(FolderLevel.Buckets));
+    }
+
+    // As a client says it of the folder it tried to open
+    [Test]
+    public async Task AFolderThatCantBeListed_SaysWhy()
+    {
+        using var client = await SignedInAsync();
+
+        Assert.That(
+            () => client.ListFoldersAsync("nas", "Work/../Backups/", CancellationToken.None),
+            Throws.TypeOf<EngineException>().With.Message.EqualTo("Couldn't open \"Work/../Backups\": Give the path without . or .."));
     }
 
     [Test]
@@ -839,8 +919,10 @@ public class SetupsTests
         }
     }
 
-    [TestCase("Work", "There's already an Open Backup Manager backup in Work/. Joining one isn't available yet")]
-    [TestCase("Work/PC Backup", "Work/PC Backup/ is inside Work/, an existing Open Backup Manager backup. Joining one isn't available yet")]
+    [TestCase("Work", "\"Work\" is an existing Open Backup Manager backup")]
+    [TestCase("Work/PC Backup", "\"Work/PC Backup\" is inside \"Work\", an existing Open Backup Manager backup")]
+    // Not there yet, as a typed path can be, but still inside it
+    [TestCase("Work/New/Deeper", "\"Work/New/Deeper\" is inside \"Work\", an existing Open Backup Manager backup")]
     public async Task ABackupsFolder_OrOneInsideIt_IsRefused(string root, string why)
     {
         Directory.CreateDirectory(Path.Combine(Target, "Work", ".obm"));

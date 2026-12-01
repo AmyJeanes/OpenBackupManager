@@ -357,24 +357,25 @@ internal sealed class Setup(
     }
 
     // Without changing where the setup is, so a client can look around before it answers
-    public async Task<FoundFolder> ListFoldersAsync(string path, CancellationToken cancellationToken)
+    public async Task<ListFoldersResult> ListFoldersAsync(string path, CancellationToken cancellationToken)
     {
         if (!_signedIn)
         {
             throw new EngineException($"{Id} isn't signed in yet, so its folders can't be listed");
         }
 
-        FoundFolder found;
         try
         {
-            found = await folders.FindAsync(path, cancellationToken);
+            return await folders.ListAsync(path, cancellationToken);
+        }
+        catch (MissingFolderException e)
+        {
+            throw new EngineException($"There's no folder {e.Path} on {Id}", e);
         }
         catch (Exception e) when (e is RcloneException or HttpRequestException or IOException or ArgumentException)
         {
-            throw new EngineException($"{Id}'s folders couldn't be listed: {e.Message}", e);
+            throw new EngineException($"Couldn't open {RootQuestion.Quoted(path)}: {e.Message}", e);
         }
-
-        return found.Folders is null ? throw new EngineException($"There's no folder {found.Path} on {Id}") : found;
     }
 
     public async ValueTask DisposeAsync()

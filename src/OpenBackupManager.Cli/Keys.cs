@@ -24,6 +24,9 @@ internal sealed class Keys(IAnsiConsole console) : IAnsiConsole, IAnsiConsoleInp
     // Esc throws GoingBackException, for a question that can go back
     public bool EscGoesBack { get; set; }
 
+    // ← is taken as Esc, such as in a picker, whose own Esc goes back
+    public bool LeftGoesBack { get; set; }
+
     public Profile Profile => console.Profile;
 
     public IAnsiConsoleCursor Cursor => console.Cursor;
@@ -124,6 +127,11 @@ internal sealed class Keys(IAnsiConsole console) : IAnsiConsole, IAnsiConsoleInp
         if (read is not { } key)
         {
             return null;
+        }
+
+        if (key.Key == ConsoleKey.LeftArrow && LeftGoesBack)
+        {
+            key = new ConsoleKeyInfo('\u001b', ConsoleKey.Escape, shift: false, alt: false, control: false);
         }
 
         // Said in place of what was typed, so the line ends rather than running into the question before

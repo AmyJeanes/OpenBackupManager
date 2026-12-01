@@ -344,8 +344,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
 
         try
         {
-            var found = await setup.ListFoldersAsync(list.Path, cancellationToken);
-            return Result(id, new ListFoldersResult(found.Path, found.Folders!), ProtocolJson.Default.ListFoldersResult);
+            return Result(id, await setup.ListFoldersAsync(list.Path, cancellationToken), ProtocolJson.Default.ListFoldersResult);
         }
         catch (EngineException e)
         {

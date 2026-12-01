@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using OpenBackupManager.Core.Protocol;
 using OpenBackupManager.Rclone;
 
 namespace OpenBackupManager.Engine;
@@ -63,6 +64,14 @@ internal sealed partial class RemoteFolders(RcClient rclone, string remote, bool
                     }
 
                     missing = items is null;
+
+                    // A drive or a share can't be made, as a folder can, so one that isn't there is mistyped or out of
+                    // reach, and saying so now beats failing to make it after its confirm
+                    if (missing && level == 0 && fullPathsOnly && top.Length > 1)
+                    {
+                        throw new IOException($"Couldn't find {RootQuestion.Quoted(top)}. Check its name, and that this computer can reach it");
+                    }
+
                     if (unseen && !missing)
                     {
                         nearMiss = null;
@@ -121,6 +130,61 @@ internal sealed partial class RemoteFolders(RcClient rclone, string remote, bool
             backupAbove,
             nearMiss,
             aboveUnlisted);
+    }
+
+    // A folder at a time, to choose the root from. local's top is its drives on Windows, and / elsewhere, because it
+    // only takes full paths
+    public async Task<ListFoldersResult> ListAsync(string path, CancellationToken cancellationToken)
+    {
+        if (fullPathsOnly && path.Length == 0)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return Drives();
+            }
+
+            path = "/";
+        }
+
+        var found = await FindAsync(path, cancellationToken);
+        if (found.Folders is null)
+        {
+            throw new MissingFolderException(found.Path);
+        }
+
+        return new ListFoldersResult(
+            found.Path,
+            found.Folders,
+            found.Files,
+            fullPathsOnly && OperatingSystem.IsWindows() ? "\\" : "/",
+            _features!.BucketBased && found.Path.Length == 0 ? FolderLevel.Buckets : FolderLevel.Folder,
+            _features.CaseInsensitive);
+    }
+
+    // Only those ready, because an empty card reader's would fail to list
+    private static ListFoldersResult Drives()
+    {
+        var drives = DriveInfo.GetDrives().Where(drive => drive.IsReady).ToList();
+        return new ListFoldersResult(
+            "",
+            [.. drives.Select(drive => drive.Name)],
+            Separator: "\\",
+            Level: FolderLevel.Drives,
+            IgnoresCase: true,
+            Labels: drives.Select(drive => (drive.Name, Label: Label(drive))).Where(named => named.Label.Length > 0).ToDictionary());
+
+        // Such as a network drive's, which can refuse
+        static string Label(DriveInfo drive)
+        {
+            try
+            {
+                return drive.VolumeLabel;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return "";
+            }
+        }
     }
 
     // That it can hold files, by writing one, checking its size and deleting it, making the folder if it isn't there
@@ -235,4 +299,10 @@ internal sealed record FoundFolder(
     bool AboveUnlisted)
 {
     public bool HasBackup => Folders?.Contains(".obm") == true;
+}
+
+// Listing a folder that isn't there, at Path as far as it exists
+internal sealed class MissingFolderException(string path) : Exception($"There's no folder {path}")
+{
+    public string Path => path;
 }

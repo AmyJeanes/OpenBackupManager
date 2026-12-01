@@ -168,13 +168,20 @@ internal static class Remote
     {
         var started = await prompts.WaitAsync("Starting the setup...", StartAsync(), after: TimeSpan.FromMilliseconds(250));
         var step = new SetupStep(started.Question, started.Remote);
+        var root = new RootPicker((path, listing) => engine.ListFoldersAsync(started.Id, path, listing));
         while (step.Question is { } question)
         {
             var first = !question.CanGoBack && question.Name != SetupQuestion.SignInDone;
             var asked = first ? question with { CanGoBack = true } : question;
             SetupStep? next = null;
-            if (await AnswerAsync(asked, prompts, cancellationToken) is { } answer)
+            if (await AnswerAsync(asked, prompts, cancellationToken, root) is { } answer)
             {
+                // Named as the engine names it, for the top of its folders
+                if (question.Name == SetupQuestion.RemoteName)
+                {
+                    root.Name = answer.Trim() is { Length: > 0 } named ? named : question.Default;
+                }
+
                 next = asked is { Name: SetupQuestion.SignIn, CanGoBack: true } ? await SignedInOrBackAsync(engine, started.Id, prompts, cancellationToken)
                     : Waiting(asked, answer) is { } waiting ? await prompts.WaitAsync(waiting, engine.AnswerSetupAsync(started.Id, answer, cancellationToken))
                     : await engine.AnswerSetupAsync(started.Id, answer, cancellationToken);
@@ -264,8 +271,9 @@ internal static class Remote
         }
     }
 
-    // Null to go back, with Esc, where it can. How is said once, before the first that can
-    internal static async Task<string?> AnswerAsync(SetupQuestion question, Prompts prompts, CancellationToken cancellationToken)
+    // Null to go back, with Esc, where it can. How is said once, before the first that can. The root's asked through
+    // root, which lists the remote's folders, or else it's typed
+    internal static async Task<string?> AnswerAsync(SetupQuestion question, Prompts prompts, CancellationToken cancellationToken, RootPicker? root = null)
     {
         if (question.CanGoBack)
         {
@@ -275,7 +283,7 @@ internal static class Remote
         prompts.EscGoesBack = question.CanGoBack;
         try
         {
-            return await AskAsync(question, prompts, cancellationToken);
+            return await AskAsync(question, prompts, root ?? new RootPicker(null), cancellationToken);
         }
         catch (GoingBackException)
         {
@@ -289,7 +297,7 @@ internal static class Remote
 
     // rclone's in its own words, which are its help, and ours in words of our own. An answer from before going back is
     // typed in, or chosen, to keep with Enter
-    private static async Task<string?> AskAsync(SetupQuestion question, Prompts prompts, CancellationToken cancellationToken)
+    private static async Task<string?> AskAsync(SetupQuestion question, Prompts prompts, RootPicker root, CancellationToken cancellationToken)
     {
         if (question.Error is { } problem)
         {
@@ -316,32 +324,10 @@ internal static class Remote
                     hint: "A name to tell this remote apart, such as Personal or Work. You can change it any time.",
                     typed: Typed(question));
             case SetupQuestion.Root:
-                return await prompts.AskAsync(
-                    "Folder, or empty for the whole remote:",
-                    cancellationToken,
-                    hint: "Open Backup Manager only uses this folder on the remote, and never touches anything outside it. "
-                        + "All your backups go inside it, along with its own files.",
-                    typed: Typed(question));
+                return await root.AskAsync(question, prompts, cancellationToken);
             // No to a near miss goes back to the folder question, to give the one meant
             case SetupQuestion.RootConfirm:
-                var folder = question.Folder!;
-                prompts.Say(Described(folder));
-                if (folder.NearMiss is { } near)
-                {
-                    prompts.Warn($"Did you mean the existing folder \"{Named(near)}\"?");
-                }
-
-                // Such as with an S3 key kept to one bucket, where it's normal, so the default stays. Never for the
-                // whole remote, because nothing above it is looked at
-                if (folder.AboveUnlisted)
-                {
-                    prompts.Warn($"Couldn't check whether any folder above \"{Named(folder.Path)}\" has another remote's \".obm\" folder. If one does, choose a different folder.");
-                }
-
-                var confirm = folder.NearMiss is not null ? $"Create \"{Named(folder.Path)}\" anyway?"
-                    : folder.Path.Length == 0 ? "Use the whole remote?"
-                    : "Use this folder?";
-                return await prompts.ConfirmAsync(confirm, (question.Previous ?? question.Default) == "yes", cancellationToken) ? "yes" : "no";
+                return await root.ConfirmAsync(question, prompts, cancellationToken);
         }
 
         // Its first paragraph is the question, joined where rclone wraps it, and any after it help answer it
@@ -406,22 +392,9 @@ internal static class Remote
         _ => null,
     };
 
-    private static string Described(RootFolder folder)
-    {
-        var where = folder.Path.Length > 0 ? $"The folder \"{Named(folder.Path)}\"" : "The whole remote";
-        var described = folder.State switch
-        {
-            RootFolderState.Missing => $"{where} doesn't exist yet, so it'll be created",
-            RootFolderState.Empty => $"{where} is empty",
-            // Named, so it's clear they're all it adds there
-            _ => $"{where} isn't empty. Open Backup Manager will create its \".obm\" and \".obm-history\" folders next to your existing files",
-        };
-        return described + ".";
-    }
-
     // Without the slash rclone ends a folder with, such as obm-e2e-test1/ or C:\Backups\, unless it's all there is,
     // such as / or C:\
-    private static string Named(string path) =>
+    internal static string Named(string path) =>
         path.TrimEnd('/', '\\') is { Length: > 0 } named && !named.EndsWith(':') ? named : path;
 
     // 1 when it couldn't start, because getting it running is what it's for

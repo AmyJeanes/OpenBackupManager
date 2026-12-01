@@ -47,7 +47,9 @@ public class RemoteTests
             console.Input.PushKey(ConsoleKey.Enter);
         }
 
-        // Folder, or empty for the whole remote
+        // Where should backups go? Down to Type a path, then the folder
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
         console.Input.PushTextWithEnter(target);
         // Use this folder? The default yes
         console.Input.PushKey(ConsoleKey.Enter);
@@ -60,7 +62,7 @@ public class RemoteTests
             Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
             Assert.That(console.Output, Does.Contain("Name (Local Disk):"));
             Assert.That(console.Output, Does.Contain($"Checking the folder \"{target}\"..."));
-            Assert.That(console.Output, Does.Contain("doesn't exist yet, so it'll be created"));
+            Assert.That(console.Output, Does.Contain("Contents: Empty (new folder)"));
             Assert.That(console.Output, Does.Contain("Setting up the remote..."));
             Assert.That(console.Output, Does.EndWith("Added and started remote \"Local Disk\".\n"));
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\nname = \"Local Disk\"\n"));
@@ -90,6 +92,8 @@ public class RemoteTests
             console.Input.PushKey(ConsoleKey.Enter);
         }
 
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
         console.Input.PushTextWithEnter(target);
         console.Input.PushKey(ConsoleKey.Enter);
         var error = new StringWriter();
@@ -292,9 +296,10 @@ public class RemoteTests
         {
             Assert.That(answer, Is.EqualTo("no"));
             Assert.That(console.Output, Does.StartWith(
-                "The folder \"Work/Bakups\" doesn't exist yet, so it'll be created.\n"
-                + "Warning: Did you mean the existing folder \"Work/Backups\"?\n"
-                + "Create \"Work/Bakups\" anyway? [y/n] (n):"));
+                "\nFolder:   Work/Bakups\n"
+                + "Contents: Empty (new folder)\n"
+                + "\nWarning: Did you mean the existing folder \"Work/Backups\"?\n"
+                + "\nCreate \"Work/Bakups\" anyway? [y/n] (n):"));
         }
     }
 
@@ -440,13 +445,13 @@ public class RemoteTests
             IsPassword: false,
             Exclusive: false,
             "string",
-            Error: "There's already an Open Backup Manager backup in [Work]/. Joining one isn't available yet");
+            Error: "\"[Work]\" is an existing Open Backup Manager backup");
         using var console = new TestConsole().Width(200);
         console.Input.PushTextWithEnter("Backups");
 
         await Remote.AnswerAsync(again, new Prompts(console, plain: true), CancellationToken.None);
 
-        Assert.That(console.Output, Does.StartWith("Error: There's already an Open Backup Manager backup in [Work]/. Joining one isn't available yet\n"));
+        Assert.That(console.Output, Does.StartWith("Error: \"[Work]\" is an existing Open Backup Manager backup\n"));
     }
 
     // Normal for an S3 key kept to one bucket, so it warns but keeps the default
@@ -472,16 +477,17 @@ public class RemoteTests
         {
             Assert.That(answer, Is.EqualTo("yes"));
             Assert.That(console.Output, Does.StartWith(
-                "The folder \"bucket/Work\" is empty.\n"
-                + "Warning: Couldn't check whether any folder above \"bucket/Work\" has another remote's \".obm\" folder. If one does, "
-                + "choose a different folder.\nUse this folder? [y/n] (y):"));
+                "\nFolder:   bucket/Work\n"
+                + "Contents: Empty\n"
+                + "\nWarning: Couldn't check whether any folder above \"bucket/Work\" has another remote's \".obm\" folder. If one does, "
+                + "choose a different folder.\n\nUse this folder anyway? [y/n] (y):"));
         }
     }
 
-    // Naming what it adds, so it doesn't sound as if it could change what's there
-    [TestCase("Work/", "The folder \"Work\"", "Use this folder?")]
-    [TestCase("", "The whole remote", "Use the whole remote?")]
-    public async Task TheCheck_OfAFolderWithFiles_SaysWhatItAdds(string root, string named, string asked)
+    // Saying its files are left alone, so it doesn't sound as if they could be changed
+    [TestCase("Work/", "Work", "Use this folder anyway?")]
+    [TestCase("", "The whole remote", "Use the whole remote anyway?")]
+    public async Task TheCheck_OfAFolderWithFiles_WarnsTheyreLeftAlone(string root, string named, string asked)
     {
         var check = new SetupQuestion(
             SetupQuestion.RootConfirm,
@@ -499,8 +505,266 @@ public class RemoteTests
         await Remote.AnswerAsync(check, new Prompts(console, plain: true), CancellationToken.None);
 
         Assert.That(console.Output, Does.StartWith(
-            $"{named} isn't empty. Open Backup Manager will create its \".obm\" and \".obm-history\" folders next to your "
-            + $"existing files.\n{asked} [y/n] (n):"));
+            $"\nFolder:   {named}\n"
+            + "Contents: 12 files, 3 folders\n"
+            + "\nWarning: This folder isn't empty. Your files are left alone, with Open Backup Manager's own folders added beside them\n"
+            + $"\n{asked} [y/n] (n):"));
+    }
+
+    // A OneDrive, as the engine lists it. Music can't be opened
+    private static Func<string, CancellationToken, Task<ListFoldersResult>> Listing(FolderLevel top = FolderLevel.Folder) => (path, _) => path switch
+    {
+        "" when top == FolderLevel.Drives => Task.FromResult(new ListFoldersResult(
+            "", ["C:\\", "D:\\"], Separator: "\\", Level: FolderLevel.Drives, IgnoresCase: true, Labels: new Dictionary<string, string> { ["C:\\"] = "Windows" })),
+        "C:\\" => Task.FromResult(new ListFoldersResult("C:\\", ["Users"], 2, "\\", IgnoresCase: true)),
+        "" => Task.FromResult(new ListFoldersResult("", ["Documents", "Music"], 3, Level: top, IgnoresCase: true)),
+        "Documents/" => Task.FromResult(new ListFoldersResult("Documents/", [".obm-history", "Work", "Old PC"], 12, IgnoresCase: true)),
+        // A backup, as its .obm says
+        "Documents/Old PC/" => Task.FromResult(new ListFoldersResult("Documents/Old PC/", [".obm", "Photos"], 1, IgnoresCase: true)),
+        "Documents/Old PC/Photos/" => Task.FromResult(new ListFoldersResult("Documents/Old PC/Photos/", [], 20, IgnoresCase: true)),
+        "Documents/Work/" => Task.FromResult(new ListFoldersResult("Documents/Work/", [], IgnoresCase: true)),
+        _ => Task.FromException<ListFoldersResult>(new EngineException($"Couldn't open \"{path.TrimEnd('/')}\": permission denied")),
+    };
+
+    private static RootPicker Picker(FolderLevel top = FolderLevel.Folder) => new(Listing(top)) { Name = "Personal" };
+
+    private static readonly SetupQuestion Root = Own(SetupQuestion.Root) with { CanGoBack = true };
+
+    private static TestConsole Browsing()
+    {
+        var console = new TestConsole().Interactive().Width(200);
+        console.Profile.Capabilities.Unicode = true;
+        // Browse the remote's folders
+        console.Input.PushKey(ConsoleKey.Enter);
+        return console;
+    }
+
+    // Starting on the first folder, with what's in the one it's in beside Use, and the remote's own name for its top
+    [Test]
+    public async Task Browsing_OpensAFolderAtATime_AndUsesOne()
+    {
+        using var console = Browsing();
+        // Into Documents, then up past New folder to Use
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(Up);
+        console.Input.PushKey(Up);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var answer = await Picker().AskAsync(Root, new Prompts(console, plain: false), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo("Documents/"));
+            // Spectre pads the title to the picker's width
+            Assert.That(console.Output, Does.Contain("Choose a folder: Personal › Documents").And.Contain("\nEnter to open a folder, ← or Esc to go back."));
+            Assert.That(console.Output, Does.Contain("✓ Use the whole remote  3 files").And.Contain("✓ Use this folder  12 files"));
+            Assert.That(console.Output, Does.Contain("> Documents/").And.Contain("Work/"));
+            Assert.That(console.Output, Does.Not.Contain(".obm-history"));
+            Assert.That(console.Output, Does.EndWith("Where should backups go? Documents\n"));
+        }
+    }
+
+    // ← and Esc each go up, and from the top back to browse or type
+    [Test]
+    public async Task GoingBack_GoesUpAFolder_ThenToHowItsChosen()
+    {
+        using var console = Browsing();
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(ConsoleKey.LeftArrow);
+        console.Input.PushKey(ConsoleKey.Escape);
+        // Type a path
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushTextWithEnter("Music");
+
+        var answer = await Picker().AskAsync(Root, new Prompts(console, plain: false), CancellationToken.None);
+
+        Assert.That(answer, Is.EqualTo("Music"));
+    }
+
+    // Opened as if it were there, each part marked new, and made only once it's chosen. A part that's there is
+    // opened as it is, in its own case, as the remote ignores case
+    [TestCase("Backups/Laptop", "Backups/Laptop/", "Personal › Backups (new) › Laptop (new)")]
+    [TestCase("documents/drafts/", "Documents/drafts/", "Personal › Documents › drafts (new)")]
+    public async Task ANewFolder_IsOpened_AndChosenFromInside(string typed, string path, string crumbs)
+    {
+        using var console = Browsing();
+        // Up from Documents to New folder
+        console.Input.PushKey(Up);
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushTextWithEnter(typed);
+        // Use this folder, as there are none in it
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var answer = await Picker().AskAsync(Root, new Prompts(console, plain: false), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo(path));
+            Assert.That(console.Output, Does.Contain("Such as Backups, or Backups/Laptop for one inside another. It's made once it's chosen."));
+            Assert.That(console.Output, Does.Contain($"Choose a folder: {crumbs}\n"));
+            Assert.That(console.Output, Does.Contain("✓ Use this folder  no files or folders"));
+        }
+    }
+
+    // Said, and it stays where it was, on that folder
+    [Test]
+    public async Task AFolderThatCantBeOpened_IsAnError()
+    {
+        using var console = Browsing();
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+        // From Music up past Documents and New folder to Use
+        console.Input.PushKey(Up);
+        console.Input.PushKey(Up);
+        console.Input.PushKey(Up);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var answer = await Picker().AskAsync(Root, new Prompts(console, plain: false), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.Empty);
+            // Set apart from the picker after it
+            Assert.That(console.Output, Does.Contain("Error: Couldn't open \"Music\": permission denied\n\n"));
+            Assert.That(console.Output, Does.EndWith("Where should backups go? The whole remote\n"));
+        }
+    }
+
+    // Nothing in a backup can be used, so it's said, naming the backup further in, and there's only going on or back
+    [Test]
+    public async Task GoingIntoABackup_SaysSo_WithNothingToUse()
+    {
+        using var console = Browsing();
+        // Into Documents, down from Work to Old PC, into it and on into Photos
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(ConsoleKey.Enter);
+        // Photos has no folders, so Back's all there is, and Esc goes on up to Documents, on Old PC
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(ConsoleKey.Escape);
+        console.Input.PushKey(Up);
+        console.Input.PushKey(Up);
+        console.Input.PushKey(Up);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var answer = await Picker().AskAsync(Root, new Prompts(console, plain: false), CancellationToken.None);
+
+        var inside = console.Output[console.Output.IndexOf("› Old PC (backup)", StringComparison.Ordinal)..];
+        inside = inside[..inside.IndexOf("(Type to search)", StringComparison.Ordinal)];
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo("Documents/"));
+            // After a blank line, which Spectre pads to the picker's width
+            Assert.That(inside, Does.Match("go back\\. *\\n *\\nError: This folder is an existing Open Backup Manager backup *\\n"));
+            Assert.That(inside, Does.Not.Contain("Use this folder").And.Not.Contain("New folder"));
+            Assert.That(console.Output, Does.Contain(
+                "Choose a folder: Personal › Documents › Old PC (backup) › Photos").And.Contain(
+                "Error: This folder is inside \"Documents/Old PC\", an existing Open Backup Manager backup").And.Contain(
+                "> ← Back"));
+        }
+    }
+
+    // Nothing can be kept at the top of local's drives, nor made there, and a bucket remote's top holds only buckets
+    [Test]
+    public async Task ATopThatHoldsNoFiles_HasNoUse([Values(FolderLevel.Drives, FolderLevel.Buckets)] FolderLevel top)
+    {
+        using var console = Browsing();
+        console.Input.PushKey(ConsoleKey.Escape);
+        console.Input.PushKey(ConsoleKey.Escape);
+
+        var answer = await Picker(top).AskAsync(Root, new Prompts(console, plain: false), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.Null);
+            Assert.That(console.Output, Does.Not.Contain("Use the whole remote"));
+            if (top == FolderLevel.Drives)
+            {
+                Assert.That(console.Output, Does.Contain("> C:\\  Windows").And.Not.Contain("New"));
+            }
+            else
+            {
+                Assert.That(console.Output, Does.Contain("+ New bucket"));
+            }
+        }
+    }
+
+    // Where the console can't draw ✓, › or ←, such as an old Windows console
+    [Test]
+    public async Task WithoutSymbols_ItsSaidPlainly()
+    {
+        using var console = Browsing();
+        console.Profile.Capabilities.Unicode = false;
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(ConsoleKey.Escape);
+        console.Input.PushKey(ConsoleKey.Escape);
+        console.Input.PushKey(ConsoleKey.Escape);
+
+        await Picker().AskAsync(Root, new Prompts(console, plain: false), CancellationToken.None);
+
+        Assert.That(console.Output, Does.Contain("Choose a folder: Personal > Documents").And.Contain("Enter to open a folder, Left or Esc to go back.")
+            .And.Contain("* Use this folder").And.Not.Contain("✓"));
+    }
+
+    // Numbered, saying what the folders are, with a Back, as plain has no ← or Esc
+    [Test]
+    public async Task BrowsingPlainly_NumbersEverything()
+    {
+        using var console = new TestConsole().Width(200);
+        console.Input.PushTextWithEnter("1");
+        console.Input.PushTextWithEnter("3");
+        console.Input.PushTextWithEnter("1");
+
+        var answer = await Picker().AskAsync(Root, new Prompts(console, plain: true), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo("Documents/"));
+            Assert.That(console.Output, Does.Contain(
+                "Choose a folder: Personal\n"
+                + "  1. Use the whole remote (3 files)\n"
+                + "  2. New folder\n"
+                + "Folders:\n"
+                + "  3. Documents\n"
+                + "  4. Music\n"
+                + "Number or name, or nothing for Documents:"));
+            Assert.That(console.Output, Does.Contain(
+                "  1. Use this folder (12 files)\n"
+                + "  2. New folder\n"
+                + "  3. Back\n"
+                + "Folders in Documents:\n"
+                + "  4. Work\n"));
+        }
+    }
+
+    // As after no to its confirm, which takes back what was said, so it's where it was, on Use
+    [Test]
+    public async Task AskedAgain_ItsWhereItWas()
+    {
+        using var console = Browsing().EmitAnsiSequences();
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(Up);
+        console.Input.PushKey(Up);
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushTextWithEnter("n");
+        console.Input.PushKey(ConsoleKey.Enter);
+        var picker = Picker();
+        var prompts = new Prompts(console, plain: false);
+
+        var first = await picker.AskAsync(Root, prompts, CancellationToken.None);
+        var confirmed = await picker.ConfirmAsync(
+            Own(SetupQuestion.RootConfirm) with { Default = "yes", Folder = new RootFolder("Documents/", RootFolderState.HasFiles, 1, 12) }, prompts, CancellationToken.None);
+        var taken = console.Output;
+        var again = await picker.AskAsync(Root with { Previous = first }, prompts, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((first, confirmed, again), Is.EqualTo(("Documents/", "no", "Documents/")));
+            // The answer, a blank line, Folder and Contents, the warning after a blank, then the question after one
+            Assert.That(taken, Does.EndWith("\u001b[8A\r\u001b[J"));
+        }
     }
 
     private static readonly BackendInfo[] Types =
@@ -628,6 +892,8 @@ public class RemoteTests
 
     // As a terminal gives it. TestConsole's own gives it the character (, which searching takes as typed
     private static readonly ConsoleKeyInfo Down = new('\0', ConsoleKey.DownArrow, shift: false, alt: false, control: false);
+
+    private static readonly ConsoleKeyInfo Up = new('\0', ConsoleKey.UpArrow, shift: false, alt: false, control: false);
 
     [Test]
     public async Task Add_WithoutATerminal_SaysSo()

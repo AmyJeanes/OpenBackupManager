@@ -32,6 +32,11 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     // Not in a script or with its input piped in, where a command names the option to pass instead
     public bool CanAsk => console.Profile.Capabilities.Interactive;
 
+    public bool Plain => plain;
+
+    // Such as ✓ and ←, which an old Windows console or a terminal that isn't UTF-8 can't
+    public bool CanDrawSymbols => console.Profile.Capabilities.Unicode;
+
     public void Say(string text) => _keys.WriteLine(text);
 
     // A spinner while it waits, or the line once in plain, because that's how Spectre's status prints without ANSI.
@@ -71,10 +76,18 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         set => _keys.EscGoesBack = value;
     }
 
+    // ← goes back as Esc does, such as up a folder
+    public bool LeftGoesBack
+    {
+        get => _keys.LeftGoesBack;
+        set => _keys.LeftGoesBack = value;
+    }
+
     // Starting on the default, which plainly is no answer. The hint helps choose, so it's after the question. Back is
     // what Esc chooses, through the picker's own cancel, because it clears the picker, which a key throwing wouldn't.
     // Once it's cleared, what was chosen is left as a line, as a typed answer is, so what's been answered can be seen.
-    // A note is beside its choice, lined up after the longest, such as what it can't do
+    // A note is beside its choice, lined up after the longest, such as what it can't do. Without keep, nothing's left,
+    // such as for a choice that only leads to another
     public Task<T> ChooseAsync<T>(
         string question,
         IReadOnlyList<T> choices,
@@ -83,12 +96,14 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         T? defaultChoice = null,
         string? hint = null,
         T? back = null,
-        Func<T, string?>? note = null)
+        Func<T, string?>? note = null,
+        bool keep = true)
         where T : class =>
-        ChooseInGroupsAsync(question, [new ChoiceGroup<T>(null, choices)], label, cancellationToken, defaultChoice, hint, back, note);
+        ChooseInGroupsAsync(question, [new ChoiceGroup<T>(null, choices)], label, cancellationToken, defaultChoice, hint, back, note, keep);
 
     // The same, with each group's choices under its heading, which can't be chosen and the cursor passes over. Plain
-    // says each heading as a line, numbering on through them, because it lists everything at once
+    // says each heading as a line, numbering on through them, because it lists everything at once. An error is about
+    // where it's choosing, such as a folder that's a backup, so it's part of the picker, cleared with it
     public async Task<T> ChooseInGroupsAsync<T>(
         string question,
         IReadOnlyList<ChoiceGroup<T>> groups,
@@ -97,7 +112,9 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         T? defaultChoice = null,
         string? hint = null,
         T? back = null,
-        Func<T, string?>? note = null)
+        Func<T, string?>? note = null,
+        bool keep = true,
+        string? error = null)
         where T : class
     {
         var choices = groups.SelectMany(group => group.Choices).ToList();
@@ -105,7 +122,8 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         if (!plain)
         {
             var prompt = new SelectionPrompt<T>()
-                .Title(Markup.Escape(question) + (hint is null ? "" : $"\n[grey]{Markup.Escape(hint)}[/]"))
+                .Title(Markup.Escape(question) + (hint is null ? "" : $"\n[grey]{Markup.Escape(hint)}[/]")
+                    + (error is null ? "" : $"\n\n[red]Error:[/] {Markup.Escape(error)}"))
                 .EnableSearch()
                 .PageSize(10)
                 .UseConverter(choice => Noted(choice));
@@ -134,8 +152,11 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
                 _keys.EscGoesBack = escGoesBack;
             }
 
-            var shown = Shown(question, defaultChoice is null ? null : label(defaultChoice), canBeEmpty: false);
-            _keys.MarkupLine($"{shown} " + (ReferenceEquals(chosen, back) ? "[grey]Back[/]" : Markup.Escape(label(chosen))));
+            if (keep)
+            {
+                Answered(question, ReferenceEquals(chosen, back) ? null : label(chosen), defaultChoice is null ? null : label(defaultChoice));
+            }
+
             return chosen;
         }
 
@@ -144,6 +165,11 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         if (hint is not null)
         {
             _keys.WriteLine(hint);
+        }
+
+        if (error is not null)
+        {
+            Error(error);
         }
 
         var number = 0;
@@ -193,6 +219,16 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
             }
 
             return named.Count == 1 ? named[0] : null;
+        }
+    }
+
+    // What a picker chose, as a line once it's cleared, the way a typed answer's left. Null is going back. Plain has
+    // the answer that was typed already
+    public void Answered(string question, string? answer, string? defaultAnswer = null)
+    {
+        if (!plain)
+        {
+            _keys.MarkupLine($"{Shown(question, defaultAnswer, canBeEmpty: false)} " + (answer is null ? "[grey]Back[/]" : Markup.Escape(answer)));
         }
     }
 

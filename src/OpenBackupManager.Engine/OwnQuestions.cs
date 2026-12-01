@@ -58,12 +58,12 @@ internal sealed class RootQuestion(RemoteFolders folders, SetupChoices choices) 
 
         if (found.BackupAbove is { } above)
         {
-            return Answered.Again($"{Named(found.Path)} is inside {Named(above)}, an existing Open Backup Manager backup. Joining one isn't available yet");
+            return Answered.Again($"{Quoted(found.Path)} is inside {Quoted(above)}, an existing Open Backup Manager backup");
         }
 
         if (found.HasBackup)
         {
-            return Answered.Again($"There's already an Open Backup Manager backup in {Named(found.Path)}. Joining one isn't available yet");
+            return Answered.Again($"{(found.Path.Length > 0 ? Quoted(found.Path) : "The whole remote")} is an existing Open Backup Manager backup");
         }
 
         choices.Root = found.Path;
@@ -72,6 +72,13 @@ internal sealed class RootQuestion(RemoteFolders folders, SetupChoices choices) 
     }
 
     internal static string Named(string path) => path.Length > 0 ? path : "the whole remote";
+
+    // As clients show a folder, without the separator it ends in, unless it's all there is, such as / or C:\
+    internal static string Quoted(string path)
+    {
+        var trimmed = path.TrimEnd('/', '\\');
+        return path.Length == 0 ? "the whole remote" : $"\"{(trimmed.Length > 0 && !trimmed.EndsWith(':') ? trimmed : path)}\"";
+    }
 }
 
 // What's at the root, to say yes or no to. Yes proves it can hold files, which makes the folder; no, or a folder that
