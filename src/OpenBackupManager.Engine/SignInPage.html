@@ -1,0 +1,82 @@
+<!--
+  What the browser shows once someone's signed in, in place of rclone's own page. A Go html/template, which rclone
+  fills in with .OK, and .Description on an error. It never sets .HelpURL, and .Code is the sign-in code itself, so
+  neither is used. {type} is the type's name, put in by the engine. Joined onto one line before rclone gets it, so no
+  // comments in the script. Served from this computer, so everything's inline
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .OK}}Signed in to {type}{{else}}Couldn't sign in to {type}{{end}}</title>
+<style>
+:root { --bg: #f4f6f9; --card: #ffffff; --fg: #1b2330; --muted: #5d6878; --line: #dde3ea; --ok: #1a7f4b; --bad: #b42318; --link: #1769c2;
+  color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #11151b; --card: #1a2029; --fg: #e4e9ef; --muted: #98a3b2; --line: #2b3440; --ok: #4cc38a; --bad: #f97066; --link: #5aa5ff; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { width: 100%; max-width: 530px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 28px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.state { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+.state svg { flex: none; }
+h1 { margin: 0; font-size: 22px; line-height: 1.25; }
+p { margin: 12px 0 0; color: var(--muted); }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line);
+  font-size: 14px; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 4px;
+  padding: 1px 5px; }
+a { color: var(--link); }
+</style>
+</head>
+<body>
+<main>
+<div class="brand">
+<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1769c2"/><path fill="#fff" d="M20 46a9 9 0 0 1-1.6-17.9A13 13 0 0 1 43.3 25 10.5 10.5 0 0 1 45 46Z"/></svg>
+Open Backup Manager
+</div>
+<div class="state">
+{{if .OK}}<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<h1>Signed in to {type}</h1>{{else}}<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--bad)"/><path d="m8.5 8.5 7 7m0-7-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+<h1>Couldn't sign in to {type}</h1>{{end}}
+</div>
+{{if .OK}}<p>Close this tab and go back to Open Backup Manager to finish.</p>
+{{else}}<p>Close this tab and go back to Open Backup Manager to try again.</p>
+<dl id="details"><dt>Details</dt><dd>{{.Description}}</dd></dl>
+<script>
+/* The provider's own error, from the address it sent the browser back to, as rclone joins it into one line. Only the
+   error fields, never the sign-in code, and written as text, as any page could send the browser here */
+const sent = new URLSearchParams(location.search);
+if (sent.get("error")) {
+  const details = document.getElementById("details");
+  details.replaceChildren();
+  const row = (label, value) => {
+    const name = document.createElement("dt");
+    name.textContent = label;
+    const text = document.createElement("dd");
+    text.append(value);
+    details.append(name, text);
+  };
+  const code = document.createElement("code");
+  code.textContent = sent.get("error");
+  row("Error", code);
+  if (sent.get("error_description")) {
+    row("Details", sent.get("error_description"));
+  }
+  const help = sent.get("error_uri");
+  if (help && help.startsWith("https://")) {
+    const link = document.createElement("a");
+    link.href = help;
+    link.textContent = help;
+    row("Help", link);
+  }
+}
+</script>
+{{end}}
+</main>
+</body>
+</html>

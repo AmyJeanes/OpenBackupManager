@@ -97,12 +97,13 @@ internal sealed partial class Setups(
             var choices = new SetupChoices { Root = root };
             OwnQuestion[] own = isNew ? [new RootQuestion(folders, choices), new RootConfirmQuestion(folders, choices)] : [];
             var preset = Preset.For(start.Type);
+            var typeName = await RcloneAsync(id, () => TypeNameAsync(id, rcd.Client, start.Type, preset, cancellationToken));
             setup = new Setup(
                 this,
                 id,
                 start,
                 // Advanced asks what the preset would answer, so its answers are only the defaults
-                new RemoteSetup(rcd.Client, Section, Preset.Answer(start.Advanced ? null : preset, start.Parameters), start.Advanced),
+                new RemoteSetup(rcd.Client, Section, SignInPage.With(Preset.Answer(start.Advanced ? null : preset, start.Parameters), typeName), start.Advanced),
                 preset,
                 services.GetKeyedService<IPresetHook>(start.Type),
                 own,
@@ -112,7 +113,7 @@ internal sealed partial class Setups(
                 options.Config);
             if (isNew && start.Name is null)
             {
-                setup.AskName(await RcloneAsync(id, () => SuggestedNameAsync(id, rcd.Client, start.Type, preset, cancellationToken)));
+                setup.AskName(Numbered(typeName, config.Config.Remotes.Select(remote => remote.Name)));
             }
             else
             {
@@ -157,19 +158,19 @@ internal sealed partial class Setups(
     }
 
     // The preset's, rclone's description when it's short enough to be a name, such as Google Drive, or else the type.
-    // Numbered from 2 when that's taken, the same as ids. A type rclone doesn't have is refused here, before the name's
-    // asked, because rclone's own questions only start once it's answered
-    private async Task<string> SuggestedNameAsync(string id, RcClient client, string type, Preset? preset, CancellationToken cancellationToken)
+    // A new remote's suggested name, numbered when it's taken, and what the sign-in page says it signed in to. A type
+    // rclone doesn't have is refused here, before the name's asked, because rclone's own questions only start once
+    // it's answered
+    private static async Task<string> TypeNameAsync(string id, RcClient client, string type, Preset? preset, CancellationToken cancellationToken)
     {
-        var name = preset?.Name;
-        if (name is null)
+        if (preset?.Name is { } name)
         {
-            var provider = (await client.ProvidersAsync(cancellationToken)).Providers.FirstOrDefault(provider => provider.Prefix == type)
-                ?? throw new EngineException($"{id} couldn't be set up because rclone has no backend called {type}");
-            name = provider.Description is { Length: > 0 and <= LongestName } description ? description : type;
+            return name;
         }
 
-        return Numbered(name, config.Config.Remotes.Select(remote => remote.Name));
+        var provider = (await client.ProvidersAsync(cancellationToken)).Providers.FirstOrDefault(provider => provider.Prefix == type)
+            ?? throw new EngineException($"{id} couldn't be set up because rclone has no backend called {type}");
+        return provider.Description is { Length: > 0 and <= LongestName } description ? description : type;
     }
 
     internal static string Numbered(string name, IEnumerable<string> names)

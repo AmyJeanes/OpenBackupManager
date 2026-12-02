@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Presets\*.jsonc" LogicalName="Presets/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="SignInPage.html" LogicalName="SignInPage.html" />
   </ItemGroup>
 
 </Project>

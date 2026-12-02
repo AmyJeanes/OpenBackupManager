@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OpenBackupManager.Core;
@@ -1204,6 +1205,30 @@ public class SetupsTests
         }
     }
 
+    // Ours, named for the type, with rclone's words for the provider's error. A refused sign-in has no code, so nothing
+    // reaches Microsoft
+    [Test]
+    public async Task ARefusedSignIn_ShowsOurPage()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await client.SetupRemoteAsync(new SetupRemoteParams("onedrive", "work", "Work"), CancellationToken.None);
+        var link = (await client.AnswerSetupAsync("work", "true", CancellationToken.None).WaitAsync(Timeout)).Question!.Link!;
+        var state = HttpUtility.ParseQueryString(link.Query)["state"];
+        using var http = new HttpClient();
+
+        using var refused = await http.GetAsync(new Uri(link, $"/?error=access_denied&state={state}"));
+        var page = await refused.Content.ReadAsStringAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(page, Does.Contain("<title>Couldn't sign in to OneDrive</title>"));
+            Assert.That(page, Does.Contain("<dd>No code returned by remote server: access_denied</dd>"));
+            Assert.That(page, Does.Contain("new URLSearchParams(location.search)"));
+        }
+    }
+
     // As the client does once it's stopped waiting. rclone stops waiting too, so the next sign-in has its port
     [Test]
     public async Task Back_FromASignIn_StopsIt_AndAsksTheQuestionBefore()
@@ -1399,16 +1424,27 @@ public class SetupsTests
         Assert.That((await TrySetupAsync(client, "no-such-backend")).Question, Is.Not.Null);
     }
 
+    // Google Drive only opens its service account file to list the shared drives
     [Test]
     public async Task AStepThatFails_EndsIt()
     {
         await StartAsync();
         using var client = await ConnectAsync();
+        var started = await client.SetupRemoteAsync(
+            new SetupRemoteParams("drive", "work", "Work", Parameters: new Dictionary<string, string>
+            {
+                ["client_id"] = "",
+                ["client_secret"] = "",
+                ["scope"] = "drive",
+                ["service_account_file"] = Path.Combine(_home.State, "no-such-file.json"),
+            }),
+            CancellationToken.None);
+        Assert.That(started.Question?.Name, Is.EqualTo("config_change_team_drive"));
 
         Assert.That(
-            () => client.SetupRemoteAsync(new SetupRemoteParams("no-such-backend", "nas", "NAS"), CancellationToken.None),
-            Throws.TypeOf<EngineException>().With.Message.StartsWith("nas couldn't be set up: rclone's config/create failed"));
-        Assert.That((await TrySetupAsync(client, "nas")).Question, Is.Not.Null);
+            () => client.AnswerSetupAsync("work", "true", CancellationToken.None),
+            Throws.TypeOf<EngineException>().With.Message.StartsWith("work couldn't be set up: rclone's config/update failed"));
+        Assert.That((await TrySetupAsync(client, "work")).Question, Is.Not.Null);
     }
 
     private async Task StartAsync(Action<IServiceCollection>? services = null)
