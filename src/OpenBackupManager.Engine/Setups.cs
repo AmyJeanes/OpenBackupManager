@@ -563,6 +563,20 @@ internal sealed class Setup(
             asked.Error);
     }
 
+    // Our words around the command rclone gives on a line of its own, as it has no call that gives it. rclone's are
+    // kept when it isn't found, such as if rclone words it differently
+    internal static SetupQuestion Pasted(SetupQuestion question)
+    {
+        var command = question.Name == PastedSignIn
+            ? question.Help.ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("rclone authorize ", StringComparison.Ordinal))
+            : null;
+        return command is null ? question : question with
+        {
+            Help = "Paste what rclone authorize printed\n\nOn a device with a web browser, run this with rclone, from rclone.org/install:\n\n"
+                + $"    {command}\n\nIt signs in there, then prints what to paste here.",
+        };
+    }
+
     private async Task NextAsync(Rclone.SetupQuestion? asked, CancellationToken cancellationToken)
     {
         if (asked is not null && hook is not null)
@@ -597,7 +611,7 @@ internal sealed class Setup(
                 asked = asked with { Default = presets };
             }
 
-            var question = Offered(asked);
+            var question = Pasted(Offered(asked));
             question = preset?.Word(question) ?? question;
             Question = _taken.GetValueOrDefault(question.Name) is { } taken ? WithPrevious(question, taken) : question;
             return;

@@ -220,6 +220,37 @@ public class RemoteTests
         }
     }
 
+    // Where a browser can't be opened here, signing in on another device is what's wanted
+    [Test]
+    public async Task TheBrowserQuestion_StartsOnAnotherDevice_OverSSH([Values] bool ssh)
+    {
+        var browser = new SetupQuestion(
+            "config_is_local",
+            "Sign in with a web browser on this computer?",
+            "true",
+            [new("true", "Yes, open the browser here"), new("false", "No, sign in on another device")],
+            Required: false,
+            IsPassword: false,
+            Exclusive: true,
+            "bool");
+        using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushKey(ConsoleKey.Enter);
+
+        var answer = await Remote.AnswerAsync(
+            browser,
+            new Prompts(console, plain: false),
+            CancellationToken.None,
+            environment: name => name switch
+            {
+                "SSH_CONNECTION" => ssh ? "192.0.2.1 50000 192.0.2.2 22" : null,
+                // Or Linux would count it as having no screen
+                "DISPLAY" => ":0",
+                _ => null,
+            });
+
+        Assert.That(answer, Is.EqualTo(ssh ? "false" : "true"));
+    }
+
     // rclone wraps its words, so a question can run over more than one line
     [Test]
     public async Task AQuestionOverMoreThanOneLine_IsJoined()

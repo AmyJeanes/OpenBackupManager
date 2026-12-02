@@ -334,7 +334,8 @@ internal static class Remote
 
     // Null to go back, with Esc, where it can. How is said once, before the first that can. The root's asked through
     // root, which lists the remote's folders, or else it's typed
-    internal static async Task<string?> AnswerAsync(SetupQuestion question, Prompts prompts, CancellationToken cancellationToken, RootPicker? root = null)
+    internal static async Task<string?> AnswerAsync(
+        SetupQuestion question, Prompts prompts, CancellationToken cancellationToken, RootPicker? root = null, Func<string, string?>? environment = null)
     {
         if (question.CanGoBack)
         {
@@ -344,7 +345,7 @@ internal static class Remote
         prompts.EscGoesBack = question.CanGoBack;
         try
         {
-            return await AskAsync(question, prompts, root ?? new RootPicker(null), cancellationToken);
+            return await AskAsync(question, prompts, root ?? new RootPicker(null), environment ?? Environment.GetEnvironmentVariable, cancellationToken);
         }
         catch (GoingBackException)
         {
@@ -358,7 +359,8 @@ internal static class Remote
 
     // rclone's in its own words, which are its help, and ours in words of our own. An answer from before going back is
     // typed in, or chosen, to keep with Enter
-    private static async Task<string?> AskAsync(SetupQuestion question, Prompts prompts, RootPicker root, CancellationToken cancellationToken)
+    private static async Task<string?> AskAsync(
+        SetupQuestion question, Prompts prompts, RootPicker root, Func<string, string?> environment, CancellationToken cancellationToken)
     {
         if (question.Error is { } problem)
         {
@@ -371,7 +373,7 @@ internal static class Remote
             // another screen
             case SetupQuestion.SignIn:
                 var link = question.Link!.ToString();
-                var opened = Browser.CanOpen(Environment.GetEnvironmentVariable) && Browser.TryOpen(link);
+                var opened = Browser.CanOpen(environment) && Browser.TryOpen(link);
                 prompts.Say(opened ? "Continue in your browser to sign in. If it didn't open, go to:" : "Couldn't open your browser. Open this link to sign in:");
                 prompts.Say(link);
                 return "";
@@ -400,13 +402,15 @@ internal static class Remote
             // Not exclusive, they're only suggestions, such as OneDrive's drives, so another answer can be typed.
             // Started there when the answer from before, or the default, isn't one of them
             var choices = question.Exclusive ? question.Choices : [.. question.Choices, SomethingElse];
+            // Signing in on another device first, where a browser can't be opened here, such as over SSH
+            var start = question.Previous ?? (question.Name == BrowserHere && !Browser.CanOpen(environment) ? "false" : question.Default);
             // A choice is named by its help, such as a drive's name rather than its ID
             var chosen = await prompts.ChooseAsync(
                 asked,
                 choices,
                 choice => choice.Help.Length > 0 ? choice.Help.ReplaceLineEndings(" ") : choice.Value,
                 cancellationToken,
-                choices.FirstOrDefault(choice => choice.Value == (question.Previous ?? question.Default)) ?? (question.Exclusive ? null : SomethingElse),
+                choices.FirstOrDefault(choice => choice.Value == start) ?? (question.Exclusive ? null : SomethingElse),
                 hint,
                 question.CanGoBack ? GoBack : null);
             if (ReferenceEquals(chosen, GoBack))
@@ -430,6 +434,9 @@ internal static class Remote
     private static string? Typed(SetupQuestion question) => question.Previous != question.Default ? question.Previous : null;
 
     private static readonly SetupChoice SomethingElse = new("", "Something else");
+
+    // rclone's, for every type that signs in in a browser
+    private const string BrowserHere = "config_is_local";
 
     // What Esc chooses, not among the choices
     private static readonly SetupChoice GoBack = new("", "Back");

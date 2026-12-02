@@ -1094,6 +1094,33 @@ public class SetupsTests
         }
     }
 
+    // In our words, with the command as the bundled rclone gives it, so CI fails if rclone words it differently
+    [Test]
+    public async Task SigningInOnAnotherDevice_AsksForWhatRcloneAuthorizePrinted_WithItsCommand()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("onedrive", "work", "Work"), CancellationToken.None);
+
+        var paste = await client.AnswerSetupAsync(first.Id, "false", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(paste.Question?.Name, Is.EqualTo("config_token"));
+            Assert.That(paste.Question?.Help, Does.Match(
+                "^Paste what rclone authorize printed\n\nOn a device with a web browser, run this with rclone, from rclone\\.org/install:\n\n"
+                + "    rclone authorize \"onedrive\" \"[A-Za-z0-9+/=_-]+\"\n\nIt signs in there, then prints what to paste here\\.$"));
+        }
+    }
+
+    [Test]
+    public void APasteQuestionWithoutItsCommand_KeepsRclonesWords()
+    {
+        var question = new SetupQuestion("config_token", "Then paste the result.", "", [], Required: false, IsPassword: false, Exclusive: false, "string");
+
+        Assert.That(Setup.Pasted(question), Is.SameAs(question));
+    }
+
     // Set up as advanced, so taking every default before signing in sets it up the same as without
     [Test]
     public async Task OneDrive_AsksWhatItsPresetAnswers_WithItsAnswersAsTheDefaults_WhenAdvanced()
