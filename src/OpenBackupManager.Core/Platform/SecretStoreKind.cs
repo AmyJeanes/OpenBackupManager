@@ -19,7 +19,7 @@ public static class SecretStoreKinds
         (SecretStoreKind.CredentialManager, "credential-manager", "Credential Manager", Os.Windows),
         (SecretStoreKind.Keychain, "keychain", "the login Keychain", Os.MacOS),
         (SecretStoreKind.SecretService, "secret-service", "Secret Service", Os.Linux),
-        (SecretStoreKind.File, "file", "a file only you can read", Os.All),
+        (SecretStoreKind.File, "file", "a file", Os.All),
     ];
 
     // As written in config.toml

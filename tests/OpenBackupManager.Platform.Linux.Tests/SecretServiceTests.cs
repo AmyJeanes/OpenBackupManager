@@ -227,7 +227,7 @@ public class SecretServiceTests
         try
         {
             Assert.That(() => new SecretService(_prefix, address).ReadAsync("rclone-config"),
-                Throws.TypeOf<SecretStoreUnavailableException>().With.Message.EqualTo("Secret Service couldn't read rclone-config: nothing provides it, such as GNOME Keyring or KDE Wallet"));
+                Throws.TypeOf<SecretStoreUnavailableException>().With.Message.EqualTo("Secret Service couldn't read rclone-config: nothing provides it, such as GNOME Keyring or KWallet"));
         }
         finally
         {
@@ -243,7 +243,7 @@ public class SecretServiceTests
         var address = $"unix:path={Path.Combine(_folder, "none")}";
 
         Assert.That(() => new SecretService(_prefix, address).ReadAsync("rclone-config"),
-            Throws.TypeOf<SecretStoreUnavailableException>().With.Message.StartsWith($"Secret Service couldn't read rclone-config: D-Bus at {address} can't be reached. "));
+            Throws.TypeOf<SecretStoreUnavailableException>().With.Message.StartsWith($"Secret Service couldn't read rclone-config: D-Bus at {address} can't be reached: "));
     }
 
     private SecretService Store() => new(_prefix, _address);

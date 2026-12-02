@@ -1,22 +1,24 @@
 using System.Globalization;
-using System.Runtime.InteropServices;
 using OpenBackupManager.Core.Platform;
 using OpenBackupManager.Core.Protocol;
 
 namespace OpenBackupManager.Cli;
 
-// Before something that saves a secret, because Linux has no store until one is chosen. It asks only in a terminal,
-// so a script stops with what to set rather than waiting for an answer
+// Before obm remote add saves its first secret, because Linux has no store until one is chosen. Only the stores the
+// engine can use are offered, as it's what keeps them, and as a service it can see a different session from the shell's
 internal static class StoreChoice
 {
-    // Input is null with no terminal. Returns false when none was chosen, having said why
+    private const string Question = "Where should this device keep secrets?";
+
+    private static readonly string FileStore = SecretStoreKind.File.Name();
+
+    // Returns false when none was chosen, having said so
     public static async Task<bool> EnsureAsync(
         SecretsStatus secrets,
-        OSPlatform os,
+        Func<CancellationToken, Task<CheckSecretStoresResult>> check,
         Func<string, CancellationToken, Task<MigrateSecretsResult>> choose,
-        TextReader? input,
-        TextWriter output,
-        TextWriter error,
+        bool lingering,
+        Prompts prompts,
         CancellationToken cancellationToken)
     {
         if (secrets.Store is not null)
@@ -24,58 +26,127 @@ internal static class StoreChoice
             return true;
         }
 
-        List<string> names = [.. SecretStoreKinds.NamesOn(os)];
-        if (input is null)
+        var stores = (await check(cancellationToken)).Stores;
+        prompts.Say("This device has nowhere to keep secrets yet, such as the password that protects your remotes' connection details.");
+        prompts.Say("");
+        var unavailable = stores.Where(store => store.State == SecretStoreState.Unavailable && store.Store != FileStore).ToList();
+        var offered = stores.Where(store => store.State != SecretStoreState.Unavailable || store.Store == FileStore).ToList();
+        foreach (var store in unavailable)
         {
-            await NoneChosenAsync(names, error, cancellationToken);
+            prompts.Say($"{Label(store)} can't be used here: {store.Reason}.");
+            prompts.Say("");
+        }
+
+        foreach (var store in offered)
+        {
+            prompts.Say($"{Label(store)}: {SecretStoreKinds.Parse(store.Store)!.Value.Facts(CultureInfo.CurrentCulture)}");
+            prompts.Say("");
+        }
+
+        var (chosen, result) = offered.Count == 1
+            ? await FileAsync(offered[0], choose, prompts, cancellationToken)
+            : await ChooseAsync(offered, check, choose, prompts, cancellationToken);
+        if (chosen is null)
+        {
+            prompts.Say("Nothing was added.");
             return false;
         }
 
-        output.WriteLine("This device has nowhere to keep secrets yet, such as the password that protects your remotes' connection details.");
-        output.WriteLine();
-        for (var i = 0; i < names.Count; i++)
+        prompts.Say($"{Migrate.Moved(result!, chosen)}. To change that later, run obm secrets migrate.");
+        if (chosen == SecretStoreKind.SecretService.Name() && lingering)
         {
-            output.WriteLine(string.Create(
-                CultureInfo.InvariantCulture,
-                $"  {i + 1}. {names[i]}: {SecretStoreKinds.Parse(names[i])!.Value.Facts(CultureInfo.CurrentCulture)}"));
+            prompts.Say(SystemdService.LockedWhileSignedOut + ".");
         }
 
-        output.WriteLine();
-        while (true)
+        return true;
+    }
+
+    // The only store left, so it's asked about rather than chosen from a list of one
+    private static async Task<(string?, MigrateSecretsResult?)> FileAsync(
+        SecretStoreCheck file,
+        Func<string, CancellationToken, Task<MigrateSecretsResult>> choose,
+        Prompts prompts,
+        CancellationToken cancellationToken)
+    {
+        if (!await prompts.ConfirmAsync("Keep secrets in a file?", true, cancellationToken))
         {
-            output.Write($"Which? ({string.Join(" or ", Enumerable.Range(1, names.Count))}): ");
-            if (await input.ReadLineAsync(cancellationToken) is not { } answer)
-            {
-                output.WriteLine();
-                await NoneChosenAsync(names, error, cancellationToken);
-                return false;
-            }
+            return (null, null);
+        }
 
-            answer = answer.Trim();
-            var name = int.TryParse(answer, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= 1 && number <= names.Count
-                ? names[number - 1]
-                : names.Find(n => n == answer);
-            if (name is null)
-            {
-                continue;
-            }
-
-            try
-            {
-                output.WriteLine(Migrate.Moved(await choose(name, cancellationToken), name));
-                return true;
-            }
-            // Such as Secret Service with no default keyring, so another can be chosen
-            catch (EngineException e)
-            {
-                await error.WriteLineAsync("obm: " + e.Message, cancellationToken);
-            }
+        try
+        {
+            return (file.Store, await choose(file.Store, cancellationToken));
+        }
+        catch (EngineException e)
+        {
+            prompts.Error(e.Message);
+            return (null, null);
         }
     }
 
-    private static Task NoneChosenAsync(List<string> names, TextWriter error, CancellationToken cancellationToken) =>
-        error.WriteLineAsync(
-            $"obm: this device has nowhere to keep secrets yet. Choose where with {string.Join(" or ", names.Select(name => "obm secrets migrate " + name))}, "
-            + "or set secret-store in config.toml, then run this again",
-            cancellationToken);
+    // Starting on the OS's own store, with nothing to say it's the better one. One that's locked says so beside it,
+    // and choosing it says how to go on, as it'll work once it's unlocked. One refused is checked again, so a store
+    // locked since the list was made says so too
+    private static async Task<(string?, MigrateSecretsResult?)> ChooseAsync(
+        List<SecretStoreCheck> offered,
+        Func<CancellationToken, Task<CheckSecretStoresResult>> check,
+        Func<string, CancellationToken, Task<MigrateSecretsResult>> choose,
+        Prompts prompts,
+        CancellationToken cancellationToken)
+    {
+        string? error = null;
+        SecretStoreCheck? chosen = null;
+        while (true)
+        {
+            chosen = await prompts.ChooseAsync(
+                Question,
+                offered,
+                Label,
+                cancellationToken,
+                chosen,
+                note: store => store.State == SecretStoreState.Locked ? "locked" : null,
+                keep: false,
+                error: error);
+            error = null;
+            if (chosen.State == SecretStoreState.Locked)
+            {
+                chosen = await CheckAgainAsync(chosen);
+            }
+
+            if (chosen.State != SecretStoreState.Locked)
+            {
+                try
+                {
+                    var result = await choose(chosen.Store, cancellationToken);
+                    prompts.Answered(Question, Label(chosen));
+                    return (chosen.Store, result);
+                }
+                catch (EngineException e)
+                {
+                    error = e.Message;
+                    chosen = await CheckAgainAsync(chosen);
+                }
+            }
+
+            if (chosen.State == SecretStoreState.Locked)
+            {
+                error = $"{Label(chosen)}'s keyring is locked. Unlock it, then choose it again, or choose a file.";
+            }
+        }
+
+        // Every store, so each one's note is up to date. Returns the one chosen as it is now
+        async Task<SecretStoreCheck> CheckAgainAsync(SecretStoreCheck store)
+        {
+            var now = (await check(cancellationToken)).Stores;
+            offered = [.. offered.Select(offer => now.FirstOrDefault(again => again.Store == offer.Store) ?? offer)];
+            return offered.Find(offer => offer.Store == store.Store)!;
+        }
+    }
+
+    // Such as Secret Service, or A file
+    private static string Label(SecretStoreCheck store)
+    {
+        var title = SecretStoreKinds.Parse(store.Store)!.Value.Title();
+        return char.ToUpperInvariant(title[0]) + title[1..];
+    }
 }

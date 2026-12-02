@@ -108,14 +108,14 @@ public sealed class SecretService(string prefix, string? bus = null) : ISecretSt
     // what is the secret's name, or the saved secrets when listing them all
     private async Task<T> ConnectAsync<T>(string action, string what, Func<Keyring, Task<T>> use, CancellationToken cancellationToken)
     {
-        var address = (bus ?? SessionBus(Environment.GetEnvironmentVariable, NativeMethods.getuid())) ?? throw Unavailable(action, what, "there's no D-Bus session to reach it through. DBUS_SESSION_BUS_ADDRESS isn't set, and XDG_RUNTIME_DIR has no bus");
+        var address = (bus ?? SessionBus(Environment.GetEnvironmentVariable, NativeMethods.getuid())) ?? throw Unavailable(action, what, "there's no D-Bus session to reach it through, as DBUS_SESSION_BUS_ADDRESS isn't set and XDG_RUNTIME_DIR has no bus");
 
         try
         {
             using var connection = new DBusConnection(address);
             await connection.ConnectAsync().AsTask().WaitAsync(Timeout, cancellationToken);
             var keyring = await Keyring.DefaultAsync(connection, reason => Failed(action, what, reason), cancellationToken)
-                ?? throw Unavailable(action, what, "it has no default keyring. Secrets are only saved in the default one");
+                ?? throw Unavailable(action, what, "it has no default keyring, which is where secrets are saved. Set one in your keyring app, such as Passwords and Keys or KWallet Manager");
 
             // secret-tool reports one in a locked keyring as missing, so this checks first, and never asks to unlock it
             if (await keyring.LockedAsync())
@@ -127,11 +127,11 @@ public sealed class SecretService(string prefix, string? bus = null) : ISecretSt
         }
         catch (DBusErrorReplyException e) when (e.ErrorName == "org.freedesktop.DBus.Error.ServiceUnknown")
         {
-            throw Unavailable(action, what, "nothing provides it, such as GNOME Keyring or KDE Wallet", e);
+            throw Unavailable(action, what, "nothing provides it, such as GNOME Keyring or KWallet", e);
         }
         catch (DBusConnectFailedException e)
         {
-            throw Unavailable(action, what, $"D-Bus at {address} can't be reached. {e.Message}", e);
+            throw Unavailable(action, what, $"D-Bus at {address} can't be reached: {e.Message}", e);
         }
         catch (TimeoutException)
         {
@@ -176,14 +176,14 @@ public sealed class SecretService(string prefix, string? bus = null) : ISecretSt
         return escaped.ToString();
     }
 
-    private static InvalidOperationException Failed(string action, string name, string reason) =>
-        new($"Secret Service couldn't {action} {name}: {reason}");
+    private static SecretStoreFailedException Failed(string action, string name, string reason) =>
+        new($"Secret Service couldn't {action} {name}: {reason}", reason);
 
     private static SecretStoreUnavailableException Unavailable(string action, string name, string reason, Exception? innerException = null) =>
-        new($"Secret Service couldn't {action} {name}: {reason}", innerException);
+        new($"Secret Service couldn't {action} {name}: {reason}", reason, innerException);
 
     private static SecretStoreLockedException Locked(string action, string name, string reason) =>
-        new($"Secret Service couldn't {action} {name}: {reason}");
+        new($"Secret Service couldn't {action} {name}: {reason}", reason);
 
     // The default collection (the one secret-tool uses), through the calls the Secret Service API spec describes
     private sealed class Keyring(DBusConnection connection, string collection, Func<string, Exception> failed, CancellationToken cancellationToken)

@@ -111,7 +111,7 @@ Values
 :   `credential-manager` on Windows, `keychain` on macOS, `secret-service` on Linux, or `file` on any
 
 Default
-:   `credential-manager` on Windows and `keychain` on macOS. Linux has no default, so one has to be chosen
+:   `credential-manager` on Windows and `keychain` on macOS. Linux has no default, so `obm remote add` asks the first time
 
 Environment variable
 :   `OBM_SECRET_STORE`

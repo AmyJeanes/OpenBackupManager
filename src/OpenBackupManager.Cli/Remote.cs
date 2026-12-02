@@ -27,6 +27,17 @@ internal static class Remote
                 return 1;
             }
 
+            if (!await StoreChoice.EnsureAsync(
+                (await engine.StatusAsync(cancellationToken)).Secrets,
+                async ct => await engine.CheckSecretStoresAsync(ct),
+                engine.MigrateSecretsAsync,
+                OperatingSystem.IsLinux() && SystemdService.Lingering,
+                prompts,
+                cancellationToken))
+            {
+                return 1;
+            }
+
             var backends = (await engine.ListBackendsAsync(cancellationToken)).Backends;
             BackendInfo? backend = null;
             SetupStep? step = null;

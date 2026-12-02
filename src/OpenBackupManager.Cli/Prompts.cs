@@ -114,9 +114,10 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         string? hint = null,
         T? back = null,
         Func<T, string?>? note = null,
-        bool keep = true)
+        bool keep = true,
+        string? error = null)
         where T : class =>
-        ChooseInGroupsAsync(question, [new ChoiceGroup<T>(null, choices)], label, cancellationToken, defaultChoice, hint, back, note, keep);
+        ChooseInGroupsAsync(question, [new ChoiceGroup<T>(null, choices)], label, cancellationToken, defaultChoice, hint, back, note, keep, error);
 
     // The same, with each group's choices under its heading, which can't be chosen and the cursor passes over. Plain
     // says each heading as a line, numbering on through them, because it lists everything at once. An error is about

@@ -128,6 +128,35 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
     [LoggerMessage(Level = LogLevel.Information, Message = "Removed {Name} from the secret store because {Variable} sets it instead")]
     private partial void LogRemovedStoredCopy(string name, string variable);
 
+    // By listing what each holds, as moving to one checks it, so it never asks to unlock one. A store that fails counts
+    // as unavailable, such as Secret Service not answering, because nothing could be kept there either
+    internal async Task<IReadOnlyList<SecretStoreCheck>> CheckAsync(CancellationToken cancellationToken)
+    {
+        List<SecretStoreCheck> checks = [];
+        foreach (var name in SecretStoreKinds.NamesOn(CurrentOS.Platform))
+        {
+            try
+            {
+                await StoreFor(SecretStoreKinds.Parse(name)!.Value).ListAsync(cancellationToken);
+                checks.Add(new(name, SecretStoreState.Usable));
+            }
+            catch (SecretStoreLockedException e)
+            {
+                checks.Add(new(name, SecretStoreState.Locked, e.Reason));
+            }
+            catch (SecretStoreException e)
+            {
+                checks.Add(new(name, SecretStoreState.Unavailable, e.Reason));
+            }
+            catch (Exception e) when (e is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                checks.Add(new(name, SecretStoreState.Unavailable, e.Message));
+            }
+        }
+
+        return checks;
+    }
+
     // Each is copied and read back before the setting changes, and only then removed from the old store, so wherever
     // this stops, the setting points to a store holding them all. Until the setting changes, a failure puts the new
     // store back as it was, including anything this home already had there

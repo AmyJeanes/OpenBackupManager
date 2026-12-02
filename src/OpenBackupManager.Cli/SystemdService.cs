@@ -20,8 +20,8 @@ internal sealed class SystemdService(
 
     // For when secrets are in Secret Service and the engine runs with lingering on, or could
     public const string LockedWhileSignedOut =
-        "Secret Service, where your secrets are kept, is locked while you're not signed in with your password. The engine can't read them then. "
-        + "To keep them in a file only you can read instead, run obm secrets migrate file";
+        "Secret Service, where your secrets are kept, is locked while you're not signed in with your password, so backups wait until it's unlocked. "
+        + "To keep them in a file instead, run obm secrets migrate file";
 
     // Where systemd looks for the user's own units, by its own XDG_CONFIG_HOME rather than one set only in the shell
     private string ConfigFolder =>

@@ -37,7 +37,7 @@ public static class Settings
             Values = "`credential-manager` on Windows, `keychain` on macOS, `secret-service` on Linux, or `file` on any",
             Choices = [.. SecretStoreKinds.NamesOn(CurrentOS.Platform)],
             Default = "The OS's own store",
-            DefaultInFull = "`credential-manager` on Windows and `keychain` on macOS. Linux has no default, so one has to be chosen",
+            DefaultInFull = "`credential-manager` on Windows and `keychain` on macOS. Linux has no default, so `obm remote add` asks the first time",
             Example = "\"file\"",
             Notes = "`file` keeps them in `secrets.json`, in the engine's own folder (see [Files and folders](files.md)), "
                 + "protected by nothing but its permissions, for when the OS's store can't be used, such as on a server or over SSH. "

@@ -241,6 +241,56 @@ public class SecretsTests
         Assert.That(secrets.Chosen, Is.Null);
     }
 
+    [Test]
+    public async Task Check_SaysEachStoreCanBeUsed()
+    {
+        var secrets = SecretsWith("");
+
+        Assert.That(
+            await secrets.CheckAsync(CancellationToken.None),
+            Is.EqualTo((SecretStoreCheck[])[new(OSStore.Name(), SecretStoreState.Usable), new("file", SecretStoreState.Usable)]));
+    }
+
+    // With only why, as the store's name is said beside it
+    [Test]
+    public async Task Check_ALockedStore_SaysSo()
+    {
+        var secrets = SecretsWith("");
+        _os.ListingFails = new SecretStoreLockedException("Secret Service couldn't list the saved secrets: the keyring is locked", "the keyring is locked");
+
+        Assert.That(
+            (await secrets.CheckAsync(CancellationToken.None))[0],
+            Is.EqualTo(new SecretStoreCheck(OSStore.Name(), SecretStoreState.Locked, "the keyring is locked")));
+    }
+
+    // Nothing could be kept in one that failed either, such as one that didn't answer
+    [TestCase("unavailable")]
+    [TestCase("failed")]
+    public async Task Check_AStoreThatCantBeUsed_SaysWhy(string how)
+    {
+        var secrets = SecretsWith("");
+        _os.ListingFails = how == "unavailable"
+            ? new SecretStoreUnavailableException("Secret Service couldn't list the saved secrets: nothing provides it", "nothing provides it")
+            : new SecretStoreFailedException("Secret Service couldn't list the saved secrets: nothing provides it", "nothing provides it");
+
+        Assert.That(
+            await secrets.CheckAsync(CancellationToken.None),
+            Is.EqualTo((SecretStoreCheck[])[
+                new(OSStore.Name(), SecretStoreState.Unavailable, "nothing provides it"),
+                new("file", SecretStoreState.Usable)]));
+    }
+
+    [Test]
+    public async Task Check_AnyOtherFailure_SaysItsMessage()
+    {
+        var secrets = SecretsWith("");
+        _os.FailListing = true;
+
+        Assert.That(
+            (await secrets.CheckAsync(CancellationToken.None))[0],
+            Is.EqualTo(new SecretStoreCheck(OSStore.Name(), SecretStoreState.Unavailable, "couldn't list them")));
+    }
+
     // Not OBM_SECRET_STORE, which never reaches the engine a service starts
     [Test]
     public void NothingChosen_UsingSecrets_SaysToSetSecretStore()
@@ -449,6 +499,8 @@ public class SecretsTests
 
         public bool FailListing { get; set; }
 
+        public Exception? ListingFails { get; set; }
+
         // Listed, but read as missing
         public string? Unreadable { get; set; }
 
@@ -477,6 +529,11 @@ public class SecretsTests
             if (FailListing)
             {
                 throw new InvalidOperationException("couldn't list them");
+            }
+
+            if (ListingFails is not null)
+            {
+                throw ListingFails;
             }
 
             string[] names = [.. Secrets.Keys.Order(StringComparer.Ordinal)];

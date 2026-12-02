@@ -110,6 +110,10 @@ public sealed class EngineClient : IDisposable
             cancellationToken,
             limited: false);
 
+    // Not limited, because a store that doesn't answer is waited for, such as Secret Service for 30 s
+    public Task<CheckSecretStoresResult> CheckSecretStoresAsync(CancellationToken cancellationToken) =>
+        CallAsync(EngineProtocol.CheckSecretStores, null, ProtocolJson.Default.CheckSecretStoresResult, cancellationToken, limited: false);
+
     public Task<ReloadConfigResult> ReloadConfigAsync(CancellationToken cancellationToken) =>
         CallAsync(EngineProtocol.ReloadConfig, null, ProtocolJson.Default.ReloadConfigResult, cancellationToken);
 

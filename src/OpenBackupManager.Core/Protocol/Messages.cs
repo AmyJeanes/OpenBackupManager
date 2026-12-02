@@ -16,6 +16,7 @@ public static class EngineProtocol
     public const string Status = "status";
     public const string Stop = "stop";
     public const string MigrateSecrets = "migrateSecrets";
+    public const string CheckSecretStores = "checkSecretStores";
     public const string ReloadConfig = "reloadConfig";
     public const string RetryRemote = "retryRemote";
     public const string ListBackends = "listBackends";
@@ -102,6 +103,23 @@ public sealed record MigrateSecretsParams(string Store);
 // From is the store they were in, as secret-store names it, or null when none was chosen. When it's the store asked
 // for, nothing was moved. Left names the secrets that couldn't be removed from it. File is the file store's path
 public sealed record MigrateSecretsResult(int Moved, IReadOnlyList<string> Left, string File, string? From = null);
+
+// Each store this OS has, as secret-store names it, and whether the engine can use it now, by listing what it holds,
+// which never asks to unlock it. Reason says why one can't, such as that nothing provides Secret Service
+public sealed record CheckSecretStoresResult(IReadOnlyList<SecretStoreCheck> Stores);
+
+public sealed record SecretStoreCheck(string Store, SecretStoreState State, string? Reason = null);
+
+public enum SecretStoreState
+{
+    Usable,
+
+    // Not on this device, or not answering, so nothing can be kept there
+    Unavailable,
+
+    // There, but it can't be used until it's unlocked
+    Locked,
+}
 
 // Starts a remote again that's stopped trying, or tries now one that's waiting to
 public sealed record RetryRemoteParams(string Id);
@@ -289,6 +307,7 @@ public sealed record CrashResult;
         typeof(CamelCaseEnumConverter<RemoteReason>),
         typeof(CamelCaseEnumConverter<RootFolderState>),
         typeof(CamelCaseEnumConverter<FolderLevel>),
+        typeof(CamelCaseEnumConverter<SecretStoreState>),
     ])]
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(RpcRequest))]
@@ -301,6 +320,7 @@ public sealed record CrashResult;
 [JsonSerializable(typeof(StopResult))]
 [JsonSerializable(typeof(MigrateSecretsParams))]
 [JsonSerializable(typeof(MigrateSecretsResult))]
+[JsonSerializable(typeof(CheckSecretStoresResult))]
 [JsonSerializable(typeof(ReloadConfigResult))]
 [JsonSerializable(typeof(RetryRemoteParams))]
 [JsonSerializable(typeof(RetryRemoteResult))]
