@@ -278,7 +278,7 @@ internal sealed partial class Setups(
 
 // One remote's setup, which belongs to the connection that started it, and ends with it: rclone's questions, then
 // our own
-internal sealed class Setup(
+internal sealed partial class Setup(
     Setups setups,
     string id,
     SetupRemoteParams start,
@@ -507,7 +507,7 @@ internal sealed class Setup(
         }
 
         SignedIn();
-        await NextAsync(await step, cancellationToken);
+        await SignedInNextAsync(step, cancellationToken);
 
         void SignedIn()
         {
@@ -529,8 +529,34 @@ internal sealed class Setup(
         }
     }
 
-    private async Task RcloneDoneAsync(CancellationToken cancellationToken) =>
-        await NextAsync(await _step!.WaitAsync(cancellationToken), cancellationToken);
+    private Task RcloneDoneAsync(CancellationToken cancellationToken) => SignedInNextAsync(_step!, cancellationToken);
+
+    // A browser that came back without a sign-in, such as when it was refused, asks rclone's question before it again,
+    // saying why, as the sign-in page says to go back and try again. Anything else still ends the setup
+    private async Task SignedInNextAsync(Task<Rclone.SetupQuestion?> step, CancellationToken cancellationToken)
+    {
+        Rclone.SetupQuestion? next;
+        try
+        {
+            next = await step.WaitAsync(cancellationToken);
+        }
+        catch (EngineException e) when (NotSignedIn(e) is { } why && _given.Count > 1 && _given.ElementAt(1).Asked.Name != SetupQuestion.RemoteName)
+        {
+            _given.Pop();
+            await _given.Pop().BackAsync(cancellationToken);
+            Question = Question! with { Error = $"Couldn't sign in: {why}" };
+            return;
+        }
+
+        await NextAsync(next, cancellationToken);
+    }
+
+    // rclone's words for it, with the provider's error after its own "No code returned by remote server"
+    private static string? NotSignedIn(EngineException e) =>
+        e.InnerException is RcloneException && SignInRefused().Match(e.InnerException.Message) is { Success: true } refused ? refused.Groups["why"].Value : null;
+
+    [GeneratedRegex(@"\nDescription: (?:No code returned by remote server: )?(?<why>[^\n]+)\nHelp:")]
+    private static partial Regex SignInRefused();
 
     // rclone often suggests only the answer that changes something, such as true alone for local's nounc (false unless
     // changed), so the default is added. A yes or no always has both, because nothing else is taken

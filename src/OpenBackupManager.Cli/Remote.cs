@@ -442,9 +442,9 @@ internal static class Remote
     private static readonly SetupChoice GoBack = new("", "Back");
 
     // Only once rclone's past it, whether straight after the browser or once it's checked the account, because the
-    // browser's part being over doesn't mean it worked
+    // browser's part being over doesn't mean it worked. Not when it's asked again with why it didn't
     internal static bool SignedIn(SetupQuestion answered, SetupStep next) =>
-        answered.Name is SetupQuestion.SignIn or SetupQuestion.SignInDone && next.Question?.Name != SetupQuestion.SignInDone;
+        answered.Name is SetupQuestion.SignIn or SetupQuestion.SignInDone && next.Question is not { Name: SetupQuestion.SignInDone } and not { Error: not null };
 
     // Only for the answers the engine takes a while over, because a spinner for the rest would just flicker
     private static string? Waiting(SetupQuestion question, string answer) => question.Name switch

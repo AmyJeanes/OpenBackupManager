@@ -342,6 +342,14 @@ public class RemoteTests
     public void SignedIn_IsSaid_OnceItsKnown(string answered, string? next, bool said) =>
         Assert.That(Remote.SignedIn(Own(answered), new SetupStep(next is null ? null : Own(next))), Is.EqualTo(said));
 
+    // As the question before is asked again, saying why, such as when it was refused in the browser
+    [TestCase(SetupQuestion.SignIn)]
+    [TestCase(SetupQuestion.SignInDone)]
+    public void SignedIn_IsntSaid_WhenItDidnt(string answered) =>
+        Assert.That(
+            Remote.SignedIn(Own(answered), new SetupStep(Own("config_is_local") with { Error = "Couldn't sign in: access_denied" })),
+            Is.False);
+
     private static SetupQuestion Own(string name) => new(name, "", "", [], Required: false, IsPassword: false, Exclusive: false, "string");
 
     // At a typed question, a choice or yes or no, plain too. Said once, before the first that can

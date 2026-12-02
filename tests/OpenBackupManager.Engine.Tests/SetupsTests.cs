@@ -1303,9 +1303,9 @@ public class SetupsTests
         }
     }
 
-    // It ends with why, though the browser's part may be seen to be over first
+    // As the sign-in page says to go back and try again, though the browser's part may be seen to be over first
     [Test]
-    public async Task ASignInRefusedInTheBrowser_EndsIt()
+    public async Task ASignInRefusedInTheBrowser_AsksTheQuestionBeforeAgain_SayingWhy()
     {
         await StartAsync();
         using var client = await ConnectAsync();
@@ -1318,7 +1318,17 @@ public class SetupsTests
         // As Microsoft sends the browser back when access is refused
         using var refused = await browser.GetAsync($"http://127.0.0.1:53682/?state={state}&error=access_denied&error_description=refused");
 
-        Assert.That(async () => await waiting.WaitAsync(Timeout), Throws.TypeOf<EngineException>());
+        var again = await waiting.WaitAsync(Timeout);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(again.Question?.Name, Is.EqualTo("config_is_local"));
+            Assert.That(again.Question?.Error, Is.EqualTo("Couldn't sign in: access_denied: refused"));
+            Assert.That(again.Question?.Previous, Is.EqualTo("true"));
+            Assert.That(
+                (await client.AnswerSetupAsync("work", "true", CancellationToken.None).WaitAsync(Timeout)).Question?.Name,
+                Is.EqualTo(SetupQuestion.SignIn));
+        }
 
         async Task<SetupStep> PastSignInAsync()
         {
