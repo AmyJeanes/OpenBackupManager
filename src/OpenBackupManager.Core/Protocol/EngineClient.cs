@@ -117,12 +117,14 @@ public sealed class EngineClient : IDisposable
     public Task<ReloadConfigResult> ReloadConfigAsync(CancellationToken cancellationToken) =>
         CallAsync(EngineProtocol.ReloadConfig, null, ProtocolJson.Default.ReloadConfigResult, cancellationToken);
 
+    // Not limited, because the engine answers once the remote's rclone has started, which it waits 30 s for
     public Task<RetryRemoteResult> RetryRemoteAsync(string id, CancellationToken cancellationToken) =>
         CallAsync(
             EngineProtocol.RetryRemote,
             JsonSerializer.SerializeToElement(new RetryRemoteParams(id), ProtocolJson.Default.RetryRemoteParams),
             ProtocolJson.Default.RetryRemoteResult,
-            cancellationToken);
+            cancellationToken,
+            limited: false);
 
     // Not limited, because the engine's first answer waits on starting rclone to ask it
     public Task<ListBackendsResult> ListBackendsAsync(CancellationToken cancellationToken) =>
@@ -163,12 +165,14 @@ public sealed class EngineClient : IDisposable
             cancellationToken,
             limited: false);
 
+    // Not limited, because the engine answers once the setup's rclone has stopped, which can take a few seconds
     public Task CancelSetupAsync(string id, CancellationToken cancellationToken) =>
         CallAsync(
             EngineProtocol.CancelSetup,
             JsonSerializer.SerializeToElement(new CancelSetupParams(id), ProtocolJson.Default.CancelSetupParams),
             ProtocolJson.Default.CancelSetupResult,
-            cancellationToken);
+            cancellationToken,
+            limited: false);
 
     // Returns once the engine has closed the connection. It does that as it stops
     public async Task StopAsync(string reason, CancellationToken cancellationToken)
