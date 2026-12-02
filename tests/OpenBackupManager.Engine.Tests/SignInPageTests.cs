@@ -13,6 +13,8 @@ public class SignInPageTests
             Assert.That(page, Does.Not.Contain('\n').And.Not.Contain('\r'));
             Assert.That(page, Does.Contain("<h1>Signed in to Google Drive</h1>").And.Contain("<h1>Couldn't sign in to Google Drive</h1>"));
             Assert.That(page, Does.Not.Contain("{type}"));
+            // Inline, as the page is served from this computer
+            Assert.That(page, Does.Contain("<link rel=\"icon\" href=\"data:image/svg+xml,"));
         }
     }
 
