@@ -31,6 +31,7 @@ internal static class Remote
             BackendInfo? backend = null;
             SetupStep? step = null;
             Task? cancelling = null;
+            var reset = false;
             while (step is null)
             {
                 backend = await ChooseTypeAsync(backends, backend, prompts, cancellationToken);
@@ -42,7 +43,27 @@ internal static class Remote
                     continue;
                 }
 
-                (step, cancelling) = await SetUpAsync(engine, new SetupRemoteParams(backend.Type, id, Advanced: advanced), cancelling, prompts, cancellationToken);
+                var start = new SetupRemoteParams(backend.Type, id, StartAfresh: reset, Advanced: advanced);
+                try
+                {
+                    (step, cancelling) = await SetUpAsync(engine, start, cancelling, prompts, cancellationToken);
+                }
+                catch (EngineException e) when (e.Problem == EngineProblem.NoConfigPassword)
+                {
+                    switch (await ResetAsync(e.Message, prompts, cancellationToken))
+                    {
+                        case false:
+                            prompts.Say("Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine.");
+                            return 1;
+                        case null:
+                            prompts.Erase(chosen);
+                            continue;
+                    }
+
+                    reset = true;
+                    (step, cancelling) = await SetUpAsync(engine, start with { StartAfresh = true }, cancelling, prompts, cancellationToken);
+                }
+
                 if (step is null)
                 {
                     prompts.Erase(chosen);
@@ -51,6 +72,12 @@ internal static class Remote
 
             // 0 even when it couldn't start, because it's added, and obm status --json tells scripts how it's going
             var (said, isWarning) = Added(step.Remote!, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
+            if (reset)
+            {
+                var status = await engine.StatusAsync(cancellationToken);
+                said += SetUpAgain([.. status.Remotes.Where(remote => remote.State == RemoteState.NeedsSetup && remote.Id != step.Remote!.Id)]);
+            }
+
             if (isWarning)
             {
                 prompts.SayAsWarning(said);
@@ -159,6 +186,40 @@ internal static class Remote
             prompts.EscGoesBack = false;
         }
     }
+
+    // When the password for the other remotes' connection details is gone, as only a new one lets this one be set up.
+    // No by default, because bringing the store back keeps them. Null for Esc, back to the type, as every type's asked
+    internal static async Task<bool?> ResetAsync(string refused, Prompts prompts, CancellationToken cancellationToken)
+    {
+        prompts.Error(refused);
+        prompts.Say("");
+        prompts.Warn("Resetting deletes their connection details, and each is set up again with obm remote add --id <id>, signing in again");
+        prompts.Say("");
+        prompts.Say("Your backups stay on the remotes as they are. To keep the connection details, bring back the store the password was in "
+            + $"instead: {AppLinks.Guide("files/#lost-config-password")}");
+        prompts.Tip("Press Esc to go back to the question before.");
+        prompts.EscGoesBack = true;
+        try
+        {
+            return await prompts.ConfirmAsync("Reset your remotes' connection details?", false, cancellationToken);
+        }
+        catch (GoingBackException)
+        {
+            return null;
+        }
+        finally
+        {
+            prompts.EscGoesBack = false;
+        }
+    }
+
+    // After resetting, the ones whose connection details were deleted, and any others that needed it already
+    internal static string SetUpAgain(IReadOnlyList<RemoteStatus> remotes) => remotes switch
+    {
+        [] => "",
+        [var only] => $" Set up {only.Name} again with obm remote add --id {only.Id}.",
+        _ => $" Set up {string.Join(", ", remotes.Select(remote => remote.Name).SkipLast(1))} and {remotes[^1].Name} again with obm remote add --id <id>.",
+    };
 
     // The last step, or none when its first question goes back. That's to the type of remote, which is ours to ask, so
     // the setup's cancelled, and another's started once it's chosen again. Cancelling stops its rclone, which takes a

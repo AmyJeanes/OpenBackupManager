@@ -883,6 +883,87 @@ public class RemoteTests
 
     private static readonly ConsoleKeyInfo Up = new('\0', ConsoleKey.UpArrow, shift: false, alt: false, control: false);
 
+    // Only a new password lets it be set up, which leaves the others' connection details unreadable
+    [Test]
+    public async Task WithoutTheConfigPassword_Resetting_SetsItUp_AndSaysWhichToSetUpAgain()
+    {
+        var unreadable = EncryptedConfig("onedrive");
+        var target = Path.Combine(_home, "files");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("started, process");
+        using var console = new TestConsole().Interactive().Width(300);
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+        // Reset your remotes' connection details? Yes
+        console.Input.PushTextWithEnter("y");
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushTextWithEnter(target);
+        console.Input.PushKey(ConsoleKey.Enter);
+        var error = new StringWriter();
+
+        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            Assert.That(console.Output, Does.Contain(
+                "Error: The password for your remotes' connection details isn't in the secret store, so onedrive (onedrive) can't connect\n\n"
+                + "Warning: Resetting deletes their connection details, and each is set up again with obm remote add --id <id>, signing in again\n\n"
+                + "Your backups stay on the remotes as they are. To keep the connection details, bring back the store the password was in instead: "
+                + AppLinks.Guide("files/#lost-config-password") + "\n"));
+            Assert.That(console.Output, Does.Contain("Reset your remotes' connection details?"));
+            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local Disk\". Set up onedrive again with obm remote add --id onedrive.\n"));
+            Assert.That(File.Exists(unreadable), Is.False);
+        }
+    }
+
+    // As bringing the store back keeps them. Esc goes back to the type, which is refused the same
+    [Test]
+    public async Task WithoutTheConfigPassword_NotResetting_AddsNothing([Values] bool back)
+    {
+        var unreadable = EncryptedConfig("onedrive");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("started, process");
+        using var console = new TestConsole().Interactive().Width(300);
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+        if (back)
+        {
+            console.Input.PushKey(ConsoleKey.Escape);
+            // What type of remote is it? Started on a folder
+            console.Input.PushKey(ConsoleKey.Enter);
+        }
+
+        // Reset your remotes' connection details? The default no
+        console.Input.PushKey(ConsoleKey.Enter);
+        var error = new StringWriter();
+
+        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1), error.ToString() + console.Output);
+            Assert.That(error.ToString(), Is.Empty);
+            Assert.That(console.Output.Split("so onedrive (onedrive) can't connect").Length - 1, Is.EqualTo(back ? 2 : 1));
+            Assert.That(console.Output, Does.EndWith(
+                "Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine.\n"));
+            Assert.That(File.Exists(unreadable), Is.True);
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Not.Contain("id = \"local\""));
+        }
+    }
+
+    // As by a password that's no longer in the secret store
+    private string EncryptedConfig(string id)
+    {
+        var folder = Path.Combine(AppPaths.InHome(_home).State, "rclone");
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, id + ".conf");
+        File.WriteAllText(file, "RCLONE_ENCRYPT_V0:\nunreadable\n");
+        return file;
+    }
+
     [Test]
     public async Task Add_WithoutATerminal_SaysSo()
     {

@@ -644,13 +644,15 @@ public class RemotesTests
         await EncryptedConfigAsync("photos", "password");
         // Taken out of config.toml, so no longer one to set up again
         await EncryptedConfigAsync("old", "password");
+        await File.WriteAllTextAsync(_home.ConfigFile, (await File.ReadAllTextAsync(_home.ConfigFile)).Replace("name = \"onedrive\"", "name = \"Personal\""));
         using var engine = EngineHost.Build(_home);
         var config = engine.Services.GetRequiredService<RcloneConfig>();
 
         Assert.That(() => config.PasswordForSetupAsync("work", startAfresh: false, CancellationToken.None),
             Throws.TypeOf<EngineException>()
                 .With.Property(nameof(EngineException.Problem)).EqualTo(EngineProblem.NoConfigPassword)
-                .And.Message.StartsWith("The password for the rclone config isn't in the secret store, so onedrive, photos can't be read."));
+                .And.Message.EqualTo(
+                    "The password for your remotes' connection details isn't in the secret store, so Personal (onedrive) and photos (photos) can't connect"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(await config.ReadPasswordAsync(CancellationToken.None), Is.Null);

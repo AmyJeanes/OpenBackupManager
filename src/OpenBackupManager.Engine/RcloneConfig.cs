@@ -36,14 +36,15 @@ internal sealed class RcloneConfig(AppPaths paths, Secrets secrets, ConfigWatche
             if (ExistingFolder(paths) is { } folder)
             {
                 var others = Directory.EnumerateFiles(folder, "*.conf").Where(file => file != FileFor(remoteId) && RcloneConfigFile.IsEncrypted(file)).ToList();
-                var kept = others.Select(Path.GetFileNameWithoutExtension).Where(id => config.Config.Remotes.Any(remote => remote.Id == id)).ToList();
+                var ids = others.Select(Path.GetFileNameWithoutExtension).ToHashSet();
+                var kept = config.Config.Remotes.Where(remote => ids.Contains(remote.Id)).OrderBy(remote => remote.Id, StringComparer.Ordinal).ToList();
                 if (kept.Count > 0 && !startAfresh)
                 {
-                    var names = kept.Order(StringComparer.Ordinal);
+                    var names = kept.Select(remote => $"{remote.Name} ({remote.Id})").ToList();
+                    var listed = names.Count == 1 ? names[0] : $"{string.Join(", ", names[..^1])} and {names[^1]}";
                     throw new EngineException(
                         EngineProblem.NoConfigPassword,
-                        $"The password for the rclone config isn't in the secret store, so {string.Join(", ", names)} can't be read. Bring back "
-                        + $"the store it was in, or start afresh, setting them all up again. See {AppLinks.Guide("files/#lost-config-password")}");
+                        $"The password for your remotes' connection details isn't in the secret store, so {listed} can't connect");
                 }
 
                 foreach (var file in others)

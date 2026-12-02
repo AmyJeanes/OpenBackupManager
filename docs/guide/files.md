@@ -58,10 +58,10 @@ If `--home <folder>` was given, or the `OBM_HOME` environment variable is set, e
 
 ### When the password for your remotes is gone {#lost-config-password}
 
-If the password that protects your remotes' connection details isn't with your secrets any more, such as after [`secret-store`](settings.md#secret-store) was changed by hand or the store was reset, each remote needs setting up, and setting one up asks whether to start afresh. Either:
+If the password that protects your remotes' connection details isn't with your secrets any more, such as after [`secret-store`](settings.md#secret-store) was changed by hand or the store was reset, each remote needs setting up, and setting one up asks whether to reset your remotes' connection details. Either:
 
 - Bring the password back, and your remotes carry on as they were: change `secret-store` back, restore `secrets.json` from a backup, or, if you know the password, give it in `OBM_RCLONE_CONFIG_SECRET` or a file named in `OBM_RCLONE_CONFIG_SECRET_FILE`, as [Docker](docker.md#moving-the-password) does. Then run `obm remote retry` for each remote, or restart the engine. A changed environment variable needs a restart.
-- Or start afresh: every remote's connection details are deleted, and each is set up again, signing in again. What's already backed up isn't touched.
+- Or reset them: every remote's connection details are deleted, and each is set up again with `obm remote add --id <id>`, signing in again. Your backups stay on the remotes as they are.
 
 ## Logs
 

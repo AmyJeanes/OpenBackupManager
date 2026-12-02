@@ -289,7 +289,8 @@ public class SetupsTests
 
         Assert.That(
             () => client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None),
-            Throws.TypeOf<EngineException>().With.Property(nameof(EngineException.Problem)).EqualTo(EngineProblem.NoConfigPassword));
+            Throws.TypeOf<EngineException>().With.Property(nameof(EngineException.Problem)).EqualTo(EngineProblem.NoConfigPassword)
+                .And.Message.EndsWith("so work (work) can't connect"));
         var afresh = await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS", StartAfresh: true), CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
