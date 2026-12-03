@@ -443,7 +443,8 @@ internal sealed partial class Setup(
             answer = defaulted.Default;
         }
 
-        var asked = Question!;
+        // Without why it was asked again, so going back to it once this answer's taken doesn't say so again
+        var asked = Question! with { Error = null };
         var here = await Setups.RcloneAsync(Id, () => remoteSetup.HereAsync(cancellationToken));
         _given.Push(new Given(asked, answer, async backCancellation =>
         {
@@ -698,7 +699,8 @@ internal sealed partial class Setup(
     // No, from RootConfirm, goes back to the root as Back would
     private async Task AnswerOwnAsync(string answer, CancellationToken cancellationToken)
     {
-        var (asked, at) = (Question!, _own);
+        // Without why it was asked again, so going back to it once this answer's taken doesn't say so again
+        var (asked, at) = (Question! with { Error = null }, _own);
         var answered = await own[_own].AnswerAsync(answer, cancellationToken);
         // Ours take rclone's errors as the answer's fault, so they'd be asked forever with nothing to reach the remote
         if (rcd.HasExited)

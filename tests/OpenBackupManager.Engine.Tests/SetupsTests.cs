@@ -550,6 +550,27 @@ public class SetupsTests
         Assert.That(await File.ReadAllTextAsync(_home.ConfigFile), Does.EndWith($"root = \"{full}/\"\n"));
     }
 
+    // Without the error from when it was asked again, as the answer that followed was taken
+    [Test]
+    public async Task GoingBackToAQuestionAskedAgain_DoesntSayItsErrorAgain()
+    {
+        Directory.CreateDirectory(Target);
+        var full = Target.Replace('\\', '/');
+        using var client = await LocalAsync();
+        var again = await client.AnswerSetupAsync("nas", "Backups", CancellationToken.None);
+        await client.AnswerSetupAsync("nas", full, CancellationToken.None);
+
+        var back = await client.BackSetupAsync("nas", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(again.Question?.Error, Is.Not.Null);
+            Assert.That(back.Question?.Name, Is.EqualTo(SetupQuestion.Root));
+            Assert.That(back.Question?.Previous, Is.EqualTo(full));
+            Assert.That(back.Question?.Error, Is.Null);
+        }
+    }
+
     // As anything else is from the folder the engine started in, not the same for a service, the app and a shell
     [TestCase("Backups")]
     [TestCase("")]
