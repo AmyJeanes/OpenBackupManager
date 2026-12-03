@@ -248,6 +248,31 @@ public class PromptsTests
         Assert.That(_console.Output, Does.StartWith("To tell [them] apart.\nName (OneDrive): Work"));
     }
 
+    // Such as rclone authorize's command, which pasted from folded lines would run without what was folded off
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task AHintsIndentedLine_IsntFolded(bool plain)
+    {
+        _console.Width(40);
+        _console.Input.PushTextWithEnter("token");
+        var command = "    rclone authorize \"onedrive\" \"" + new string('x', 60) + "\"";
+
+        await Prompts(plain).AskAsync("Paste it", None, hint: "On a device with a web browser, run this:\n\n" + command);
+
+        Assert.That(_console.Output, Does.Contain("\n" + command + "\n"));
+    }
+
+    [Test]
+    public void ALineToCopy_IsntFolded()
+    {
+        _console.Width(40);
+        var link = "https://login.example.com/authorize?client_id=" + new string('x', 60);
+
+        Prompts(plain: false).SayToCopy(link);
+
+        Assert.That(_console.Output, Is.EqualTo(link + "\n"));
+    }
+
     // A screen reader would read each * aloud
     [TestCase(false, "******")]
     [TestCase(true, "")]
@@ -381,6 +406,20 @@ public class PromptsTests
         var said = prompts.Here();
         _console.Input.PushTextWithEnter("abcdefghijklmnopq");
         await prompts.AskAsync("Name", None);
+
+        prompts.Erase(said);
+
+        Assert.That(_console.Output, Does.EndWith("\u001b[3A\r\u001b[J"));
+    }
+
+    // Over the rows the terminal wraps it to, 25 characters over three
+    [Test]
+    public void Erasing_TakesBackALineToCopy()
+    {
+        _console.EmitAnsiSequences().Width(10);
+        var prompts = Prompts(plain: false);
+        var said = prompts.Here();
+        prompts.SayToCopy("https://example.com/abcde");
 
         prompts.Erase(said);
 

@@ -1,5 +1,6 @@
 using System.Text;
 using Spectre.Console;
+using Spectre.Console.Rendering;
 
 namespace OpenBackupManager.Cli;
 
@@ -55,6 +56,9 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     public bool CanDrawSymbols => console.Profile.Capabilities.Unicode;
 
     public void Say(string text) => _keys.WriteLine(text);
+
+    // Such as a link, on one line however long, because Spectre would fold it with line breaks that copy with it
+    public void SayToCopy(string text) => _keys.Write(new Unfolded(text, Style.Plain));
 
     // A spinner while it waits, or the line once in plain, because that's how Spectre's status prints without ANSI.
     // After is how long to wait first, for work that's often quick, so its spinner doesn't flicker
@@ -336,7 +340,18 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     {
         if (hint is not null && _hinted.Add(question + "\n" + hint))
         {
-            _keys.MarkupLine($"[grey]{Markup.Escape(hint)}[/]");
+            // An indented line is one to copy, such as the command for rclone authorize
+            foreach (var line in hint.ReplaceLineEndings("\n").Split('\n'))
+            {
+                if (line.StartsWith(' ') || line.StartsWith('\t'))
+                {
+                    _keys.Write(new Unfolded(line, new Style(Color.Grey)));
+                }
+                else
+                {
+                    _keys.MarkupLine($"[grey]{Markup.Escape(line)}[/]");
+                }
+            }
         }
     }
 
@@ -363,3 +378,11 @@ internal sealed record Said(int Rows, IReadOnlySet<string> Hinted);
 // Choices under a heading, or none
 internal sealed record ChoiceGroup<T>(T? Heading, IReadOnlyList<T> Choices)
     where T : class;
+
+// A line written as it is, for the terminal to wrap, which copies back as one line
+internal sealed class Unfolded(string text, Style style) : IRenderable
+{
+    public Measurement Measure(RenderOptions options, int maxWidth) => new(text.Length, text.Length);
+
+    public IEnumerable<Segment> Render(RenderOptions options, int maxWidth) => [new Segment(text, style), Segment.LineBreak];
+}

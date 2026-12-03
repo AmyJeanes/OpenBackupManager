@@ -386,7 +386,7 @@ internal static class Remote
                 var link = question.Link!.ToString();
                 var opened = Browser.CanOpen(environment) && Browser.TryOpen(link);
                 prompts.Say(opened ? "Continue in your browser to sign in. If it didn't open, go to:" : "Couldn't open your browser. Open this link to sign in:");
-                prompts.Say(link);
+                prompts.SayToCopy(link);
                 return "";
             case SetupQuestion.SignInDone:
                 return "";
