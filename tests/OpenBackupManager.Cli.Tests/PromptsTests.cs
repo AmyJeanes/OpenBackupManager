@@ -281,10 +281,16 @@ public class PromptsTests
     {
         _console.Input.PushText("b");
         _console.Input.PushKey(ConsoleKey.Escape);
+        _console.Input.PushText("c");
 
         await Prompts(plain: false).WaitForEscAsync(None);
 
-        Assert.That(_console.Output, Is.Empty);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_console.Output, Is.Empty);
+            // Read up to Esc and no further
+            Assert.That(_console.Input.ReadKey(intercept: true)?.KeyChar, Is.EqualTo('c'));
+        }
     }
 
     [Test]
