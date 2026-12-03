@@ -157,7 +157,7 @@ public sealed record AnswerSetupParams(string Id, string Answer);
 // Asks the question before again, as SetupStep, with what was answered as Previous. Once it's answered, it goes on as
 // if the answers after it were never given. While a sign-in waits, the client cancels its
 // answer to SignIn with cancelRequest first, which leaves it waiting, and going back stops it. Back over a sign-in
-// that's finished means signing in again
+// that's finished means signing in again. Back at SignInDone, which a cancelled SignIn can have got to, gives it again
 public sealed record BackSetupParams(string Id);
 
 // The next question, or none once it's set up, when Remote is the remote as config.toml now has it, with its name

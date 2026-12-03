@@ -1392,6 +1392,46 @@ public class SetupsTests
         }
     }
 
+    // Such as Esc pressed as the browser's part ends, so the client stopped waiting for its answer, which it can't go
+    // back from, so it carries on from there
+    [Test]
+    public async Task Back_FromASignInThatsFinishing_CarriesOn()
+    {
+        using var tokens = new TcpListener(IPAddress.Loopback, 0);
+        tokens.Start();
+        var answer = new TaskCompletionSource();
+        var serving = ServeATokenAsync(tokens, answer.Task);
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await client.SetupRemoteAsync(
+            new SetupRemoteParams("dropbox", "box", Parameters: new Dictionary<string, string>
+            {
+                ["client_id"] = "id",
+                ["client_secret"] = "secret",
+                ["token_url"] = $"http://127.0.0.1:{((IPEndPoint)tokens.LocalEndpoint).Port}/token",
+                ["config_is_local"] = "true",
+            }),
+            CancellationToken.None).WaitAsync(Timeout);
+        var signIn = await client.AnswerSetupAsync("box", "Box", CancellationToken.None).WaitAsync(Timeout);
+        var waiting = client.AnswerSetupAsync("box", "", CancellationToken.None);
+        using var browser = new HttpClient();
+        var signingIn = browser.GetAsync($"http://127.0.0.1:53682/?state={signIn.Question!.Link!.Query.Split("state=")[1]}&code=code");
+        var done = await waiting.WaitAsync(Timeout);
+
+        var back = await client.BackSetupAsync("box", CancellationToken.None).WaitAsync(Timeout);
+        answer.SetResult();
+        var root = await client.AnswerSetupAsync("box", "", CancellationToken.None).WaitAsync(Timeout);
+        await serving.WaitAsync(Timeout);
+        (await signingIn.WaitAsync(Timeout)).Dispose();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(done.Question?.Name, Is.EqualTo(SetupQuestion.SignInDone));
+            Assert.That(back.Question?.Name, Is.EqualTo(SetupQuestion.SignInDone));
+            Assert.That(root.Question?.Name, Is.EqualTo(SetupQuestion.Root));
+        }
+    }
+
     // As the sign-in page says to go back and try again, though the browser's part may be seen to be over first
     [Test]
     public async Task ASignInRefusedInTheBrowser_AsksTheQuestionBeforeAgain_SayingWhy()
@@ -1608,8 +1648,9 @@ public class SetupsTests
         return client;
     }
 
-    // As an OAuth server gives the token for a code, once
-    private static async Task ServeATokenAsync(TcpListener server)
+    // As an OAuth server gives the token for a code, once, and once answer's done if it's given, such as to hold
+    // rclone's step after the browser's part
+    private static async Task ServeATokenAsync(TcpListener server, Task? answer = null)
     {
         using var asked = await server.AcceptTcpClientAsync();
         using var stream = asked.GetStream();
@@ -1624,6 +1665,11 @@ public class SetupsTests
             }
 
             request += System.Text.Encoding.ASCII.GetString(read, 0, count);
+        }
+
+        if (answer is not null)
+        {
+            await answer;
         }
 
         var token = """{"access_token":"access","token_type":"bearer","refresh_token":"refresh","expires_in":3600}""";

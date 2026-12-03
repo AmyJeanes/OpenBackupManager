@@ -305,6 +305,12 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
 
         if (setup.Question is not { CanGoBack: true })
         {
+            // Such as Esc pressed as the browser's part ends, so the client never had it, and carries on from it
+            if (setup.Question is { Name: SetupQuestion.SignInDone })
+            {
+                return Result(id, new SetupStep(setup.Question), ProtocolJson.Default.SetupStep);
+            }
+
             return Error(id, RpcError.Failed, "There's no question before this one to go back to");
         }
 
