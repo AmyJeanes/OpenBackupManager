@@ -27,13 +27,13 @@ internal static class StoreChoice
         }
 
         var stores = (await check(cancellationToken)).Stores;
-        prompts.Say("This device has nowhere to keep secrets yet, such as the password that protects your remotes' connection details.");
+        prompts.Say("This device has nowhere to keep secrets yet, such as the password that protects your remotes' connection details");
         prompts.Say("");
         var unavailable = stores.Where(store => store.State == SecretStoreState.Unavailable && store.Store != FileStore).ToList();
         var offered = stores.Where(store => store.State != SecretStoreState.Unavailable || store.Store == FileStore).ToList();
         foreach (var store in unavailable)
         {
-            prompts.Say($"{Label(store)} can't be used here: {store.Reason}.");
+            prompts.Say($"{Label(store)} can't be used here: {store.Reason}");
             prompts.Say("");
         }
 
@@ -48,14 +48,14 @@ internal static class StoreChoice
             : await ChooseAsync(offered, check, choose, prompts, cancellationToken);
         if (chosen is null)
         {
-            prompts.Say("Nothing was added.");
+            prompts.Say("Nothing was added");
             return false;
         }
 
-        prompts.Say($"{Migrate.Moved(result!, chosen)}. To change that later, run obm secrets migrate.");
+        prompts.Say($"{Migrate.Moved(result!, chosen)}. To change that later, run obm secrets migrate");
         if (chosen == SecretStoreKind.SecretService.Name() && lingering)
         {
-            prompts.Say(SystemdService.LockedWhileSignedOut + ".");
+            prompts.Say(SystemdService.LockedWhileSignedOut);
         }
 
         return true;
@@ -130,7 +130,7 @@ internal static class StoreChoice
 
             if (chosen.State == SecretStoreState.Locked)
             {
-                error = $"{Label(chosen)}'s keyring is locked. Unlock it, then choose it again, or choose a file.";
+                error = $"{Label(chosen)}'s keyring is locked. Unlock it, then choose it again, or choose a file";
             }
         }
 

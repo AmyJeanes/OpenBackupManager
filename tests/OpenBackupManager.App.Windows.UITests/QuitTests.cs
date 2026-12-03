@@ -18,7 +18,7 @@ public sealed class QuitTests : AppTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Text(question, "TitleText"), Is.EqualTo($"Quit {AppName}?"));
-            Assert.That(Text(question, "DetailText"), Is.EqualTo("Any backup or sync in progress stops until you open the app again."));
+            Assert.That(Text(question, "DetailText"), Is.EqualTo("Any backup or sync in progress stops until you open the app again"));
         }
 
         Button(question, "CancelButton").Invoke();

@@ -11,7 +11,7 @@ internal sealed class RootPicker(Func<string, CancellationToken, Task<ListFolder
     private const string Question = "Where should backups go?";
 
     private const string Hint = "Open Backup Manager only uses this folder on the remote, and never touches anything outside it. "
-        + "All your backups go inside it, along with its own files.";
+        + "All your backups go inside it, along with its own files";
 
     // The remote's own name, as the browser's top
     public string Name { get; set; } = "";
@@ -108,7 +108,7 @@ internal sealed class RootPicker(Func<string, CancellationToken, Task<ListFolder
         // remote, because nothing above it is looked at
         if (folder.AboveUnlisted)
         {
-            warnings.Add($"Couldn't check whether any folder above \"{named}\" has another remote's \".obm\" folder. If one does, choose a different folder.");
+            warnings.Add($"Couldn't check whether any folder above \"{named}\" has another remote's \".obm\" folder. If one does, choose a different folder");
         }
 
         foreach (var warning in warnings)
@@ -223,7 +223,7 @@ internal sealed class RootPicker(Func<string, CancellationToken, Task<ListFolder
                     pick => pick.Label,
                     cancellationToken,
                     start,
-                    prompts.Plain ? null : prompts.CanDrawSymbols ? "Enter to open a folder, ← or Esc to go back." : "Enter to open a folder, Left or Esc to go back.",
+                    prompts.Plain ? null : prompts.CanDrawSymbols ? "Enter to open a folder, ← or Esc to go back" : "Enter to open a folder, Left or Esc to go back",
                     Up,
                     pick => pick.Note,
                     keep: false,
@@ -411,7 +411,7 @@ internal sealed class RootPicker(Func<string, CancellationToken, Task<ListFolder
                 var typed = await prompts.AskAsync(
                     "Name of the new folder",
                     cancellationToken,
-                    hint: $"Such as Backups, or Backups{Separator}Laptop for one inside another. It's made once it's chosen.");
+                    hint: $"Such as Backups, or Backups{Separator}Laptop for one inside another. It's made once it's chosen");
                 names = Split(typed);
                 if (!names.Any(name => name is "." or ".."))
                 {

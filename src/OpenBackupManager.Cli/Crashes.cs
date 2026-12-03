@@ -75,16 +75,16 @@ internal static class Crashes
                 return 1;
             }
 
-            Console.WriteLine($"The report is too long to fill in. It's saved in {whole} instead. Paste it under Logs in the issue.");
-            logs = Redaction.Redact($"⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's saved in {whole}.");
+            Console.WriteLine($"The report is too long to fill in. It's saved in {whole} instead. Paste it under Logs in the issue");
+            logs = Redaction.Redact($"⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's saved in {whole}");
         }
 
         Console.WriteLine(BugReport.Check);
         var link = BugReport.Link(shared, logs);
         if (!noBrowser && Browser.CanOpen(Environment.GetEnvironmentVariable) && Browser.TryOpen(link))
         {
-            Console.WriteLine("Opening a new GitHub issue with it in your browser. Nothing is sent until you submit it there.");
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"If it doesn't open, obm crashes report {(number == 1 ? "" : $"{number} ")}--no-browser prints the link."));
+            Console.WriteLine("Opening a new GitHub issue with it in your browser. Nothing is sent until you submit it there");
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"If it doesn't open, obm crashes report {(number == 1 ? "" : $"{number} ")}--no-browser prints the link"));
         }
         else
         {

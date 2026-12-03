@@ -115,7 +115,7 @@ public sealed class EngineTests : AppTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Text("StatusText"), Is.EqualTo("Can't reach the engine"));
-            Assert.That(Text("Detail"), Is.EqualTo("Another version of the engine is still running. Signing out and back in restarts it."));
+            Assert.That(Text("Detail"), Is.EqualTo("Another version of the engine is still running. Signing out and back in restarts it"));
         }
     }
 

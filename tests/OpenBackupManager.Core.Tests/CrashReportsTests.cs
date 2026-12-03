@@ -265,7 +265,7 @@ public class CrashReportsTests
             _time.Advance(TimeSpan.FromSeconds(1));
             Assert.That(
                 Summary(_reports.WriteEnded("obmd", Start(), null, null)),
-                Is.EqualTo("It didn't say why. It may have crashed, or been closed by the system or another program."));
+                Is.EqualTo("It didn't say why. It may have crashed, or been closed by the system or another program"));
         }
     }
 
@@ -474,7 +474,7 @@ public class CrashReportsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(report, Does.StartWith("obmd closed unexpectedly after 2026-10-14 16:29:00 +00:00, when it last wrote to its log"));
-            Assert.That(report, Does.Contain("It didn't say why. It may have crashed, or been closed by the system or another program."));
+            Assert.That(report, Does.Contain("It didn't say why. It may have crashed, or been closed by the system or another program"));
             Assert.That(report, Does.Contain("Recent log:" + Environment.NewLine + "The last thing it did"));
         }
     }
@@ -488,7 +488,7 @@ public class CrashReportsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(report, Does.Contain("It ran in a container, so docker logs may have what it printed as it closed."));
+            Assert.That(report, Does.Contain("It ran in a container, so docker logs may have what it printed as it closed"));
             Assert.That(report, Does.Not.Contain("coredumpctl info 1"));
         }
     }
