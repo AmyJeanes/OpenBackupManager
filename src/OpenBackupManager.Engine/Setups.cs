@@ -32,6 +32,8 @@ internal sealed partial class Setups(
     // Its first question is in Question, which is null when nothing needed asking
     public async Task<Setup> StartAsync(SetupRemoteParams start, CancellationToken cancellationToken)
     {
+        // As a typed one is, so a blank one is asked for rather than refused once it's all set up
+        start = start with { Name = start.Name?.Trim() is { Length: > 0 } name ? name : null };
         if (start.Id is { } given)
         {
             if (!RemoteSettings.IsValidId(given))

@@ -212,6 +212,32 @@ public class SetupsTests
         Assert.That(await File.ReadAllTextAsync(_home.ConfigFile), Does.EndWith($"[[remotes]]\nid = \"alias\"\nname = \"{name}\"\nroot = \"Backups/\"\n"));
     }
 
+    // As if it were typed, rather than refused only once it's all set up
+    [Test]
+    public async Task ABlankNameSent_IsAskedFor()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", Name: " "), CancellationToken.None);
+
+        Assert.That(first.Question?.Name, Is.EqualTo(SetupQuestion.RemoteName));
+    }
+
+    [Test]
+    public async Task ANameSent_IsTrimmed()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", Name: " Home NAS "), CancellationToken.None);
+        await client.AnswerSetupAsync(first.Id, Target, CancellationToken.None);
+        await client.AnswerSetupAsync(first.Id, "Backups", CancellationToken.None);
+        await client.AnswerSetupAsync(first.Id, "yes", CancellationToken.None);
+
+        Assert.That(await File.ReadAllTextAsync(_home.ConfigFile), Does.EndWith("[[remotes]]\nid = \"alias\"\nname = \"Home NAS\"\nroot = \"Backups/\"\n"));
+    }
+
     // It keeps the name it has
     [Test]
     public async Task OneSetUpAgain_IsntAskedItsName()
