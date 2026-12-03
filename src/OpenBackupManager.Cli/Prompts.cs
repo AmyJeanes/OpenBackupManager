@@ -169,6 +169,12 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
             {
                 chosen = await _keys.PromptAsync(defaultChoice is null ? prompt : prompt.DefaultValue(defaultChoice), cancellationToken);
             }
+            catch (OperationCanceledException)
+            {
+                // Spectre hides it while the picker's drawn, and only shows it again once something's chosen
+                _keys.Cursor.Show();
+                throw;
+            }
             finally
             {
                 _keys.EscGoesBack = escGoesBack;

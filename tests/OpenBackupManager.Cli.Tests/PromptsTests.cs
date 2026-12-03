@@ -331,6 +331,18 @@ public class PromptsTests
             () => Prompts(plain).ChooseAsync("Where should backups go?", Backends, backend => backend, Cancelled),
             Throws.InstanceOf<OperationCanceledException>());
 
+    // Which Spectre's picker hides while it's drawn, and only shows again once something's chosen
+    [Test]
+    public void Choosing_Cancelled_ShowsTheCursorAgain()
+    {
+        _console.EmitAnsiSequences();
+
+        Assert.That(
+            () => Prompts(plain: false).ChooseAsync("Where should backups go?", Backends, backend => backend, Cancelled),
+            Throws.InstanceOf<OperationCanceledException>());
+        Assert.That(_console.Output, Does.Contain("\u001b[?25l").And.EndWith("\u001b[?25h"));
+    }
+
     [Test]
     public void Asking_EndsWhenCancelled() =>
         Assert.That(() => Prompts(plain: false).AskAsync("Name", Cancelled), Throws.InstanceOf<OperationCanceledException>());
