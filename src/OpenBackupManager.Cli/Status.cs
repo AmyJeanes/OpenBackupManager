@@ -129,7 +129,7 @@ internal static class Status
         var variable = SecretName.EnvVar(SecretName.RcloneConfig);
         if (inDocker && status.Secrets.File is not null && status.Remotes.Count > 0 && !fromEnvironment.Any(v => v == variable || v == variable + "_FILE"))
         {
-            yield return $"Warning: a backup of {status.State} can open your remotes, as the password protecting them is kept there too";
+            yield return $"Warning: a backup of {status.State} can open your remotes, because the password protecting them is kept there too";
             yield return "To keep it elsewhere: " + AppLinks.Guide("docker/#moving-the-password");
         }
     }

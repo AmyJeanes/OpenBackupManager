@@ -248,7 +248,7 @@ public class StatusTests
         Assert.That(
             Status.SecretNotes(StatusWith(new SecretsStatus("file", "/config/secrets.json"), remotes: 1), inDocker: true),
             Is.EqualTo([
-                "Warning: a backup of /config can open your remotes, as the password protecting them is kept there too",
+                "Warning: a backup of /config can open your remotes, because the password protecting them is kept there too",
                 "To keep it elsewhere: https://amyjeanes.github.io/OpenBackupManager/docker/#moving-the-password",
             ]));
 
