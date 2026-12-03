@@ -116,7 +116,7 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
         var details = new StringBuilder();
         if (recorded is null && printed is null)
         {
-            details.Append("It didn't say why. It may have crashed, or been closed by the system or another program.");
+            details.Append("It didn't say why. It may have crashed, or been closed by the system or another program");
             if (WhereToLook(run) is { } where)
             {
                 details.AppendLine().AppendLine().Append(where);
@@ -291,10 +291,10 @@ public sealed class CrashReports(AppPaths paths, TimeProvider time, string name)
     // coredumpctl is only named, not read, because its stacks for obmd are bare addresses. In a container, the host's
     // systemd-coredump keeps a crash under the host's process ID, which the container never sees
     private static string? WhereToLook(Run run) =>
-        OperatingSystem.IsMacOS() ? "If it ran as a service, /var/log/com.apple.xpc.launchd/launchd.log may say what closed it."
-        : OperatingSystem.IsLinux() && InContainer(run) ? "It ran in a container, so docker logs may have what it printed as it closed."
-            + (KeepsCoreDumps() ? " If it crashed, coredumpctl info obmd, run on the host, may say more." : "")
-        : KeepsCoreDumps() ? string.Create(CultureInfo.InvariantCulture, $"If it crashed, coredumpctl info {run.ProcessId} may say more.")
+        OperatingSystem.IsMacOS() ? "If it ran as a service, /var/log/com.apple.xpc.launchd/launchd.log may say what closed it"
+        : OperatingSystem.IsLinux() && InContainer(run) ? "It ran in a container, so docker logs may have what it printed as it closed"
+            + (KeepsCoreDumps() ? ". If it crashed, coredumpctl info obmd, run on the host, may say more" : "")
+        : KeepsCoreDumps() ? string.Create(CultureInfo.InvariantCulture, $"If it crashed, coredumpctl info {run.ProcessId} may say more")
         : null;
 
     // Our image notes it, and a program started as a container's first process is 1 in it

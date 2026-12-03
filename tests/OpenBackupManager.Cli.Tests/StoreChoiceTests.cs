@@ -10,9 +10,9 @@ public class StoreChoiceTests
 {
     private const string File = "/home/amy/.local/state/openbackupmanager/secrets.json";
 
-    private const string Intro = "This device has nowhere to keep secrets yet, such as the password that protects your remotes' connection details.";
+    private const string Intro = "This device has nowhere to keep secrets yet, such as the password that protects your remotes' connection details";
 
-    private const string Locked = "Secret Service's keyring is locked. Unlock it, then choose it again, or choose a file.";
+    private const string Locked = "Secret Service's keyring is locked. Unlock it, then choose it again, or choose a file";
 
     private static readonly ConsoleKeyInfo Down = new('\0', ConsoleKey.DownArrow, shift: false, alt: false, control: false);
 
@@ -75,7 +75,7 @@ public class StoreChoiceTests
             Assert.That(_chosen, Is.EqualTo(["file"]));
             Assert.That(_console.Output, Does.StartWith(string.Join("\n", Intro, "", SecretServiceFacts, "", FileFacts, "")));
             Assert.That(_console.Output, Does.Contain("Where should this device keep secrets? A file"));
-            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run obm secrets migrate.\n"));
+            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run obm secrets migrate\n"));
         }
     }
 
@@ -90,7 +90,7 @@ public class StoreChoiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_chosen, Is.EqualTo(["secret-service"]));
-            Assert.That(_console.Output, Does.EndWith("Secrets will be kept in Secret Service. To change that later, run obm secrets migrate.\n"));
+            Assert.That(_console.Output, Does.EndWith("Secrets will be kept in Secret Service. To change that later, run obm secrets migrate\n"));
         }
     }
 
@@ -136,7 +136,7 @@ public class StoreChoiceTests
             Assert.That(chosen, Is.True);
             Assert.That(_chosen, Is.EqualTo(["secret-service", "file"]));
             Assert.That(_console.Output, Does.Contain("Error: Secret Service couldn't list the saved secrets: it didn't answer within 10 seconds"));
-            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run obm secrets migrate.\n"));
+            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run obm secrets migrate\n"));
         }
     }
 
@@ -165,9 +165,9 @@ public class StoreChoiceTests
             Assert.That(chosen, Is.True);
             Assert.That(_chosen, Is.EqualTo(["file"]));
             Assert.That(_console.Output, Does.StartWith(string.Join(
-                "\n", Intro, "", "Secret Service can't be used here: nothing provides it, such as GNOME Keyring or KWallet.", "", FileFacts, "", "Keep secrets in a file?")));
+                "\n", Intro, "", "Secret Service can't be used here: nothing provides it, such as GNOME Keyring or KWallet", "", FileFacts, "", "Keep secrets in a file?")));
             Assert.That(_console.Output, Does.Not.Contain(SecretServiceFacts));
-            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run obm secrets migrate.\n"));
+            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run obm secrets migrate\n"));
         }
     }
 
@@ -182,7 +182,7 @@ public class StoreChoiceTests
         {
             Assert.That(chosen, Is.False);
             Assert.That(_chosen, Is.Empty);
-            Assert.That(_console.Output, Does.EndWith("Nothing was added.\n"));
+            Assert.That(_console.Output, Does.EndWith("Nothing was added\n"));
         }
     }
 
@@ -195,7 +195,7 @@ public class StoreChoiceTests
 
         await EnsureAsync([SecretService, File_], lingering: lingering);
 
-        Assert.That(_console.Output.Contains(SystemdService.LockedWhileSignedOut + ".\n", StringComparison.Ordinal), Is.EqualTo(said));
+        Assert.That(_console.Output.Contains(SystemdService.LockedWhileSignedOut + "\n", StringComparison.Ordinal), Is.EqualTo(said));
     }
 
     [Test]

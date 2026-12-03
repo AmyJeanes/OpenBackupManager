@@ -34,7 +34,7 @@ Never paste tokens, passwords or rclone config secrets. For security issues, see
 
 ### Logs
 
-<!-- Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public. -->
+<!-- Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public -->
 
 <details>
 <summary>Crash report</summary>

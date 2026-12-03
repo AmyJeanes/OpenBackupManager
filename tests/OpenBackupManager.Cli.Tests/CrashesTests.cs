@@ -130,7 +130,7 @@ public class CrashesTests
             Assert.That(output, Does.StartWith("obmd closed unexpectedly at 2026-11-04 09:12:03 +00:00"));
             Assert.That(output, Does.Contain("Can't open " + Path.Combine("~", "notes.txt")).And.Not.Contain(home));
             Assert.That(output, Does.Contain(Lines(
-                "Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public.",
+                "Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public",
                 "Open this to start a GitHub issue with it. Nothing is sent until you submit it there:",
                 "https://github.com/AmyJeanes/OpenBackupManager/issues/new?template=crash_report.md&title=obmd%20closed%20unexpectedly%3A%20Can%27t%20open%20~")));
             Assert.That(Tool.Run("obm", "crashes", "list", "--home", _home).Output, Does.Not.Contain("(new)"));
@@ -175,13 +175,13 @@ public class CrashesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain($"The report is too long to fill in. It's saved in {whole} instead. Paste it under Logs in the issue."));
+            Assert.That(output, Does.Contain($"The report is too long to fill in. It's saved in {whole} instead. Paste it under Logs in the issue"));
             Assert.That(Path.GetFileName(whole), Is.EqualTo(Path.GetFileName(file)));
             Assert.That(Path.GetDirectoryName(Path.GetDirectoryName(whole)), Is.EqualTo(temp));
             Assert.That(File.ReadAllText(whole), Does.Contain("   at Frame500()"));
             Assert.That(link, Does.StartWith("https://github.com/"));
             Assert.That(BugReport.Length(link), Is.AtMost(BugReport.LongestLink));
-            Assert.That(body, Does.Contain("```text\n⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's saved in ").And.Contain($"{Path.GetFileName(file)}.\n```"));
+            Assert.That(body, Does.Contain("```text\n⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's saved in ").And.Contain($"{Path.GetFileName(file)}\n```"));
             Assert.That(body, Does.Not.Contain(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
         }
     }

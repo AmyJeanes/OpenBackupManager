@@ -55,7 +55,7 @@ public class CrashViewModelTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(crash.ToPaste, Does.Contain("   at Frame500()"));
-            Assert.That(Uri.UnescapeDataString(crash.GitHubLink), Does.Contain("```text\n⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's on your clipboard.\n```"));
+            Assert.That(Uri.UnescapeDataString(crash.GitHubLink), Does.Contain("```text\n⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's on your clipboard\n```"));
         }
     }
 

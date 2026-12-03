@@ -284,7 +284,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         Hint(question, hint);
         if (plain && typed is { Length: > 0 })
         {
-            _keys.WriteLine("Your answer from before is typed in. Backspace or Ctrl+U to change it.");
+            _keys.WriteLine("Your answer from before is typed in. Backspace or Ctrl+U to change it");
         }
 
         _keys.Start(typed);

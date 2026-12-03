@@ -101,8 +101,8 @@ internal static class Diagnostics
 
         parts.Add("a summary");
         Console.WriteLine($"Saved {file}");
-        Console.WriteLine($"It has {string.Join(", ", parts[..^1])}{(parts.Count > 1 ? " and " : "")}{parts[^1]}.");
-        Console.WriteLine("Sensitive details have been redacted where possible, but logs can still name your folders and files. Look inside before you share it.");
+        Console.WriteLine($"It has {string.Join(", ", parts[..^1])}{(parts.Count > 1 ? " and " : "")}{parts[^1]}");
+        Console.WriteLine("Sensitive details have been redacted where possible, but logs can still name your folders and files. Look inside before you share it");
         return 0;
     }
 

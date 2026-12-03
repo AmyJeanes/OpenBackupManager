@@ -13,7 +13,7 @@ public static partial class BugReport
     public const int LongestLink = 6500;
 
     // The app has its own in its strings, to be translated
-    public const string Check = "Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public.";
+    public const string Check = "Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public";
 
     // GitHub's limit for an issue's title
     private const int LongestTitle = 256;

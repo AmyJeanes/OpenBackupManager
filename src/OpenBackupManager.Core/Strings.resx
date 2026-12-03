@@ -105,11 +105,11 @@
     <comment>{0} is the error's own message, which is only in English</comment>
   </data>
   <data name="SecretStore_SecretService_Facts" xml:space="preserve">
-    <value>the keyring your desktop provides, such as GNOME Keyring or KWallet, unlocked when you sign in with your password. While it's locked, backups wait and carry on once it's unlocked. It stays locked on a server with nobody signed in, and after an automatic sign-in until you unlock it, so it suits a computer you sign in to yourself.</value>
+    <value>the keyring your desktop provides, such as GNOME Keyring or KWallet, unlocked when you sign in with your password. While it's locked, backups wait and carry on once it's unlocked. It stays locked on a server with nobody signed in, and after an automatic sign-in until you unlock it, so it suits a computer you sign in to yourself</value>
     <comment>Shown on Linux when choosing where to keep secrets, after "Secret Service: ". What it means and which computers it suits, without recommending it over a file</comment>
   </data>
   <data name="SecretStore_File_Facts" xml:space="preserve">
-    <value>secrets.json in the engine's folder, protected only by its permissions. The engine can read it with nobody signed in, so backups run on a server, or a computer that signs in automatically. Anyone who can read the file, or a copy of it, can read your secrets too.</value>
+    <value>secrets.json in the engine's folder, protected only by its permissions. The engine can read it with nobody signed in, so backups run on a server, or a computer that signs in automatically. Anyone who can read the file, or a copy of it, can read your secrets too</value>
     <comment>Shown on Linux when choosing where to keep secrets, after "A file: ". What it means and which computers it suits, without recommending it over Secret Service</comment>
   </data>
 </root>

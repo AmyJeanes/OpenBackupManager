@@ -96,19 +96,19 @@
     <value>Can't reach the engine</value>
   </data>
   <data name="Status_EngineAnotherUserOrAdmin" xml:space="preserve">
-    <value>Another user or an administrator started the engine for this home, so the app can't use it.</value>
+    <value>Another user or an administrator started the engine for this home, so the app can't use it</value>
   </data>
   <data name="Status_EngineAnotherVersion" xml:space="preserve">
-    <value>Another version of the engine is still running. Signing out and back in restarts it.</value>
+    <value>Another version of the engine is still running. Signing out and back in restarts it</value>
   </data>
   <data name="Quit_Title" xml:space="preserve">
     <value>Quit {0}?</value>
   </data>
   <data name="Quit_EngineStops" xml:space="preserve">
-    <value>Any backup or sync in progress stops until you open the app again.</value>
+    <value>Any backup or sync in progress stops until you open the app again</value>
   </data>
   <data name="Quit_EngineKeepsRunning" xml:space="preserve">
-    <value>Backups and syncing carry on without the app.</value>
+    <value>Backups and syncing carry on without the app</value>
   </data>
   <data name="Quit_DontAskAgain" xml:space="preserve">
     <value>Don't ask again</value>
@@ -120,7 +120,7 @@
     <value>Cancel</value>
   </data>
   <data name="Status_EngineCantStart" xml:space="preserve">
-    <value>The app couldn't start its engine. Reinstalling the app should fix this.</value>
+    <value>The app couldn't start its engine. Reinstalling the app should fix this</value>
   </data>
   <data name="Status_SyncNow" xml:space="preserve">
     <value>Sync now</value>
@@ -195,7 +195,7 @@
     <value>Show file</value>
   </data>
   <data name="Launch_RunningElsewhere" xml:space="preserve">
-    <value>{0} is already running in another session, or from another copy of the app.</value>
+    <value>{0} is already running in another session, or from another copy of the app</value>
     <comment>{0} is the app's name</comment>
   </data>
   <data name="Launch_CantUseFolder" xml:space="preserve">
@@ -221,7 +221,7 @@
     <comment>{0} is the app's name, {1} the environment variable's name, such as OBM_UPDATES_AUTOMATIC, and {2} what's wrong, such as "Environment variable OBM_UPDATES_AUTOMATIC: updates.automatic should be true or false"</comment>
   </data>
   <data name="Launch_RunningAsAdministrator" xml:space="preserve">
-    <value>{0} is running as administrator, but doesn't need to. Start it again normally.</value>
+    <value>{0} is running as administrator, but doesn't need to. Start it again normally</value>
     <comment>{0} is the app's name</comment>
   </data>
   <data name="Crash_Title" xml:space="preserve">
@@ -233,7 +233,7 @@
     <comment>{0} is the app's name. The engine is the part that runs in the background and does the backing up</comment>
   </data>
   <data name="Crash_Text" xml:space="preserve">
-    <value>This report has what's known about what went wrong.</value>
+    <value>This report has what's known about what went wrong</value>
   </data>
   <data name="Crash_Copy" xml:space="preserve">
     <value>Copy report</value>
@@ -242,13 +242,13 @@
     <value>Report on GitHub</value>
   </data>
   <data name="Crash_CantCopy" xml:space="preserve">
-    <value>Couldn't copy the report because another app is using the clipboard. Try again.</value>
+    <value>Couldn't copy the report because another app is using the clipboard. Try again</value>
   </data>
   <data name="Crash_Check" xml:space="preserve">
-    <value>Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public.</value>
+    <value>Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public</value>
   </data>
   <data name="Crash_PasteHere" xml:space="preserve">
-    <value>⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's on your clipboard.</value>
+    <value>⚠️ PASTE THE CRASH REPORT HERE. It was too long to fill in. It's on your clipboard</value>
     <comment>Goes under Logs in the new GitHub issue, in place of the report</comment>
   </data>
 </root>

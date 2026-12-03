@@ -41,7 +41,7 @@ public class BugReportTests
 
                 ### Logs
 
-                <!-- Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public. -->
+                <!-- Sensitive details have been redacted where possible, but check the report before you submit. GitHub issues are public -->
 
                 <details>
                 <summary>Crash report</summary>

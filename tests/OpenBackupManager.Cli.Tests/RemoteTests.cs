@@ -58,7 +58,7 @@ public class RemoteTests
             Assert.That(console.Output, Does.Contain($"Checking the folder \"{target}\"..."));
             Assert.That(console.Output, Does.Contain("Contents: Empty (new folder)"));
             Assert.That(console.Output, Does.Contain("Setting up the remote..."));
-            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local Disk\".\n"));
+            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local Disk\"\n"));
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\nname = \"Local Disk\"\n"));
             Assert.That(() => Tool.Run("obm", "status", "--home", _home).Output, Does.Contain("Local Disk (local): running").After(15_000, 500));
         }
@@ -122,14 +122,14 @@ public class RemoteTests
     }
 
     // Once the engine's waited for it to start. Yellow when it couldn't, but in words too
-    [TestCase(RemoteState.Running, null, null, "Added and started remote \"NAS\".", false)]
-    [TestCase(RemoteState.Starting, null, null, "Added remote \"NAS\", but it's still starting. obm status shows when it's running.", false)]
-    [TestCase(RemoteState.Retrying, RemoteReason.Exited, "1", "Added remote \"NAS\", but it couldn't start because rclone stopped with exit code 1. It'll try again in 4s.", true)]
-    [TestCase(RemoteState.Retrying, RemoteReason.CouldntStart, "Access is denied", "Added remote \"NAS\", but it couldn't start because of an error: Access is denied. It'll try again in 4s.", true)]
-    [TestCase(RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "secret-service", "Added remote \"NAS\", but it couldn't start because Secret Service is locked. It'll carry on once it's unlocked.", true)]
-    [TestCase(RemoteState.NeedsSetup, RemoteReason.NoConfig, null, "Added remote \"NAS\", but it couldn't start because it has no rclone config. Set it up again with obm remote add --id nas.", true)]
-    [TestCase(RemoteState.NeedsSetup, RemoteReason.NoPassword, null, "Added remote \"NAS\", but it couldn't start because the password for its rclone config isn't in the secret store. Set it up again with obm remote add --id nas.", true)]
-    [TestCase(RemoteState.Stopped, RemoteReason.Bug, "Something went wrong", "Added remote \"NAS\", but it couldn't start because a bug stopped it: Something went wrong. The engine's log has more.", true)]
+    [TestCase(RemoteState.Running, null, null, "Added and started remote \"NAS\"", false)]
+    [TestCase(RemoteState.Starting, null, null, "Added remote \"NAS\", but it's still starting. obm status shows when it's running", false)]
+    [TestCase(RemoteState.Retrying, RemoteReason.Exited, "1", "Added remote \"NAS\", but it couldn't start because rclone stopped with exit code 1. It'll try again in 4s", true)]
+    [TestCase(RemoteState.Retrying, RemoteReason.CouldntStart, "Access is denied", "Added remote \"NAS\", but it couldn't start because of an error: Access is denied. It'll try again in 4s", true)]
+    [TestCase(RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "secret-service", "Added remote \"NAS\", but it couldn't start because Secret Service is locked. It'll carry on once it's unlocked", true)]
+    [TestCase(RemoteState.NeedsSetup, RemoteReason.NoConfig, null, "Added remote \"NAS\", but it couldn't start because it has no rclone config. Set it up again with obm remote add --id nas", true)]
+    [TestCase(RemoteState.NeedsSetup, RemoteReason.NoPassword, null, "Added remote \"NAS\", but it couldn't start because the password for its rclone config isn't in the secret store. Set it up again with obm remote add --id nas", true)]
+    [TestCase(RemoteState.Stopped, RemoteReason.Bug, "Something went wrong", "Added remote \"NAS\", but it couldn't start because a bug stopped it: Something went wrong. The engine's log has more", true)]
     public void TheEnd_SaysWhetherItStarted(RemoteState state, RemoteReason? reason, string? value, string said, bool isWarning)
     {
         var now = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
@@ -139,12 +139,12 @@ public class RemoteTests
     }
 
     // Once the engine's waited for it to start, the same as adding one
-    [TestCase(RemoteState.Running, true, null, null, "Remote \"NAS\" is already running.", false)]
-    [TestCase(RemoteState.Running, false, null, null, "Started remote \"NAS\".", false)]
-    [TestCase(RemoteState.Starting, false, null, null, "Remote \"NAS\" is still starting. obm status shows when it's running.", false)]
-    [TestCase(RemoteState.Retrying, false, RemoteReason.CouldntStart, "Access is denied", "Remote \"NAS\" couldn't start because of an error: Access is denied. It'll try again in 4s.", true)]
-    [TestCase(RemoteState.WaitingForSecrets, false, RemoteReason.SecretStoreLocked, "secret-service", "Remote \"NAS\" couldn't start because Secret Service is locked. It'll carry on once it's unlocked.", true)]
-    [TestCase(RemoteState.NeedsSetup, false, RemoteReason.NoPassword, null, "Remote \"NAS\" couldn't start because the password for its rclone config isn't in the secret store. Set it up again with obm remote add --id nas.", true)]
+    [TestCase(RemoteState.Running, true, null, null, "Remote \"NAS\" is already running", false)]
+    [TestCase(RemoteState.Running, false, null, null, "Started remote \"NAS\"", false)]
+    [TestCase(RemoteState.Starting, false, null, null, "Remote \"NAS\" is still starting. obm status shows when it's running", false)]
+    [TestCase(RemoteState.Retrying, false, RemoteReason.CouldntStart, "Access is denied", "Remote \"NAS\" couldn't start because of an error: Access is denied. It'll try again in 4s", true)]
+    [TestCase(RemoteState.WaitingForSecrets, false, RemoteReason.SecretStoreLocked, "secret-service", "Remote \"NAS\" couldn't start because Secret Service is locked. It'll carry on once it's unlocked", true)]
+    [TestCase(RemoteState.NeedsSetup, false, RemoteReason.NoPassword, null, "Remote \"NAS\" couldn't start because the password for its rclone config isn't in the secret store. Set it up again with obm remote add --id nas", true)]
     public void Retrying_SaysWhetherItStarted(RemoteState state, bool wasRunning, RemoteReason? reason, string? value, string said, bool isWarning)
     {
         var now = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
@@ -374,7 +374,7 @@ public class RemoteTests
         {
             Assert.That(first, Is.Null);
             Assert.That(second, Is.Null);
-            Assert.That(console.Output.Split("Press Esc to go back to the question before.").Length, Is.EqualTo(2));
+            Assert.That(console.Output.Split("Press Esc to go back to the question before").Length, Is.EqualTo(2));
             Assert.That(console.Output, Does.Contain(": Back\n"));
         }
     }
@@ -422,7 +422,7 @@ public class RemoteTests
             Assert.That(cleared, Is.Empty);
             Assert.That(console.Output, Does.Contain("Region (empty): eu-west-2"));
             Assert.That(
-                console.Output.Contains("Your answer from before is typed in. Backspace or Ctrl+U to change it.", StringComparison.Ordinal),
+                console.Output.Contains("Your answer from before is typed in. Backspace or Ctrl+U to change it", StringComparison.Ordinal),
                 Is.EqualTo(plain));
         }
     }
@@ -509,7 +509,7 @@ public class RemoteTests
                 "\nFolder:   bucket/Work\n"
                 + "Contents: Empty\n"
                 + "\nWarning: Couldn't check whether any folder above \"bucket/Work\" has another remote's \".obm\" folder. If one does, "
-                + "choose a different folder.\n\nUse this folder anyway? [y/n] (y):"));
+                + "choose a different folder\n\nUse this folder anyway? [y/n] (y):"));
         }
     }
 
@@ -585,7 +585,7 @@ public class RemoteTests
         {
             Assert.That(answer, Is.EqualTo("Documents/"));
             // Spectre pads the title to the picker's width
-            Assert.That(console.Output, Does.Contain("Choose a folder: Personal › Documents").And.Contain("\nEnter to open a folder, ← or Esc to go back."));
+            Assert.That(console.Output, Does.Contain("Choose a folder: Personal › Documents").And.Contain("\nEnter to open a folder, ← or Esc to go back"));
             Assert.That(console.Output, Does.Contain("✓ Use the whole remote  3 files").And.Contain("✓ Use this folder  12 files"));
             Assert.That(console.Output, Does.Contain("> Documents/").And.Contain("Work/"));
             Assert.That(console.Output, Does.Not.Contain(".obm-history"));
@@ -695,7 +695,7 @@ public class RemoteTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(answer, Is.EqualTo(path));
-            Assert.That(console.Output, Does.Contain("Such as Backups, or Backups/Laptop for one inside another. It's made once it's chosen."));
+            Assert.That(console.Output, Does.Contain("Such as Backups, or Backups/Laptop for one inside another. It's made once it's chosen"));
             Assert.That(console.Output, Does.Contain($"Choose a folder: {crumbs}\n"));
             Assert.That(console.Output, Does.Contain("✓ Use this folder  no files or folders"));
         }
@@ -751,7 +751,7 @@ public class RemoteTests
         {
             Assert.That(answer, Is.EqualTo("Documents/"));
             // After a blank line, which Spectre pads to the picker's width
-            Assert.That(inside, Does.Match("go back\\. *\\n *\\nError: This folder is an existing Open Backup Manager backup *\\n"));
+            Assert.That(inside, Does.Match("go back *\\n *\\nError: This folder is an existing Open Backup Manager backup *\\n"));
             Assert.That(inside, Does.Not.Contain("Use this folder").And.Not.Contain("New folder"));
             Assert.That(console.Output, Does.Contain(
                 "Choose a folder: Personal › Documents › Old PC (backup) › Photos").And.Contain(
@@ -798,7 +798,7 @@ public class RemoteTests
 
         await Picker().AskAsync(Root, new Prompts(console, plain: false), CancellationToken.None);
 
-        Assert.That(console.Output, Does.Contain("Choose a folder: Personal > Documents").And.Contain("Enter to open a folder, Left or Esc to go back.")
+        Assert.That(console.Output, Does.Contain("Choose a folder: Personal > Documents").And.Contain("Enter to open a folder, Left or Esc to go back")
             .And.Contain("* Use this folder").And.Not.Contain("✓"));
     }
 
@@ -913,7 +913,7 @@ public class RemoteTests
             Assert.That(chosen.Type, Is.EqualTo("internxt"));
             Assert.That(console.Output, Does.StartWith(
                 "What type of remote is it?\n"
-                + "All remotes are powered by rclone, with some optimised for a smoother experience out of the box.\n"
+                + "All remotes are powered by rclone, with some optimised for a smoother experience out of the box\n"
                 + "Optimised for Open Backup Manager:\n"
                 + "  1. OneDrive (quick setup)\n"
                 + "Supported:\n"
@@ -1020,7 +1020,7 @@ public class RemoteTests
                 + "Your backups stay on the remotes as they are. To keep the connection details, bring back the store the password was in instead: "
                 + AppLinks.Guide("files/#lost-config-password") + "\n"));
             Assert.That(console.Output, Does.Contain("Reset your remotes' connection details?"));
-            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local Disk\". Set up onedrive again with obm remote add --id onedrive.\n"));
+            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local Disk\". Set up onedrive again with obm remote add --id onedrive\n"));
             Assert.That(File.Exists(unreadable), Is.False);
         }
     }
@@ -1054,7 +1054,7 @@ public class RemoteTests
             Assert.That(error.ToString(), Is.Empty);
             Assert.That(console.Output.Split("so onedrive (onedrive) can't connect").Length - 1, Is.EqualTo(back ? 2 : 1));
             Assert.That(console.Output, Does.EndWith(
-                "Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine.\n"));
+                "Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine\n"));
             Assert.That(File.Exists(unreadable), Is.True);
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Not.Contain("id = \"local\""));
         }
@@ -1117,7 +1117,7 @@ public class RemoteTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Does.Contain("Remote \"onedrive\" couldn't start because it has no rclone config. Set it up again with obm remote add --id onedrive."));
+            Assert.That(output, Does.Contain("Remote \"onedrive\" couldn't start because it has no rclone config. Set it up again with obm remote add --id onedrive"));
             Assert.That(() => Times(daemon, "needs setting up"), Is.EqualTo(2).After(15_000, 100));
         }
     }

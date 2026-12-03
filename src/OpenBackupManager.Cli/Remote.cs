@@ -65,7 +65,7 @@ internal static class Remote
                     switch (await ResetAsync(e.Message, prompts, cancellationToken))
                     {
                         case false:
-                            prompts.Say("Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine.");
+                            prompts.Say("Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine");
                             return 1;
                         case null:
                             prompts.Erase(chosen);
@@ -124,7 +124,7 @@ internal static class Remote
             backend => backend.Name,
             cancellationToken,
             before,
-            "All remotes are powered by rclone, with some optimised for a smoother experience out of the box.",
+            "All remotes are powered by rclone, with some optimised for a smoother experience out of the box",
             note: Noted);
     }
 
@@ -183,7 +183,7 @@ internal static class Remote
     // it's experimental, which is a risk. Esc goes back too
     internal static async Task<bool> SureAsync(BackendInfo backend, Prompts prompts, CancellationToken cancellationToken)
     {
-        prompts.Tip("Press Esc to go back to the question before.");
+        prompts.Tip("Press Esc to go back to the question before");
         prompts.EscGoesBack = true;
         try
         {
@@ -209,7 +209,7 @@ internal static class Remote
         prompts.Say("");
         prompts.Say("Your backups stay on the remotes as they are. To keep the connection details, bring back the store the password was in "
             + $"instead: {AppLinks.Guide("files/#lost-config-password")}");
-        prompts.Tip("Press Esc to go back to the question before.");
+        prompts.Tip("Press Esc to go back to the question before");
         prompts.EscGoesBack = true;
         try
         {
@@ -229,8 +229,8 @@ internal static class Remote
     internal static string SetUpAgain(IReadOnlyList<RemoteStatus> remotes) => remotes switch
     {
         [] => "",
-        [var only] => $" Set up {only.Name} again with obm remote add --id {only.Id}.",
-        _ => $" Set up {string.Join(", ", remotes.Select(remote => remote.Name).SkipLast(1))} and {remotes[^1].Name} again with obm remote add --id <id>.",
+        [var only] => $". Set up {only.Name} again with obm remote add --id {only.Id}",
+        _ => $". Set up {string.Join(", ", remotes.Select(remote => remote.Name).SkipLast(1))} and {remotes[^1].Name} again with obm remote add --id <id>",
     };
 
     // The last step, or none when its first question goes back. That's to the type of remote, which is ours to ask, so
@@ -273,7 +273,7 @@ internal static class Remote
 
             if (SignedIn(question, next))
             {
-                prompts.Say("Signed in.");
+                prompts.Say("Signed in");
             }
 
             step = next;
@@ -295,26 +295,26 @@ internal static class Remote
     // The engine waits for it to start, though only so long
     internal static (string Said, bool IsWarning) Added(RemoteStatus remote, DateTimeOffset now, CultureInfo culture) => remote.State switch
     {
-        RemoteState.Running => ($"Added and started remote \"{remote.Name}\".", false),
-        RemoteState.Starting => ($"Added remote \"{remote.Name}\", but it's still starting. obm status shows when it's running.", false),
+        RemoteState.Running => ($"Added and started remote \"{remote.Name}\"", false),
+        RemoteState.Starting => ($"Added remote \"{remote.Name}\", but it's still starting. obm status shows when it's running", false),
         _ => ($"Added remote \"{remote.Name}\", but it {CouldntStart(remote, now, culture)}", true),
     };
 
     internal static (string Said, bool IsWarning) Retried(RetryRemoteResult result, DateTimeOffset now, CultureInfo culture) => result.Remote switch
     {
-        { State: RemoteState.Running } remote when result.WasRunning => ($"Remote \"{remote.Name}\" is already running.", false),
-        { State: RemoteState.Running } remote => ($"Started remote \"{remote.Name}\".", false),
-        { State: RemoteState.Starting } remote => ($"Remote \"{remote.Name}\" is still starting. obm status shows when it's running.", false),
+        { State: RemoteState.Running } remote when result.WasRunning => ($"Remote \"{remote.Name}\" is already running", false),
+        { State: RemoteState.Running } remote => ($"Started remote \"{remote.Name}\"", false),
+        { State: RemoteState.Starting } remote => ($"Remote \"{remote.Name}\" is still starting. obm status shows when it's running", false),
         var remote => ($"Remote \"{remote.Name}\" {CouldntStart(remote, now, culture)}", true),
     };
 
     // Why, and what happens next
     private static string CouldntStart(RemoteStatus remote, DateTimeOffset now, CultureInfo culture) =>
-        $"couldn't start because {remote.Message(culture)}." + remote.State switch
+        $"couldn't start because {remote.Message(culture)}" + remote.State switch
         {
-            RemoteState.Retrying => string.Create(culture, $" It'll try again in {Status.SecondsToNextTry(remote, now)}s."),
-            RemoteState.WaitingForSecrets => " It'll carry on once it's unlocked.",
-            RemoteState.NeedsSetup => $" Set it up again with obm remote add --id {remote.Id}.",
+            RemoteState.Retrying => string.Create(culture, $". It'll try again in {Status.SecondsToNextTry(remote, now)}s"),
+            RemoteState.WaitingForSecrets => ". It'll carry on once it's unlocked",
+            RemoteState.NeedsSetup => $". Set it up again with obm remote add --id {remote.Id}",
             _ => "",
         };
 
@@ -351,7 +351,7 @@ internal static class Remote
     {
         if (question.CanGoBack)
         {
-            prompts.Tip("Press Esc to go back to the question before.");
+            prompts.Tip("Press Esc to go back to the question before");
         }
 
         prompts.EscGoesBack = question.CanGoBack;
@@ -396,7 +396,7 @@ internal static class Remote
                     "Name",
                     cancellationToken,
                     question.Default,
-                    hint: "A name to tell this remote apart, such as Personal or Work. You can change it any time.",
+                    hint: "A name to tell this remote apart, such as Personal or Work. You can change it any time",
                     typed: Typed(question));
             case SetupQuestion.Root:
                 return await root.AskAsync(question, prompts, cancellationToken);

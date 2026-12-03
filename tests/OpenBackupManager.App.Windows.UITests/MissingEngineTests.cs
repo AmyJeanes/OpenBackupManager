@@ -37,7 +37,7 @@ public sealed class MissingEngineTests : AppTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(Text("StatusText"), Is.EqualTo("Can't reach the engine"));
-            Assert.That(Text("Detail"), Is.EqualTo("The app couldn't start its engine. Reinstalling the app should fix this."));
+            Assert.That(Text("Detail"), Is.EqualTo("The app couldn't start its engine. Reinstalling the app should fix this"));
         }
 
         Quit();
