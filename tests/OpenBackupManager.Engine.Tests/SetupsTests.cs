@@ -711,9 +711,9 @@ public class SetupsTests
         Assert.That(top.Level, Is.EqualTo(FolderLevel.Buckets));
     }
 
-    // As a client says it of the folder it tried to open
+    // Before anything's listed, as a client says it of the folder it tried to open
     [Test]
-    public async Task AFolderThatCantBeListed_SaysWhy()
+    public async Task APathWithDotsInIt_IsRefused_SayingWhy()
     {
         using var client = await SignedInAsync();
 
