@@ -1199,7 +1199,7 @@ public class SetupsTests
             Assert.That(paste.Question?.Name, Is.EqualTo("config_token"));
             Assert.That(paste.Question?.Help, Does.Match(
                 "^Paste what rclone authorize printed\n\nOn a device with a web browser, run this with rclone, from rclone\\.org/install:\n\n"
-                + "    rclone authorize \"onedrive\" \"[A-Za-z0-9+/=_-]+\"\n\nIt signs in there, then prints what to paste here\\.$"));
+                + "    rclone authorize \"onedrive\" \"[A-Za-z0-9+/=_-]+\"\n\nIt signs in there, then prints a line to paste here, between ---> and <---\\.$"));
         }
     }
 
@@ -1487,6 +1487,83 @@ public class SetupsTests
         }
     }
 
+    // Such as part of it or a line around it. Back goes to the question before
+    [TestCase("onedrive", "x8")]
+    [TestCase("dropbox", "x8")]
+    [TestCase("onedrive", "Paste the following into your remote machine --->")]
+    public async Task ASignInPastedWrongly_IsAskedForAgain(string type, string pasted)
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var paste = await ToThePasteAsync(client, type);
+
+        var again = await client.AnswerSetupAsync("work", pasted, CancellationToken.None);
+        var back = await client.BackSetupAsync("work", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(paste.Question?.Name, Is.EqualTo("config_token"));
+            Assert.That(again.Question?.Name, Is.EqualTo("config_token"));
+            Assert.That(again.Question?.Help, Is.EqualTo(paste.Question?.Help));
+            Assert.That(again.Question?.Error, Is.EqualTo(Setup.NotPasted));
+            Assert.That(back.Question?.Name, Is.EqualTo("config_is_local"));
+        }
+    }
+
+    // Which rclone takes as signed in, with no token, as it's in the same form, so OneDrive's would end it at once
+    [Test]
+    public async Task TheCommandsOwnOptions_PastedBack_AreAskedForAgain()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var paste = await ToThePasteAsync(client, "onedrive");
+        var options = paste.Question!.Help.Split('"')[^2];
+
+        var again = await client.AnswerSetupAsync("work", options, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(options, Does.StartWith("ey"));
+            Assert.That(again.Question?.Name, Is.EqualTo("config_token"));
+            Assert.That(again.Question?.Error, Is.EqualTo(Setup.NotPasted));
+        }
+    }
+
+    // In base64 with padding, which rclone's doesn't have and can't read, so it asks again in its own words
+    [Test]
+    public async Task ASignInRcloneCantRead_IsAskedForAgain_InOurWords()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var paste = await ToThePasteAsync(client, "onedrive");
+        var padded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("""{"token":"{\"access_token\":\"made-up-1\"}"}"""));
+
+        var again = await client.AnswerSetupAsync("work", padded, CancellationToken.None);
+        var back = await client.BackSetupAsync("work", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(padded, Does.EndWith("="));
+            Assert.That(again.Question?.Name, Is.EqualTo("config_token"));
+            Assert.That(again.Question?.Help, Is.EqualTo(paste.Question?.Help));
+            Assert.That(again.Question?.Error, Is.EqualTo(Setup.NotPasted));
+            Assert.That(back.Question?.Name, Is.EqualTo("config_is_local"));
+        }
+    }
+
+    // As a token, which rclone takes in place of what rclone authorize prints, and Dropbox's doesn't use until later
+    [Test]
+    public async Task ASignInPasted_CarriesOn()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await ToThePasteAsync(client, "dropbox");
+
+        var next = await client.AnswerSetupAsync("work", "{\"access_token\":\"made-up\",\"token_type\":\"bearer\",\"expiry\":\"2099-01-01T00:00:00Z\"}", CancellationToken.None);
+
+        Assert.That(next.Question?.Name, Is.Not.EqualTo("config_token"));
+    }
+
     // Such as alias's remote, which rclone's API would leave out and carry on
     [Test]
     public async Task ABlankAnswerToOneThatsRequired_IsAskedForAgain()
@@ -1648,9 +1725,21 @@ public class SetupsTests
         return client;
     }
 
+    // Through any rclone asks first, such as Dropbox's client ID, to signing in on another device
+    private static async Task<SetupStep> ToThePasteAsync(EngineClient client, string type)
+    {
+        var step = new SetupStep((await client.SetupRemoteAsync(new SetupRemoteParams(type, "work", "Work"), CancellationToken.None)).Question);
+        while (step.Question is { Name: not "config_is_local" } question)
+        {
+            step = await client.AnswerSetupAsync("work", question.Default, CancellationToken.None);
+        }
+
+        return await client.AnswerSetupAsync("work", "false", CancellationToken.None);
+    }
+
     // As an OAuth server gives the token for a code, once, and once answer's done if it's given, such as to hold
     // rclone's step after the browser's part
-    private static async Task ServeATokenAsync(TcpListener server, Task? answer = null)
+    internal static async Task ServeATokenAsync(TcpListener server, Task? answer = null)
     {
         using var asked = await server.AcceptTcpClientAsync();
         using var stream = asked.GetStream();

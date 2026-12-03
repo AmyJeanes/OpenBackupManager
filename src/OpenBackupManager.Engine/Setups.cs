@@ -306,6 +306,10 @@ internal sealed partial class Setup(
     // rclone's, for a sign-in pasted from rclone authorize on another device
     private const string PastedSignIn = "config_token";
 
+    // Such as one of the lines around it, only part of it, or the command's own options, and in place of rclone's when
+    // it can't read what's pasted
+    internal const string NotPasted = "Couldn't sign in with that. Paste the whole line between the arrows, and nothing else";
+
     // What's been answered, latest on top, each with the way back to asking it
     private readonly Stack<Given> _given = new();
 
@@ -420,12 +424,13 @@ internal sealed partial class Setup(
     internal Task StartRcloneAsync(CancellationToken cancellationToken) =>
         StepAsync(null, (remoteSetup, ending) => remoteSetup.StartAsync(start.Type, ending), cancellationToken);
 
-    // A blank sign-in is asked for again, because rclone would take it as nothing to change and carry on without one
+    // A sign-in pasted without one in it is asked for again, because rclone would carry on without one, such as for a
+    // blank, or the command's own options
     private async Task AnswerRcloneAsync(string answer, CancellationToken cancellationToken)
     {
-        if (Question is { Name: PastedSignIn } question && string.IsNullOrWhiteSpace(answer))
+        if (Question is { Name: PastedSignIn } question && !RcloneAuthorize.HasSignIn(answer))
         {
-            Question = question with { Error = "Paste what rclone authorize printed" };
+            Question = question with { Error = string.IsNullOrWhiteSpace(answer) ? "Paste what rclone authorize printed" : NotPasted };
             return;
         }
 
@@ -614,8 +619,9 @@ internal sealed partial class Setup(
             asked.Error);
     }
 
-    // Our words around the command rclone gives on a line of its own, as it has no call that gives it. rclone's are
-    // kept when it isn't found, such as if rclone words it differently
+    // Our words around the command rclone gives on a line of its own, as it has no call that gives it, and for its
+    // error when it can't read what's pasted. rclone's are kept when it isn't found, such as if rclone words it
+    // differently
     internal static SetupQuestion Pasted(SetupQuestion question)
     {
         var command = question.Name == PastedSignIn
@@ -624,7 +630,8 @@ internal sealed partial class Setup(
         return command is null ? question : question with
         {
             Help = "Paste what rclone authorize printed\n\nOn a device with a web browser, run this with rclone, from rclone.org/install:\n\n"
-                + $"    {command}\n\nIt signs in there, then prints what to paste here.",
+                + $"    {command}\n\nIt signs in there, then prints a line to paste here, between ---> and <---.",
+            Error = question.Error is null ? null : NotPasted,
         };
     }
 
