@@ -26,8 +26,12 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
             console.Profile.Width = int.MaxValue;
         }
 
-        return new(console, plain);
+        return For(console, plain);
     }
+
+    // Plain too without ANSI, which Spectre's pickers need. Outside Windows, Spectre only finds ANSI for the TERMs it
+    // knows, so not in a terminal such as foot
+    internal static Prompts For(IAnsiConsole console, bool plain) => new(console, plain || !console.Profile.Capabilities.Ansi);
 
     // A Windows console starts on its old code page, even in Windows Terminal, so Spectre would think it can't draw
     // symbols such as ✓. The code page is the console's own, shared with the shell, so it's put back on the way out.

@@ -366,6 +366,17 @@ public class PromptsTests
     public void Plain_WhenAsked_OrTheTerminalCantRedraw(string? asked, string? term, bool plain) =>
         Assert.That(Cli.Prompts.IsPlain(asked, term), Is.EqualTo(plain));
 
+    // Such as foot, whose TERM Spectre doesn't know, so it finds no ANSI, which its pickers need
+    [TestCase(true, false, false)]
+    [TestCase(false, false, true)]
+    [TestCase(true, true, true)]
+    public void Plain_WhenTheTerminalHasNoAnsi(bool ansi, bool asked, bool plain)
+    {
+        _console.Profile.Capabilities.Ansi = ansi;
+
+        Assert.That(Cli.Prompts.For(_console, asked).Plain, Is.EqualTo(plain));
+    }
+
     [Test]
     public async Task ANote_IsBesideItsChoice_LinedUpAfterTheLongest()
     {
