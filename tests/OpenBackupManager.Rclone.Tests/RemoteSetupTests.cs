@@ -219,6 +219,29 @@ public class RemoteSetupTests
         }
     }
 
+    // Such as a sign-in pasted that it couldn't read, which going on would answer again as empty, so with no sign-in
+    [Test]
+    public async Task AnErrorBackAtTheStepAnswered_AsksItAgain()
+    {
+        await using var rc = FakeHttp.OnSocket(
+            Socket,
+            """{"State": "*oauth-authorize", "Option": {"Name": "config_token", "Help": "Paste it", "Default": "", "DefaultStr": "", "Type": "string"}}""",
+            """{"State": "*oauth-authorize", "Error": "Couldn't decode response - try again\n"}""");
+        using var client = new RcClient(Socket);
+        var setup = new RemoteSetup(client, "remote", NoParameters);
+        var question = await setup.StartAsync("onedrive", CancellationToken.None);
+
+        var again = await setup.AnswerAsync("x8", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(again?.Name, Is.EqualTo("config_token"));
+            Assert.That(again?.Help, Is.EqualTo(question?.Help));
+            Assert.That(again?.Error, Is.EqualTo("Couldn't decode response - try again"));
+            Assert.That(rc.Calls, Has.Count.EqualTo(2));
+        }
+    }
+
     [Test]
     public async Task AnErrorFollowedByAnother_StopsIt()
     {

@@ -71,11 +71,21 @@ public sealed class RemoteSetup
             answer = await _client.ObscureAsync(answer, cancellationToken);
         }
 
-        return await NextAsync(await _client.ContinueConfigAsync(_name, _parameters, _state!, answer, cancellationToken), cancellationToken);
+        var at = _state!;
+        var step = await _client.ContinueConfigAsync(_name, _parameters, at, answer, cancellationToken);
+        // Such as a sign-in pasted that it couldn't read, which going on would answer again as empty, so signed out
+        if (step is { Error.Length: > 0, Option: null } && step.State == at)
+        {
+            _asked = asked with { Error = step.Error.Trim() };
+            return _asked;
+        }
+
+        return await NextAsync(step, cancellationToken);
     }
 
     // A step with no question goes straight on, like rclone's own prompt, and its error comes with the next. One
-    // that's followed by another error rather than a question stops it, because nothing new would be asked to fix it
+    // that's followed by another error rather than a question stops it, because nothing new would be asked to fix it.
+    // Not one back at the step just answered, which AnswerAsync asks again
     private async Task<SetupQuestion?> NextAsync(ConfigStep step, CancellationToken cancellationToken)
     {
         _asked = null;

@@ -457,6 +457,13 @@ internal sealed partial class Setup(
             Question = WithPrevious(asked, answer);
         }));
         await StepAsync(here, (remoteSetup, ending) => remoteSetup.AnswerAsync(answer, ending), cancellationToken);
+        // Asked again with why, such as a sign-in pasted that it couldn't read, as if this answer was never given, so
+        // going back goes to the question before
+        if (Question is { Error: not null } again && again.Name == asked.Name)
+        {
+            await _given.Pop().BackAsync(cancellationToken);
+            Question = again;
+        }
     }
 
     // From is where rclone was asking, or null to start it
