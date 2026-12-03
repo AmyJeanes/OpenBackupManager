@@ -645,6 +645,37 @@ public class RemoteTests
             : new ListFoldersResult(path, ["Photos"], 7, IgnoresCase: true));
     }
 
+    // Where Esc at how to choose goes back by throwing, as obm's own questions do, rather than as the picker's Back
+    [Test]
+    public async Task GoingBackPastIt_Plainly_ListsAfresh()
+    {
+        var listed = 0;
+        var picker = new RootPicker(ListAsync) { Name = "Personal" };
+        using var console = new TestConsole().Width(200);
+        // Browse, up from the top to how, then back past the question
+        console.Input.PushTextWithEnter("1");
+        console.Input.PushKey(ConsoleKey.Escape);
+        console.Input.PushKey(ConsoleKey.Escape);
+        // Browse again, and use the whole remote
+        console.Input.PushTextWithEnter("1");
+        console.Input.PushTextWithEnter("1");
+        var prompts = new Prompts(console, plain: true) { EscGoesBack = true };
+
+        Assert.That(() => picker.AskAsync(Root, prompts, CancellationToken.None), Throws.InstanceOf<GoingBackException>());
+        var answer = await picker.AskAsync(Root, prompts, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(answer, Is.EqualTo(""));
+            Assert.That(listed, Is.EqualTo(2));
+            Assert.That(console.Output, Does.Contain("1. Use the whole remote (7 files)"));
+        }
+
+        Task<ListFoldersResult> ListAsync(string path, CancellationToken cancellationToken) => Task.FromResult(++listed == 1
+            ? new ListFoldersResult(path, ["Documents", "Music"], 3, IgnoresCase: true)
+            : new ListFoldersResult(path, ["Photos"], 7, IgnoresCase: true));
+    }
+
     // Opened as if it were there, each part marked new, and made only once it's chosen. A part that's there is
     // opened as it is, in its own case, as the remote ignores case
     [TestCase("Backups/Laptop", "Backups/Laptop/", "Personal › Backups (new) › Laptop (new)")]

@@ -35,8 +35,19 @@ internal sealed class RootPicker(Func<string, CancellationToken, Task<ListFolder
         {
             if (way is null)
             {
-                var chosen = await prompts.ChooseAsync(
-                    Question, Ways, way => way.Label, cancellationToken, hint: Hint, back: question.CanGoBack ? GoBack : null, keep: false);
+                Way chosen;
+                try
+                {
+                    chosen = await prompts.ChooseAsync(
+                        Question, Ways, way => way.Label, cancellationToken, hint: Hint, back: question.CanGoBack ? GoBack : null, keep: false);
+                }
+                // Plain's Esc, which goes back by throwing, as it has no Back to choose
+                catch (GoingBackException)
+                {
+                    Forget();
+                    throw;
+                }
+
                 if (ReferenceEquals(chosen, GoBack))
                 {
                     prompts.Answered(Question, null);
