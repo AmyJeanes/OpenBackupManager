@@ -69,6 +69,13 @@ internal sealed partial class Setups(
         try
         {
             var password = await RcloneAsync(id, () => rcloneConfig.PasswordForSetupAsync(id, start.StartAfresh, cancellationToken));
+            // Checked again, as a new password deletes their configs, so it's no longer the password they need. Not
+            // this one, which finishing starts again
+            foreach (var other in remotes.Status().Where(remote => remote is { State: RemoteState.NeedsSetup, Reason: RemoteReason.NoPassword } && remote.Id != id))
+            {
+                remotes.Retry(other.Id);
+            }
+
             rcd = await RcloneAsync(id, async () =>
             {
                 RunFolder.Create(paths);

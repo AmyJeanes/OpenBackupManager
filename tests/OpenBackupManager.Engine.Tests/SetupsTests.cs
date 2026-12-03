@@ -349,6 +349,26 @@ public class SetupsTests
         }
     }
 
+    // Rather than that its password's missing, which putting it back can't help once its config's deleted
+    [Test]
+    public async Task StartingAfresh_SaysWhyTheOthersNeedSettingUpNow()
+    {
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"work\"\nname = \"work\"\nroot = \"\"\n");
+        Directory.CreateDirectory(RcloneFolder);
+        await File.WriteAllTextAsync(Path.Combine(RcloneFolder, "work.conf"), "RCLONE_ENCRYPT_V0:\nunreadable\n");
+        await StartAsync();
+        using var client = await ConnectAsync();
+        var before = await ReasonAsync(client, "work", RemoteReason.NoPassword);
+
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS", StartAfresh: true), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(before, Is.EqualTo(RemoteReason.NoPassword));
+            Assert.That(await ReasonAsync(client, "work", RemoteReason.NoConfig), Is.EqualTo(RemoteReason.NoConfig));
+        }
+    }
+
     // Such as one antivirus has open, which the next start can clear
     [Test]
     public async Task Starting_CarriesOn_PastWhatItCantClear()
@@ -1661,6 +1681,25 @@ public class SetupsTests
         {
             now = (await client.StatusAsync(CancellationToken.None)).Remotes.FirstOrDefault(remote => remote.Id == id)?.State;
             if (now == state)
+            {
+                break;
+            }
+
+            await Task.Delay(100);
+        }
+        while (DateTime.UtcNow < timeout);
+
+        return now;
+    }
+
+    private static async Task<RemoteReason?> ReasonAsync(EngineClient client, string id, RemoteReason reason)
+    {
+        var timeout = DateTime.UtcNow + Timeout;
+        RemoteReason? now;
+        do
+        {
+            now = (await client.StatusAsync(CancellationToken.None)).Remotes.FirstOrDefault(remote => remote.Id == id)?.Reason;
+            if (now == reason)
             {
                 break;
             }
