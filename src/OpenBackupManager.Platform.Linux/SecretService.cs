@@ -108,7 +108,7 @@ public sealed class SecretService(string prefix, string? bus = null) : ISecretSt
     // what is the secret's name, or the saved secrets when listing them all
     private async Task<T> ConnectAsync<T>(string action, string what, Func<Keyring, Task<T>> use, CancellationToken cancellationToken)
     {
-        var address = (bus ?? SessionBus(Environment.GetEnvironmentVariable, NativeMethods.getuid())) ?? throw Unavailable(action, what, "there's no D-Bus session to reach it through, as DBUS_SESSION_BUS_ADDRESS isn't set and XDG_RUNTIME_DIR has no bus");
+        var address = (bus ?? SessionBus(Environment.GetEnvironmentVariable, NativeMethods.getuid())) ?? throw Unavailable(action, what, "there's no D-Bus session to reach it through, because DBUS_SESSION_BUS_ADDRESS isn't set and XDG_RUNTIME_DIR has no bus");
 
         try
         {
