@@ -18,6 +18,12 @@ internal static class Browser
     // starts, so one still running after a few seconds counts as opened
     public static bool TryOpen(string link)
     {
+        // Only a web address, as Windows would run anything else it's given, such as a program
+        if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+        {
+            return false;
+        }
+
         var start = OperatingSystem.IsWindows() ? new ProcessStartInfo(link) { UseShellExecute = true }
             : new ProcessStartInfo(SystemPrograms.Find(OperatingSystem.IsMacOS() ? "open" : "xdg-open"), [link]);
         try

@@ -460,8 +460,6 @@ internal static class Remote
     // Only for the answers the engine takes a while over, because a spinner for the rest would just flicker
     private static string? Waiting(SetupQuestion question, string answer) => question.Name switch
     {
-        // The engine only answers once they've signed in in their browser
-        SetupQuestion.SignIn => "Waiting for you to finish signing in... (Ctrl+C to cancel)",
         // rclone carries on, such as listing a OneDrive's drives, which can take a while
         SetupQuestion.SignInDone => "Checking your account...",
         // It lists the folder on the remote, over the network
