@@ -42,6 +42,19 @@ public class RcloneAuthorizeTests
     public void JsonWithoutAToken_IsNone() =>
         Assert.That(RcloneAuthorize.HasSignIn("""{"token_type":"bearer"}"""), Is.False);
 
+    // Such as from one character of it pasted wrongly, whose bytes then aren't text
+    [Test]
+    public void ASignInThatIsntText_IsNone()
+    {
+        byte[] json = [.. Encoding.UTF8.GetBytes("""{"token":"""), (byte)'"', 0xE1, (byte)'"', (byte)'}'];
+
+        Assert.That(RcloneAuthorize.HasSignIn(Convert.ToBase64String(json).TrimEnd('=')), Is.False);
+    }
+
+    [Test]
+    public void ATokenThatIsntText_IsNone() =>
+        Assert.That(RcloneAuthorize.HasSignIn("""{"access_token":"\ud800"}"""), Is.False);
+
     [TestCase("")]
     [TestCase("x8")]
     [TestCase("Paste the following into your remote machine --->")]

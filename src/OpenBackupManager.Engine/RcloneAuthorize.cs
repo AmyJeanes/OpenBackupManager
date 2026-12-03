@@ -52,6 +52,21 @@ internal static class RcloneAuthorize
         }
     }
 
-    private static string? Text(JsonElement? json, string name) =>
-        json is { } found && found.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+    // Null too when its bytes aren't text, such as from one character of it pasted wrongly
+    private static string? Text(JsonElement? json, string name)
+    {
+        if (json is not { } found || !found.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        try
+        {
+            return value.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
 }
