@@ -45,8 +45,9 @@ internal static class Remote
             var reset = false;
             while (step is null)
             {
-                backend = await ChooseTypeAsync(backends, backend, prompts, cancellationToken);
+                // Before its answer, which going back takes too, as it's asked again, so the screen doesn't fill
                 var chosen = prompts.Here();
+                backend = await ChooseTypeAsync(backends, backend, prompts, cancellationToken);
                 Describe(backend, prompts);
                 if (Warnings(backend).Count > 0 && !await SureAsync(backend, prompts, cancellationToken))
                 {
