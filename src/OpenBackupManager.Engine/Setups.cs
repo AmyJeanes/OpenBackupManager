@@ -429,6 +429,13 @@ internal sealed partial class Setup(
             return;
         }
 
+        // As Enter gives at rclone's own prompt, which its API doesn't, and a default from a preset or hook is ours, so
+        // rclone hasn't seen it. Not a password, where empty is none
+        if (answer.Length == 0 && Question is { IsPassword: false } defaulted)
+        {
+            answer = defaulted.Default;
+        }
+
         var asked = Question!;
         var here = await Setups.RcloneAsync(Id, () => remoteSetup.HereAsync(cancellationToken));
         _given.Push(new Given(asked, answer, async backCancellation =>

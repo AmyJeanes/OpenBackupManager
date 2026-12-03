@@ -121,6 +121,28 @@ public class SetupsTests
         }
     }
 
+    // As Enter does at rclone's own prompt. Here the default's the hook's, which rclone itself hasn't seen
+    [Test]
+    public async Task AnEmptyAnswer_GivesTheDefault()
+    {
+        Directory.CreateDirectory(Path.Combine(Target, "Work"));
+        await StartAsync(services => services.AddKeyedSingleton<IPresetHook>("alias", new FakeHook(asked => asked.Name == "remote" ? Hooked.Answered(asked, Target) : Hooked.Ask(asked))));
+        using var client = await ConnectAsync();
+        var step = new SetupStep((await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS", Advanced: true), CancellationToken.None)).Question);
+        for (var answered = 0; step.Question is { Name: not SetupQuestion.Root, Error: null } && answered < 5; answered++)
+        {
+            step = await client.AnswerSetupAsync("nas", "", CancellationToken.None);
+        }
+
+        var top = step.Question?.Name == SetupQuestion.Root ? await client.ListFoldersAsync("nas", "", CancellationToken.None) : null;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(step.Question?.Name, Is.EqualTo(SetupQuestion.Root), step.Question?.Error);
+            Assert.That(top?.Folders, Is.EqualTo<string[]>(["Work"]));
+        }
+    }
+
     [Test]
     public async Task OneDrive_HasItsHook()
     {
