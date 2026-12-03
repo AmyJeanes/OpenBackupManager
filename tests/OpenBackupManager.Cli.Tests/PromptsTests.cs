@@ -343,6 +343,21 @@ public class PromptsTests
         Assert.That(_console.Output, Does.Contain("\u001b[?25l").And.EndWith("\u001b[?25h"));
     }
 
+    // Such as a drive, C:, after which another would read C::
+    [Test]
+    public async Task ChoosingPlainly_DoesntAddAColonAfterOne()
+    {
+        _console.Input.PushTextWithEnter("");
+
+        await Prompts(plain: true).ChooseInGroupsAsync("Choose a folder: C:", [new ChoiceGroup<string>("Folders in C:", ["C:", "Windows"])], name => name, None, "C:");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_console.Output, Does.Contain("\nFolders in C:\n").And.Contain("Number or name, or nothing for C: "));
+            Assert.That(_console.Output, Does.Not.Contain("C::"));
+        }
+    }
+
     [Test]
     public void Asking_EndsWhenCancelled() =>
         Assert.That(() => Prompts(plain: false).AskAsync("Name", Cancelled), Throws.InstanceOf<OperationCanceledException>());

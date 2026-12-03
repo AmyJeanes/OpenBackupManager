@@ -209,7 +209,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         {
             if (group.Heading is { } heading)
             {
-                _keys.WriteLine(label(heading) + ":");
+                _keys.WriteLine(Colon(label(heading)));
             }
 
             foreach (var choice in group.Choices)
@@ -218,7 +218,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
             }
         }
 
-        var asked = defaultChoice is null ? "Number or name:" : $"Number or name, or nothing for {label(defaultChoice)}:";
+        var asked = defaultChoice is null ? "Number or name:" : Colon($"Number or name, or nothing for {label(defaultChoice)}");
         var answer = await _keys.PromptAsync(
             new TextPrompt<string>(Markup.Escape(asked)).AllowEmpty().Validate(answer => Find(answer) is not null, "That isn't one of them"), cancellationToken);
         return choices[Find(answer)!.Value];
@@ -229,6 +229,9 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
             : note?.Invoke(choice) is { } noted
                 ? Markup.Escape(label(choice).PadRight(Math.Min(choices.Max(other => label(other).Length), 40))) + $"  [grey]{Markup.Escape(noted)}[/]"
                 : Markup.Escape(label(choice));
+
+        // Not a second after one, such as a drive's C:
+        static string Colon(string text) => text.EndsWith(':') ? text : text + ":";
 
         // A name can be its start, if no other starts the same
         int? Find(string answer)
