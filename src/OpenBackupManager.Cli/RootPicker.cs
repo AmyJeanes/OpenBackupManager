@@ -40,6 +40,7 @@ internal sealed class RootPicker(Func<string, CancellationToken, Task<ListFolder
                 if (ReferenceEquals(chosen, GoBack))
                 {
                     prompts.Answered(Question, null);
+                    Forget();
                     return null;
                 }
 
@@ -62,6 +63,15 @@ internal sealed class RootPicker(Func<string, CancellationToken, Task<ListFolder
             way = null;
             _answered = null;
         }
+    }
+
+    // Once it's gone back past, as what's listed can change before it's asked again, such as signing in to another
+    // account
+    private void Forget()
+    {
+        _levels.Clear();
+        _answered = null;
+        _from = null;
     }
 
     // What's there, then anything to know about it, each apart, as a type of remote's said once it's chosen. No, or
