@@ -328,7 +328,10 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
 
     // Once it's started, so the client can say whether it's running
     private async Task<RemoteStatus?> AddedAsync(Setup setup, CancellationToken cancellationToken) =>
-        setup.Question is null ? await remotes.StartedAsync(setup.Id, cancellationToken) : null;
+        setup.Question is null
+            // Starting when it isn't followed yet, such as while config.toml's still being reloaded, which starts it
+            ? await remotes.StartedAsync(setup.Id, cancellationToken) ?? new RemoteStatus(setup.Id, setup.Name ?? setup.Id, RemoteState.Starting)
+            : null;
 
     // One that fails leaves the setup where it was
     private async Task<RpcResponse> ListFoldersAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)
