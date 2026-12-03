@@ -126,6 +126,15 @@ public class OneDriveHookTests
         }
     }
 
+    // Such as a work account with two, where rclone found which is the account's own
+    [Test]
+    public void Asked_ItKeepsRclonesDefault_WhenItsNamedOneDrive()
+    {
+        var asked = Drives(("b!other", "OneDrive (business)"), ("b!own", "OneDrive (business)")) with { Default = "b!own" };
+
+        Assert.That(OneDriveHook.Narrowed(asked).Default, Is.EqualTo("b!own"));
+    }
+
     [Test]
     public void Asked_ItStartsOnTheFirstNamedOneDrive_WhenRclonesDefaultIsnt()
     {

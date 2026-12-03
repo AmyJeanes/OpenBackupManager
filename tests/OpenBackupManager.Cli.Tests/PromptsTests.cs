@@ -355,7 +355,7 @@ public class PromptsTests
         Assert.That(_console.Output, Does.Contain("  2. Local folder or NAS\n  3. Dropbox (quick setup)\n"));
     }
 
-    // Including a row the terminal wrapped, and a full one, which only moves down once the next starts
+    // Including one folded over rows, and a full one, which only moves down once the next starts
     [Test]
     public void Erasing_TakesBackTheRowsSaidSince()
     {
@@ -370,6 +370,21 @@ public class PromptsTests
         prompts.Erase(said);
 
         Assert.That(_console.Output, Does.EndWith("\u001b[4A\r\u001b[J"));
+    }
+
+    // Echoed a key at a time, so it's the terminal that wraps it: "Name: " and 17 keys over three rows
+    [Test]
+    public async Task Erasing_TakesBackAnAnswerTheTerminalWrapped()
+    {
+        _console.EmitAnsiSequences().Width(10);
+        var prompts = Prompts(plain: false);
+        var said = prompts.Here();
+        _console.Input.PushTextWithEnter("abcdefghijklmnopq");
+        await prompts.AskAsync("Name", None);
+
+        prompts.Erase(said);
+
+        Assert.That(_console.Output, Does.EndWith("\u001b[3A\r\u001b[J"));
     }
 
     // A tip taken back is said again, as if it never was

@@ -427,13 +427,15 @@ public class RemoteTests
         }
     }
 
-    // Which Enter gives anyway, and can be long enough to wrap, where Backspace can't reach
+    // Which Enter gives anyway, and can be long enough to wrap, where Backspace can't reach. Backspace first would take
+    // a character off one typed in
     [TestCase(false)]
     [TestCase(true)]
     public async Task AnAnswerFromBeforeThatsTheDefault_IsntTypedIn(bool plain)
     {
         var chunks = new SetupQuestion("chunk_size", "Chunk size", "10Mi", [], Required: false, IsPassword: false, Exclusive: false, "string", Previous: "10Mi");
         using var console = new TestConsole().Interactive().Width(200);
+        console.Input.PushKey(ConsoleKey.Backspace);
         console.Input.PushKey(ConsoleKey.Enter);
 
         var answer = await Remote.AnswerAsync(chunks, new Prompts(console, plain), CancellationToken.None);
