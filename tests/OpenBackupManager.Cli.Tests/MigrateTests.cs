@@ -40,6 +40,7 @@ public class MigrateTests
         }
     }
 
+    // Named as it was run, as every command that needs the engine says
     [Test]
     public void NoEngine_ExitsWithAnError()
     {
@@ -48,7 +49,7 @@ public class MigrateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(output, Does.Contain("the engine isn't running"));
+            Assert.That(output, Does.Contain("obm: obm secrets migrate can only be run while the engine is running"));
         }
     }
 

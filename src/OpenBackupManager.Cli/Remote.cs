@@ -9,103 +9,81 @@ internal static class Remote
 {
     // Through the engine, which asks the name, rclone's questions and then ours, and makes the id unless it's given.
     // The setup is the connection's, so quitting, such as with Ctrl+C, ends it
-    public static async Task<int> AddAsync(
-        AppPaths paths, string? id, bool advanced, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> AddAsync(EngineClient engine, string? id, bool advanced, Prompts prompts, CancellationToken cancellationToken)
     {
-        if (!prompts.CanAsk)
-        {
-            await error.WriteLineAsync("obm: obm remote add has to be run in an interactive terminal", cancellationToken);
-            return 1;
-        }
-
-        try
-        {
-            using var engine = await EngineClient.ConnectAsync(paths, cancellationToken);
-            if (engine is null)
-            {
-                await error.WriteLineAsync("obm: the engine has to be running to set up a remote", cancellationToken);
-                return 1;
-            }
-
-            if (!await StoreChoice.EnsureAsync(
+        if (!await StoreChoice.EnsureAsync(
                 (await engine.StatusAsync(cancellationToken)).Secrets,
                 async ct => await engine.CheckSecretStoresAsync(ct),
                 engine.MigrateSecretsAsync,
                 OperatingSystem.IsLinux() && SystemdService.Lingering,
                 prompts,
                 cancellationToken))
-            {
-                return 1;
-            }
-
-            var backends = (await engine.ListBackendsAsync(cancellationToken)).Backends;
-            BackendInfo? backend = null;
-            SetupStep? step = null;
-            Task? cancelling = null;
-            var reset = false;
-            while (step is null)
-            {
-                // Before its answer, which going back takes too, as it's asked again, so the screen doesn't fill
-                var chosen = prompts.Here();
-                backend = await ChooseTypeAsync(backends, backend, prompts, cancellationToken);
-                Describe(backend, prompts);
-                if (Warnings(backend).Count > 0 && !await SureAsync(backend, prompts, cancellationToken))
-                {
-                    prompts.Erase(chosen);
-                    continue;
-                }
-
-                var start = new SetupRemoteParams(backend.Type, id, StartAfresh: reset, Advanced: advanced);
-                try
-                {
-                    (step, cancelling) = await SetUpAsync(engine, start, cancelling, prompts, cancellationToken);
-                }
-                catch (EngineException e) when (e.Problem == EngineProblem.NoConfigPassword)
-                {
-                    switch (await ResetAsync(e.Message, prompts, cancellationToken))
-                    {
-                        case false:
-                            prompts.Say("Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine");
-                            return 1;
-                        case null:
-                            prompts.Erase(chosen);
-                            continue;
-                    }
-
-                    reset = true;
-                    (step, cancelling) = await SetUpAsync(engine, start with { StartAfresh = true }, cancelling, prompts, cancellationToken);
-                }
-
-                if (step is null)
-                {
-                    prompts.Erase(chosen);
-                }
-            }
-
-            // 0 even when it couldn't start, because it's added, and obm status --json tells scripts how it's going
-            var (said, isWarning) = Added(step.Remote!, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
-            if (reset)
-            {
-                var status = await engine.StatusAsync(cancellationToken);
-                said += SetUpAgain([.. status.Remotes.Where(remote => remote.State == RemoteState.NeedsSetup && remote.Id != step.Remote!.Id)]);
-            }
-
-            if (isWarning)
-            {
-                prompts.SayAsWarning(said);
-            }
-            else
-            {
-                prompts.Say(said);
-            }
-
-            return 0;
-        }
-        catch (EngineException e)
         {
-            await error.WriteLineAsync("obm: " + e.Message, cancellationToken);
             return 1;
         }
+
+        var backends = (await engine.ListBackendsAsync(cancellationToken)).Backends;
+        BackendInfo? backend = null;
+        SetupStep? step = null;
+        Task? cancelling = null;
+        var reset = false;
+        while (step is null)
+        {
+            // Before its answer, which going back takes too, as it's asked again, so the screen doesn't fill
+            var chosen = prompts.Here();
+            backend = await ChooseTypeAsync(backends, backend, prompts, cancellationToken);
+            Describe(backend, prompts);
+            if (Warnings(backend).Count > 0 && !await SureAsync(backend, prompts, cancellationToken))
+            {
+                prompts.Erase(chosen);
+                continue;
+            }
+
+            var start = new SetupRemoteParams(backend.Type, id, StartAfresh: reset, Advanced: advanced);
+            try
+            {
+                (step, cancelling) = await SetUpAsync(engine, start, cancelling, prompts, cancellationToken);
+            }
+            catch (EngineException e) when (e.Problem == EngineProblem.NoConfigPassword)
+            {
+                switch (await ResetAsync(e.Message, prompts, cancellationToken))
+                {
+                    case false:
+                        prompts.Say("Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine");
+                        return 1;
+                    case null:
+                        prompts.Erase(chosen);
+                        continue;
+                }
+
+                reset = true;
+                (step, cancelling) = await SetUpAsync(engine, start with { StartAfresh = true }, cancelling, prompts, cancellationToken);
+            }
+
+            if (step is null)
+            {
+                prompts.Erase(chosen);
+            }
+        }
+
+        // 0 even when it couldn't start, because it's added, and obm status --json tells scripts how it's going
+        var (said, isWarning) = Added(step.Remote!, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
+        if (reset)
+        {
+            var status = await engine.StatusAsync(cancellationToken);
+            said += SetUpAgain([.. status.Remotes.Where(remote => remote.State == RemoteState.NeedsSetup && remote.Id != step.Remote!.Id)]);
+        }
+
+        if (isWarning)
+        {
+            prompts.SayAsWarning(said);
+        }
+        else
+        {
+            prompts.Say(said);
+        }
+
+        return 0;
     }
 
     // All in one list, so typing searches every type at once, the Optimised ones under their heading first. Starting on
@@ -476,32 +454,20 @@ internal static class Remote
         path.TrimEnd('/', '\\') is { Length: > 0 } named && !named.EndsWith(':') ? named : path;
 
     // 1 when it couldn't start, because getting it running is what it's for
-    public static async Task<int> RetryAsync(AppPaths paths, string id, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> RetryAsync(EngineClient engine, string id, Prompts prompts, CancellationToken cancellationToken)
     {
-        try
+        var result = await prompts.WaitAsync($"Trying {id} again...", engine.RetryRemoteAsync(id, cancellationToken));
+        var (said, isWarning) = Retried(result, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
+        if (isWarning)
         {
-            using var engine = await EngineClient.ConnectAsync(paths, cancellationToken);
-            if (engine is null)
-            {
-                await error.WriteLineAsync("obm: the engine isn't running. It tries every remote as it starts", cancellationToken);
-                return 1;
-            }
-
-            var result = await prompts.WaitAsync($"Trying {id} again...", engine.RetryRemoteAsync(id, cancellationToken));
-            var (said, isWarning) = Retried(result, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
-            if (isWarning)
-            {
-                prompts.SayAsWarning(said);
-                return 1;
-            }
-
-            prompts.Say(said);
-            return 0;
-        }
-        catch (EngineException e)
-        {
-            await error.WriteLineAsync("obm: " + e.Message, cancellationToken);
+            prompts.SayAsWarning(said);
             return 1;
         }
+
+        prompts.Say(said);
+        return 0;
     }
+
+    // The engine tries every remote as it starts
+    public const string NothingToRetry = "the engine isn't running, so there's nothing to retry";
 }

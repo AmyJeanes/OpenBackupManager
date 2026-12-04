@@ -70,7 +70,7 @@ internal static class Data
             {
                 if (!prompts.CanAsk)
                 {
-                    return Fail("--yes is required when not running interactively");
+                    return Fail(Prompts.RequiredWhenNotInteractive("--yes"));
                 }
 
                 if (!await prompts.ConfirmAsync("Remove them?", defaultAnswer: false, cancellationToken))

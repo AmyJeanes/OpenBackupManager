@@ -1,5 +1,4 @@
 using System.Globalization;
-using OpenBackupManager.Core;
 using OpenBackupManager.Core.Platform;
 using OpenBackupManager.Core.Protocol;
 
@@ -8,38 +7,23 @@ namespace OpenBackupManager.Cli;
 // obm secrets migrate: moves this home's secrets to another store
 internal static class Migrate
 {
-    public static async Task<int> RunAsync(AppPaths paths, string store, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(EngineClient engine, string store, CancellationToken cancellationToken)
     {
-        try
+        var result = await engine.MigrateSecretsAsync(store, cancellationToken);
+        Console.WriteLine(Moved(result, store));
+        if (store == SecretStoreKind.SecretService.Name() && OperatingSystem.IsLinux() && SystemdService.Lingering)
         {
-            using var engine = await EngineClient.ConnectAsync(paths, cancellationToken);
-            if (engine is null)
-            {
-                await Console.Error.WriteLineAsync("obm: the engine isn't running. Start it, then run this again", cancellationToken);
-                return 1;
-            }
-
-            var result = await engine.MigrateSecretsAsync(store, cancellationToken);
-            Console.WriteLine(Moved(result, store));
-            if (store == SecretStoreKind.SecretService.Name() && OperatingSystem.IsLinux() && SystemdService.Lingering)
-            {
-                Console.WriteLine(SystemdService.LockedWhileSignedOut);
-            }
-
-            if (result.Left.Count > 0)
-            {
-                await Console.Error.WriteLineAsync(
-                    $"obm: {string.Join(", ", result.Left)} couldn't be removed from {Where(result.From!, result)}. Remove them from there manually", cancellationToken);
-                return 1;
-            }
-
-            return 0;
+            Console.WriteLine(SystemdService.LockedWhileSignedOut);
         }
-        catch (EngineException e)
+
+        if (result.Left.Count > 0)
         {
-            await Console.Error.WriteLineAsync("obm: " + e.Message, cancellationToken);
+            await Console.Error.WriteLineAsync(
+                $"obm: {string.Join(", ", result.Left)} couldn't be removed from {Where(result.From!, result)}. Remove them from there manually", cancellationToken);
             return 1;
         }
+
+        return 0;
     }
 
     internal static string Moved(MigrateSecretsResult result, string store) =>
