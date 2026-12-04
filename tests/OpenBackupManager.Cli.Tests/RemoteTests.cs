@@ -1314,6 +1314,221 @@ public class RemoteTests
         }
     }
 
+    [Test]
+    public async Task Remove_AsksFirst_ThenRemovesIt()
+    {
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+        using var console = new TestConsole().Interactive().Width(300);
+        console.Input.PushTextWithEnter("y");
+        var error = new StringWriter();
+
+        var exitCode = await RemoveAsync("onedrive", yes: false, new Prompts(console, plain: false), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            Assert.That(error.ToString(), Is.Empty);
+            Assert.That(console.Output, Does.StartWith("The remote will be removed from this device. Any backups on it won't be deleted\nRemove remote \"onedrive\" (onedrive)?"));
+            Assert.That(console.Output, Does.EndWith("Removed remote \"onedrive\"\n"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Is.EqualTo("secret-store = \"file\"\n"));
+        }
+    }
+
+    [Test]
+    public async Task Remove_WithoutAnId_AsksWhichRemote()
+    {
+        WithRunningRemote("nas");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("Started rclone for remote nas");
+        using var console = new TestConsole().Interactive().Width(300);
+        console.Input.PushKey(Down);
+        console.Input.PushKey(ConsoleKey.Enter);
+        console.Input.PushTextWithEnter("y");
+        var error = new StringWriter();
+
+        var exitCode = await RemoveAsync(null, yes: false, new Prompts(console, plain: false), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            Assert.That(console.Output, Does.Contain("Which remote should be removed? nas (nas)\n"));
+            Assert.That(console.Output, Does.EndWith("Removed remote \"nas\"\n"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("id = \"onedrive\"").And.Not.Contain("id = \"nas\""));
+            Assert.That(Path.Combine(AppPaths.InHome(_home).State, "rclone", "nas.conf"), Does.Not.Exist);
+        }
+    }
+
+    // No is the default, because what it deletes can't be brought back without signing in again
+    [TestCase("n")]
+    [TestCase("")]
+    [TestCase(null, Description = "Esc")]
+    public async Task Remove_NotConfirmed_RemovesNothing(string? typed)
+    {
+        var config = File.ReadAllText(Path.Combine(_home, "config.toml"));
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+        using var console = new TestConsole().Interactive().Width(300);
+        if (typed is null)
+        {
+            console.Input.PushKey(ConsoleKey.Escape);
+        }
+        else
+        {
+            console.Input.PushTextWithEnter(typed);
+        }
+        var error = new StringWriter();
+
+        var exitCode = await RemoveAsync("onedrive", yes: false, new Prompts(console, plain: false), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1), error.ToString() + console.Output);
+            Assert.That(console.Output, Does.EndWith("Nothing was removed\n"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Is.EqualTo(config));
+        }
+    }
+
+    [Test]
+    public async Task Remove_EscInTheList_RemovesNothing([Values] bool plain)
+    {
+        var config = File.ReadAllText(Path.Combine(_home, "config.toml"));
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+        using var console = new TestConsole().Interactive().Width(300);
+        console.Input.PushKey(ConsoleKey.Escape);
+        var error = new StringWriter();
+
+        var exitCode = await RemoveAsync(null, yes: false, new Prompts(console, plain), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1), error.ToString() + console.Output);
+            Assert.That(console.Output, Does.EndWith("Nothing was removed\n"));
+            Assert.That(console.Output, Does.Not.Contain("Remove remote"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Is.EqualTo(config));
+        }
+    }
+
+    [Test]
+    public async Task Remove_WithoutAnId_WithNoRemotes_SaysHowToAddOne()
+    {
+        File.WriteAllText(Path.Combine(_home, "config.toml"), "secret-store = \"file\"\n");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("started, process");
+        using var console = new TestConsole().Interactive();
+        var error = new StringWriter();
+
+        var exitCode = await RemoveAsync(null, yes: false, new Prompts(console, plain: false), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            Assert.That(console.Output, Is.EqualTo("No remotes yet. Add one with `obm remote add`\n"));
+        }
+    }
+
+    [Test]
+    public void Remove_WithYes_DoesntAsk()
+    {
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+
+        var (exitCode, output) = Tool.Run("obm", "remote", "remove", "onedrive", "--yes", "--home", _home);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, output);
+            Assert.That(output, Is.EqualTo("Removing the remote..." + Environment.NewLine + "Removed remote \"onedrive\""));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Is.EqualTo("secret-store = \"file\"\n"));
+        }
+    }
+
+    // The id first, because --yes alone wouldn't be enough
+    [TestCase(false, "<id>")]
+    [TestCase(true, "--yes")]
+    public void Remove_WithoutATerminal_SaysWhatsNeeded(bool withId, string what)
+    {
+        var config = File.ReadAllText(Path.Combine(_home, "config.toml"));
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+
+        var (exitCode, output) = Tool.Run("obm", ["remote", "remove", .. withId ? ["onedrive"] : Array.Empty<string>(), "--home", _home]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1));
+            Assert.That(output, Is.EqualTo($"obm: `{what}` is required when not running interactively"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Is.EqualTo(config));
+        }
+    }
+
+    [Test]
+    public void Remove_ARemoteThatIsntThere_SaysSo()
+    {
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+
+        var (exitCode, output) = Tool.Run("obm", "remote", "remove", "nas", "--yes", "--home", _home);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1));
+            Assert.That(output, Is.EqualTo("obm: There's no remote called nas"));
+        }
+    }
+
+    // Before it's asked, rather than refused once it's confirmed
+    [Test]
+    public void Remove_WithAnErrorInConfigToml_SaysToFixItFirst()
+    {
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+        var file = Path.Combine(_home, "config.toml");
+        File.WriteAllText(file, "version = \"one\"\n" + File.ReadAllText(file));
+        Tool.Run("obm", "config", "reload", "--home", _home);
+
+        var (exitCode, output) = Tool.Run("obm", "remote", "remove", "onedrive", "--yes", "--home", _home);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1));
+            Assert.That(output, Does.StartWith("obm: `config.toml` has to be fixed first: line 1: "));
+        }
+    }
+
+    [Test]
+    public void Remove_WithNoEngine_SaysSo()
+    {
+        var (exitCode, output) = Tool.Run("obm", "remote", "remove", "onedrive", "--yes", "--home", _home);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1));
+            Assert.That(output, Is.EqualTo("obm: `obm remote remove` can only be run while the engine is running"));
+        }
+    }
+
+    // Its secrets are still there, so it fails, though it's no longer a remote
+    [Test]
+    public void Remove_WhenItsConnectionDetailsCantBeDeleted_Warns()
+    {
+        // Deleting a folder as a file fails on every OS
+        Directory.CreateDirectory(Path.Combine(AppPaths.InHome(_home).State, "rclone", "onedrive.conf"));
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+
+        var (exitCode, output) = Tool.Run("obm", "remote", "remove", "onedrive", "--yes", "--home", _home);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1));
+            Assert.That(output, Does.Contain("Removed remote \"onedrive\", but its connection details are still on this device: "));
+            Assert.That(output, Does.Contain(". The engine tries deleting them again when it next starts"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Is.EqualTo("secret-store = \"file\"\n"));
+        }
+    }
+
     // With a plain rclone config, so it runs
     private void WithRunningRemote(string id)
     {
@@ -1330,6 +1545,15 @@ public class RemoteTests
             "obm remote retry",
             error,
             engine => Remote.RetryAsync(engine, null, prompts, error, CancellationToken.None),
+            CancellationToken.None);
+
+    // As obm remote remove runs it
+    private Task<int> RemoveAsync(string? id, bool yes, Prompts prompts, TextWriter error) =>
+        EngineCommand.RunAsync(
+            AppPaths.InHome(_home),
+            "obm remote remove",
+            error,
+            engine => Remote.RemoveAsync(engine, id, yes, prompts, error, CancellationToken.None),
             CancellationToken.None);
 
     [Test]

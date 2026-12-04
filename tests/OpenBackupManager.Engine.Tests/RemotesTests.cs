@@ -418,6 +418,112 @@ public class RemotesTests
         Assert.That(second.StartTime, Is.GreaterThan(await gone - TimeSpan.FromMilliseconds(500)));
     }
 
+    // Its log stays, because a bug report may need it
+    [Test]
+    public async Task TakenOutOfConfig_ItsConfigAndCacheAreDeleted_ButNotItsLog()
+    {
+        await RemotesAsync("onedrive", "nas");
+        var (remotes, _, log) = Unstarted();
+        var nas = remotes.Options("nas");
+        Directory.CreateDirectory(nas.CacheFolder);
+        await File.WriteAllTextAsync(Path.Combine(nas.CacheFolder, "cached"), "");
+        Directory.CreateDirectory(_home.Logs);
+        await File.WriteAllTextAsync(nas.LogFile, "Earlier\n");
+        await remotes.StartAsync(CancellationToken.None);
+        using var rclone = await RcloneAsync(remotes, log, "nas");
+        await ConfigAsync("onedrive");
+
+        Reload();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await remotes.LeftAsync("nas").WaitAsync(Timeout), Is.Null);
+            Assert.That(rclone.HasExited, Is.True);
+            Assert.That(nas.Config, Does.Not.Exist);
+            Assert.That(nas.CacheFolder, Does.Not.Exist);
+            Assert.That(nas.LogFile, Does.Exist);
+            Assert.That(remotes.Options("onedrive").Config, Does.Exist);
+        }
+    }
+
+    [Test]
+    public async Task TakenOutOfConfig_WhenItsConfigCantBeDeleted_SaysWhy()
+    {
+        await ConfigAsync("nas");
+        // Deleting a folder as a file fails on every OS
+        Directory.CreateDirectory(Path.Combine(_home.State, "rclone", "nas.conf"));
+        var (remotes, _, log) = Unstarted();
+        await remotes.StartAsync(CancellationToken.None);
+        await log.LineAsync("needs setting up");
+        await ConfigAsync();
+
+        Reload();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await remotes.LeftAsync("nas").WaitAsync(Timeout), Is.Not.Null.And.Not.Empty);
+            Assert.That(await log.LineAsync("Couldn't delete"), Does.Contain("nas.conf"));
+        }
+    }
+
+    // Deleting it goes back to the default settings, which have no remotes
+    [Test]
+    public async Task ConfigTomlDeleted_EveryRemoteIsRemoved_WithItsFiles()
+    {
+        await RemotesAsync("nas");
+        var (remotes, _, log) = Unstarted();
+        await remotes.StartAsync(CancellationToken.None);
+        using var rclone = await RcloneAsync(remotes, log, "nas");
+        File.Delete(_home.ConfigFile);
+
+        Reload();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await remotes.LeftAsync("nas").WaitAsync(Timeout), Is.Null);
+            Assert.That(rclone.HasExited, Is.True);
+            Assert.That(remotes.Options("nas").Config, Does.Not.Exist);
+        }
+    }
+
+    // Left when deleting them failed, or the engine stopped first. Not the backend list's cache, which isn't a remote's
+    [Test]
+    public async Task Starting_DeletesTheConfigsAndCachesOfRemotesNoLongerInConfig()
+    {
+        await RemotesAsync("nas", "gone");
+        await ConfigAsync("nas");
+        var caches = Path.Combine(_home.Cache, "rclone");
+        foreach (var name in (string[])["nas", "gone", "_backends"])
+        {
+            Directory.CreateDirectory(Path.Combine(caches, name));
+        }
+
+        var (remotes, _, _) = Unstarted();
+
+        await remotes.StartAsync(CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Directory.GetFiles(Path.Combine(_home.State, "rclone")).Select(Path.GetFileName), Is.EqualTo(["nas.conf"]));
+            Assert.That(Directory.GetDirectories(caches).Select(Path.GetFileName), Is.EquivalentTo(["nas", "_backends"]));
+        }
+    }
+
+    // When which remotes it has isn't known
+    [Test]
+    public async Task Starting_WithAnErrorInConfigToml_DeletesNothing()
+    {
+        await RemotesAsync("nas", "gone");
+        await ConfigAsync("nas");
+        var (remotes, _, _) = Unstarted();
+        await File.WriteAllTextAsync(_home.ConfigFile, "version = \"one\"\n");
+        Reload();
+
+        await remotes.StartAsync(CancellationToken.None);
+
+        Assert.That(remotes.Options("gone").Config, Does.Exist);
+    }
+
     [Test]
     public async Task ConfigWithAnError_ChangesNothing()
     {

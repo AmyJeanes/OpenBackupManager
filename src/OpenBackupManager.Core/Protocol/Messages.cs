@@ -20,6 +20,7 @@ public static class EngineProtocol
     public const string ReloadConfig = "reloadConfig";
     public const string ListRemotes = "listRemotes";
     public const string RetryRemote = "retryRemote";
+    public const string RemoveRemote = "removeRemote";
     public const string ListBackends = "listBackends";
     public const string SetupRemote = "setupRemote";
     public const string ListFolders = "listFolders";
@@ -132,6 +133,13 @@ public sealed record RetryRemoteParams(string Id);
 
 // Once it's started, or still starting after 30 s. WasRunning when it already was, so nothing was done
 public sealed record RetryRemoteResult(RemoteStatus Remote, bool WasRunning = false);
+
+// Takes it out of config.toml, and deletes its rclone config and cache. Refused while it's being set up again
+public sealed record RemoveRemoteParams(string Id);
+
+// Once its rclone has quit and its files are deleted. ConfigNotDeleted is why its config couldn't be, if it couldn't,
+// which the engine tries again when it next starts
+public sealed record RemoveRemoteResult(string? ConfigNotDeleted = null);
 
 // The backends a remote can be set up with: the Optimised ones first, then the rest by rclone's tier and name
 public sealed record ListBackendsResult(IReadOnlyList<BackendInfo> Backends);
@@ -340,6 +348,8 @@ public sealed record CrashResult;
 [JsonSerializable(typeof(ListRemotesResult))]
 [JsonSerializable(typeof(RetryRemoteParams))]
 [JsonSerializable(typeof(RetryRemoteResult))]
+[JsonSerializable(typeof(RemoveRemoteParams))]
+[JsonSerializable(typeof(RemoveRemoteResult))]
 [JsonSerializable(typeof(ListBackendsResult))]
 [JsonSerializable(typeof(SetupRemoteParams))]
 [JsonSerializable(typeof(SetupRemoteResult))]

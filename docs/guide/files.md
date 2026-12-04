@@ -54,6 +54,8 @@ With [`secret-store`](settings.md#secret-store) set to `file`, the engine keeps 
 
 Each remote, somewhere your backups go, has an rclone config of its own beside `secrets.json`, such as `rclone/onedrive.conf`, with its connection details: what it needs to connect, such as a sign-in, a password or access keys. It's encrypted with a password kept with your secrets. rclone, which the engine uses to reach your remotes, writes a log for each, such as `rclone-onedrive.log`, with the other logs, and keeps its cache in `%LocalAppData%\OpenBackupManager\cache\` on Windows, `~/Library/Caches/OpenBackupManager/` on macOS and `~/.cache/openbackupmanager/` on Linux.
 
+Removing a remote, with `obm remote remove` or by taking it out of `config.toml`, deletes its rclone config and cache, but keeps its log. Deleting `config.toml` removes every remote.
+
 If `--home <folder>` was given, or the `OBM_HOME` environment variable is set, everything goes in that folder instead.
 
 ### When the password for your remotes is gone {#lost-config-password}

@@ -85,6 +85,12 @@ public sealed partial class ConfigWatcher : IDisposable
         Reload();
     }
 
+    public void Remove(string list, string key, string value)
+    {
+        _file.Remove(list, key, value);
+        Reload();
+    }
+
     // When the setting's env var is set. It wins over the file, so changing the file wouldn't change the setting
     public string? EnvVarOverriding(string path) =>
         Settings.Find(path)?.EnvVar is { } envVar && _file.Environment(envVar) is { Length: > 0 } ? envVar : null;

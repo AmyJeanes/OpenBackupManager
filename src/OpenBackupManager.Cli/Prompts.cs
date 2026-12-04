@@ -395,6 +395,23 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         return _keys.PromptAsync(new ConfirmationPrompt(Markup.Escape(question)) { DefaultValue = defaultAnswer }, cancellationToken);
     }
 
+    // No for Esc, for a question with nothing before it to go back to, such as whether to remove something
+    public async Task<bool> ConfirmOrEscAsync(string question, CancellationToken cancellationToken)
+    {
+        EscGoesBack = true;
+        try
+        {
+            return await ConfirmAsync(question, defaultAnswer: false, cancellationToken);
+        }
+        catch (GoingBackException)
+        {
+            return false;
+        }
+        finally
+        {
+            EscGoesBack = false;
+        }
+    }
 }
 
 // How many rows had been written, and which hints shown

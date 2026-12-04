@@ -541,6 +541,67 @@ internal static class Remote
     // The engine tries every remote as it starts
     public const string NothingToRetry = "the engine isn't running, so there's nothing to retry";
 
+    // The engine takes it out of config.toml, stops its rclone and deletes its connection details and cache. What's
+    // on the remote stays. 1 when its connection details couldn't be deleted, because they hold its secrets
+    public static async Task<int> RemoveAsync(EngineClient engine, string? id, bool yes, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
+    {
+        if (!prompts.CanAsk && (id is null || !yes))
+        {
+            error.WriteLine("obm: " + Prompts.RequiredWhenNotInteractive(id is null ? "<id>" : "--yes"));
+            return 1;
+        }
+
+        // Before it's asked, rather than refused once it's confirmed
+        if ((await engine.StatusAsync(cancellationToken)).ConfigProblems.FirstOrDefault(problem => problem.IsError) is { } problem)
+        {
+            error.WriteLine($"obm: `config.toml` has to be fixed first: {problem}");
+            return 1;
+        }
+
+        var remotes = (await engine.ListRemotesAsync(cancellationToken)).Remotes;
+        RemoteInfo? remote;
+        if (id is not null)
+        {
+            remote = remotes.FirstOrDefault(remote => remote.Id == id);
+            if (remote is null)
+            {
+                error.WriteLine($"obm: There's no remote called {id}");
+                return 1;
+            }
+        }
+        else if (remotes.Count == 0)
+        {
+            prompts.Say(NoRemotes);
+            return 0;
+        }
+        else if ((remote = await ChooseAsync("Which remote should be removed?", remotes, prompts, cancellationToken)) is null)
+        {
+            prompts.Say("Nothing was removed");
+            return 1;
+        }
+
+        if (!yes)
+        {
+            prompts.Say("The remote will be removed from this device. Any backups on it won't be deleted");
+            if (!await prompts.ConfirmOrEscAsync($"Remove remote \"{remote.Name}\" ({remote.Id})?", cancellationToken))
+            {
+                prompts.Say("Nothing was removed");
+                return 1;
+            }
+        }
+
+        var result = await prompts.WaitAsync("Removing the remote...", engine.RemoveRemoteAsync(remote.Id, cancellationToken));
+        if (result.ConfigNotDeleted is { } reason)
+        {
+            prompts.SayAsWarning(
+                $"Removed remote \"{remote.Name}\", but its connection details are still on this device: {reason}. The engine tries deleting them again when it next starts");
+            return 1;
+        }
+
+        prompts.Say($"Removed remote \"{remote.Name}\"");
+        return 0;
+    }
+
     // Null for Esc, which is how to choose none
     private static async Task<RemoteInfo?> ChooseAsync(string question, IReadOnlyList<RemoteInfo> remotes, Prompts prompts, CancellationToken cancellationToken)
     {
