@@ -146,12 +146,16 @@ var dataCommand = new Command("data", "Everything Open Backup Manager keeps on t
     removeCommand,
 };
 
-var remoteIdArgument = new Argument<string>("id") { Description = "The remote's id in `config.toml`" };
+var remoteIdArgument = new Argument<string?>("id")
+{
+    Arity = ArgumentArity.ZeroOrOne,
+    Description = "The remote's id, as `obm remote list` shows it. Leave it out to choose from a list",
+};
 var retryCommand = new Command("retry", "Try a remote's rclone again now, such as once its password is back in the secret store") { remoteIdArgument };
 retryCommand.SetAction((parseResult, cancellationToken) =>
     WithEngine(
         parseResult,
-        engine => Remote.RetryAsync(engine, parseResult.GetValue(remoteIdArgument)!, Prompts.ForThisTerminal(), cancellationToken),
+        engine => Remote.RetryAsync(engine, parseResult.GetValue(remoteIdArgument), Prompts.ForThisTerminal(), Console.Error, cancellationToken),
         cancellationToken,
         notRunning: Remote.NothingToRetry));
 

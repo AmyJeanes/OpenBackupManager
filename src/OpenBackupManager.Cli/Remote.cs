@@ -49,7 +49,7 @@ internal static class Remote
                 switch (await ResetAsync(e.Message, prompts, cancellationToken))
                 {
                     case false:
-                        prompts.Say("Nothing was added. Once the password's back, `obm remote retry <id>` reconnects each remote, or restart the engine");
+                        prompts.Say("Nothing was added. Once the password's back, `obm remote retry` reconnects each remote, or restart the engine");
                         return 1;
                     case null:
                         prompts.Erase(chosen);
@@ -480,7 +480,7 @@ internal static class Remote
     {
         if (remotes.Count == 0)
         {
-            return ["No remotes yet. Add one with `obm remote add`"];
+            return [NoRemotes];
         }
 
         var blocks = remotes.SelectMany(remote => (string[])
@@ -495,10 +495,38 @@ internal static class Remote
         return hints.Count > 0 ? [.. blocks, .. hints] : blocks.SkipLast(1);
     }
 
-    // 1 when it couldn't start, because getting it running is what it's for
-    public static async Task<int> RetryAsync(EngineClient engine, string id, Prompts prompts, CancellationToken cancellationToken)
+    private const string NoRemotes = "No remotes yet. Add one with `obm remote add`";
+
+    // 1 when it couldn't start, because getting it running is what it's for. Without an id, it's chosen from those
+    // that aren't running or starting
+    public static async Task<int> RetryAsync(EngineClient engine, string? id, Prompts prompts, TextWriter error, CancellationToken cancellationToken)
     {
-        var result = await prompts.WaitAsync($"Trying {id} again...", engine.RetryRemoteAsync(id, cancellationToken));
+        if (id is null)
+        {
+            if (!prompts.CanAsk)
+            {
+                error.WriteLine("obm: " + Prompts.RequiredWhenNotInteractive("<id>"));
+                return 1;
+            }
+
+            var remotes = (await engine.ListRemotesAsync(cancellationToken)).Remotes;
+            var stopped = remotes.Where(remote => remote.Status.State is not (RemoteState.Running or RemoteState.Starting)).ToList();
+            if (remotes.Count == 0 || stopped.Count == 0)
+            {
+                prompts.Say(remotes.Count == 0 ? NoRemotes : "Every remote is running or starting, so there's nothing to retry");
+                return 0;
+            }
+
+            if (await ChooseAsync("Which remote should be retried?", stopped, prompts, cancellationToken) is not { } chosen)
+            {
+                prompts.Say("Nothing was retried");
+                return 1;
+            }
+
+            id = chosen.Id;
+        }
+
+        var result = await prompts.WaitAsync("Retrying the remote...", engine.RetryRemoteAsync(id, cancellationToken));
         var (said, isWarning) = Retried(result, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
         if (isWarning)
         {
@@ -512,4 +540,27 @@ internal static class Remote
 
     // The engine tries every remote as it starts
     public const string NothingToRetry = "the engine isn't running, so there's nothing to retry";
+
+    // Null for Esc, which is how to choose none
+    private static async Task<RemoteInfo?> ChooseAsync(string question, IReadOnlyList<RemoteInfo> remotes, Prompts prompts, CancellationToken cancellationToken)
+    {
+        // For the plain question, which has no picker for Esc to cancel
+        prompts.EscGoesBack = true;
+        try
+        {
+            var chosen = await prompts.ChooseAsync(question, remotes, remote => $"{remote.Name} ({remote.Id})", cancellationToken, back: NoRemote, alias: remote => remote.Id);
+            return ReferenceEquals(chosen, NoRemote) ? null : chosen;
+        }
+        catch (GoingBackException)
+        {
+            return null;
+        }
+        finally
+        {
+            prompts.EscGoesBack = false;
+        }
+    }
+
+    // What Esc chooses, not among the remotes
+    private static readonly RemoteInfo NoRemote = new("", "", "", new RemoteStatus("", "", RemoteState.Stopped));
 }

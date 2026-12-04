@@ -117,7 +117,8 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     // what Esc chooses, through the picker's own cancel, because it clears the picker, which a key throwing wouldn't.
     // Once it's cleared, what was chosen is left as a line, as a typed answer is, so what's been answered can be seen.
     // A note is beside its choice, lined up after the longest, such as what it can't do. Without keep, nothing's left,
-    // such as for a choice that only leads to another
+    // such as for a choice that only leads to another. Plainly, a choice can also be typed as its alias, such as a
+    // remote's id
     public Task<T> ChooseAsync<T>(
         string question,
         IReadOnlyList<T> choices,
@@ -128,9 +129,10 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         T? back = null,
         Func<T, string?>? note = null,
         bool keep = true,
-        string? error = null)
+        string? error = null,
+        Func<T, string>? alias = null)
         where T : class =>
-        ChooseInGroupsAsync(question, [new ChoiceGroup<T>(null, choices)], label, cancellationToken, defaultChoice, hint, back, note, keep, error);
+        ChooseInGroupsAsync(question, [new ChoiceGroup<T>(null, choices)], label, cancellationToken, defaultChoice, hint, back, note, keep, error, alias);
 
     // The same, with each group's choices under its heading, which can't be chosen and the cursor passes over. Plain
     // says each heading as a line, numbering on through them, because it lists everything at once. An error is about
@@ -145,7 +147,8 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         T? back = null,
         Func<T, string?>? note = null,
         bool keep = true,
-        string? error = null)
+        string? error = null,
+        Func<T, string>? alias = null)
         where T : class
     {
         var choices = groups.SelectMany(group => group.Choices).ToList();
@@ -252,7 +255,10 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
                 return number - 1;
             }
 
-            var named = Enumerable.Range(0, choices.Count).Where(i => label(choices[i]).Equals(answer, StringComparison.OrdinalIgnoreCase)).ToList();
+            var named = Enumerable.Range(0, choices.Count)
+                .Where(i => label(choices[i]).Equals(answer, StringComparison.OrdinalIgnoreCase)
+                    || alias?.Invoke(choices[i]).Equals(answer, StringComparison.OrdinalIgnoreCase) == true)
+                .ToList();
             if (named.Count == 0 && answer.Length > 0)
             {
                 named = [.. Enumerable.Range(0, choices.Count).Where(i => label(choices[i]).StartsWith(answer, StringComparison.OrdinalIgnoreCase))];
