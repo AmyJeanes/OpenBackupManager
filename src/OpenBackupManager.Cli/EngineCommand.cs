@@ -30,7 +30,7 @@ internal static class EngineCommand
             using var engine = await EngineClient.ConnectAsync(paths, cancellationToken);
             if (engine is null)
             {
-                await error.WriteLineAsync("obm: " + (notRunning ?? $"{command} can only be run while the engine is running"), cancellationToken);
+                await error.WriteLineAsync("obm: " + (notRunning ?? $"`{command}` can only be run while the engine is running"), cancellationToken);
                 return 1;
             }
 

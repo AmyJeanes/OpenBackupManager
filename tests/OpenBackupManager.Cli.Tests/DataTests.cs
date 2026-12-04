@@ -194,7 +194,7 @@ public class DataTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Does.Contain("obm: --yes is required when not running interactively"));
+            Assert.That(output, Does.Contain("obm: `--yes` is required when not running interactively"));
             Assert.That(Path.Combine(_home, "config.toml"), Does.Exist);
         }
     }

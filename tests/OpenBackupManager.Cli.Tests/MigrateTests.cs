@@ -49,7 +49,7 @@ public class MigrateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(output, Does.Contain("obm: obm secrets migrate can only be run while the engine is running"));
+            Assert.That(output, Does.Contain("obm: `obm secrets migrate` can only be run while the engine is running"));
         }
     }
 

@@ -163,7 +163,7 @@ static void AddPlatform(IServiceCollection services, AppPaths paths) =>
 #elif LINUX
     services.AddLinuxPlatform(paths);
 #else
-    throw new PlatformNotSupportedException("obmd runs on Windows, macOS and Linux");
+    throw new PlatformNotSupportedException("`obmd` runs on Windows, macOS and Linux");
 #endif
 
 

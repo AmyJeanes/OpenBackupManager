@@ -199,8 +199,8 @@ function Test-OverSsh([string]$user) {
 
 function Test-MacAndLinux {
     $sudo = @('-n')
-    Test-Tool 'obmd refuses sudo' 1 'without sudo' sudo ($sudo + $obmd, '--home', "$dir/home-a")
-    Test-Tool 'obm refuses sudo' 1 'without sudo' sudo ($sudo + $obm, 'status', '--home', "$dir/home-a")
+    Test-Tool 'obmd refuses sudo' 1 'without `sudo`' sudo ($sudo + $obmd, '--home', "$dir/home-a")
+    Test-Tool 'obm refuses sudo' 1 'without `sudo`' sudo ($sudo + $obm, 'status', '--home', "$dir/home-a")
     Test-Tool 'obm --version still works under sudo' 0 '' sudo ($sudo + $obm, '--version')
 
     # Real root, as with a root login or su -, has none of sudo's variables, so sudo without them stands in for it

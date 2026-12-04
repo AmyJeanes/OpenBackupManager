@@ -54,10 +54,10 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     // Not in a script or with its input piped in, where a command names the option to pass instead
     public bool CanAsk => console.Profile.Capabilities.Interactive;
 
-    // Such as --yes, which lets a command go on without asking
-    public static string RequiredWhenNotInteractive(string what) => $"{what} is required when not running interactively";
+    // An option or argument that stands in for a question, such as --yes or <id>
+    public static string RequiredWhenNotInteractive(string name) => $"`{name}` is required when not running interactively";
 
-    public static string OnlyInteractive(string command) => $"{command} can only be run interactively";
+    public static string OnlyInteractive(string command) => $"`{command}` can only be run interactively";
 
     public bool Plain => plain;
 
@@ -388,6 +388,7 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
         _keys.Start();
         return _keys.PromptAsync(new ConfirmationPrompt(Markup.Escape(question)) { DefaultValue = defaultAnswer }, cancellationToken);
     }
+
 }
 
 // How many rows had been written, and which hints shown
