@@ -117,6 +117,9 @@ public sealed class EngineClient : IDisposable
     public Task<ReloadConfigResult> ReloadConfigAsync(CancellationToken cancellationToken) =>
         CallAsync(EngineProtocol.ReloadConfig, null, ProtocolJson.Default.ReloadConfigResult, cancellationToken);
 
+    public Task<ListRemotesResult> ListRemotesAsync(CancellationToken cancellationToken) =>
+        CallAsync(EngineProtocol.ListRemotes, null, ProtocolJson.Default.ListRemotesResult, cancellationToken);
+
     // Not limited, because the engine answers once the remote's rclone has started, which it waits 30 s for
     public Task<RetryRemoteResult> RetryRemoteAsync(string id, CancellationToken cancellationToken) =>
         CallAsync(

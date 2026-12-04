@@ -125,6 +125,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
                 EngineProtocol.MigrateSecrets => await MigrateSecretsAsync(id, parameters, cancellationToken),
                 EngineProtocol.CheckSecretStores => Result(id, new CheckSecretStoresResult(await secrets.CheckAsync(cancellationToken)), ProtocolJson.Default.CheckSecretStoresResult),
                 EngineProtocol.ReloadConfig => ReloadConfig(id),
+                EngineProtocol.ListRemotes => Result(id, new ListRemotesResult(remotes.List()), ProtocolJson.Default.ListRemotesResult),
                 EngineProtocol.RetryRemote => await RetryRemoteAsync(id, parameters, cancellationToken),
                 EngineProtocol.ListBackends => Result(id, new ListBackendsResult(await backends.ListAsync(cancellationToken)), ProtocolJson.Default.ListBackendsResult),
                 EngineProtocol.SetupRemote => await SetupRemoteAsync(id, parameters, cancellationToken),

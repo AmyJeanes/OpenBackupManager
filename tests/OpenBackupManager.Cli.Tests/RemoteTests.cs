@@ -123,7 +123,7 @@ public class RemoteTests
 
     // Once the engine's waited for it to start. Yellow when it couldn't, but in words too
     [TestCase(RemoteState.Running, null, null, "Added and started remote \"NAS\"", false)]
-    [TestCase(RemoteState.Starting, null, null, "Added remote \"NAS\", but it's still starting. obm status shows when it's running", false)]
+    [TestCase(RemoteState.Starting, null, null, "Added remote \"NAS\", but it's still starting. obm remote list shows when it's running", false)]
     [TestCase(RemoteState.Retrying, RemoteReason.Exited, "1", "Added remote \"NAS\", but it couldn't start because rclone stopped with exit code 1. It'll try again in 4s", true)]
     [TestCase(RemoteState.Retrying, RemoteReason.CouldntStart, "Access is denied", "Added remote \"NAS\", but it couldn't start because of an error: Access is denied. It'll try again in 4s", true)]
     [TestCase(RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "secret-service", "Added remote \"NAS\", but it couldn't start because Secret Service is locked. It'll carry on once it's unlocked", true)]
@@ -141,7 +141,7 @@ public class RemoteTests
     // Once the engine's waited for it to start, the same as adding one
     [TestCase(RemoteState.Running, true, null, null, "Remote \"NAS\" is already running", false)]
     [TestCase(RemoteState.Running, false, null, null, "Started remote \"NAS\"", false)]
-    [TestCase(RemoteState.Starting, false, null, null, "Remote \"NAS\" is still starting. obm status shows when it's running", false)]
+    [TestCase(RemoteState.Starting, false, null, null, "Remote \"NAS\" is still starting. obm remote list shows when it's running", false)]
     [TestCase(RemoteState.Retrying, false, RemoteReason.CouldntStart, "Access is denied", "Remote \"NAS\" couldn't start because of an error: Access is denied. It'll try again in 4s", true)]
     [TestCase(RemoteState.WaitingForSecrets, false, RemoteReason.SecretStoreLocked, "secret-service", "Remote \"NAS\" couldn't start because Secret Service is locked. It'll carry on once it's unlocked", true)]
     [TestCase(RemoteState.NeedsSetup, false, RemoteReason.NoPassword, null, "Remote \"NAS\" couldn't start because the password for its rclone config isn't in the secret store. Set it up again with obm remote add --id nas", true)]
@@ -1086,6 +1086,74 @@ public class RemoteTests
     }
 
     [Test]
+    public void List_ShowsEachRemote_ThenHowToFixThoseThatArentRunning()
+    {
+        var now = DateTimeOffset.UtcNow;
+        RemoteInfo[] remotes =
+        [
+            new("photos", "Photos", "Backups/", new("photos", "Photos", RemoteState.Running), "dropbox"),
+            new("nas", "Home NAS", "", new("nas", "Home NAS", RemoteState.NeedsSetup, RemoteReason.NoConfig)),
+        ];
+
+        Assert.That(Remote.Listed(remotes, new Dictionary<string, string> { ["dropbox"] = "Dropbox" }, now, CultureInfo.InvariantCulture), Is.EqualTo([
+            "Photos (photos)",
+            "  Type: Dropbox",
+            "  Folder: Backups",
+            "  State: running",
+            "",
+            "Home NAS (nas)",
+            "  Type: (unknown until started)",
+            "  Folder: the whole remote",
+            "  State: needs setting up because it has no rclone config",
+            "",
+            "Try one again now with obm remote retry",
+            "Set one up again with obm remote add --id <id>",
+        ]));
+    }
+
+    // Such as crypt, which obm remote add doesn't offer
+    [Test]
+    public void List_ATypeObmDoesntName_IsRclones()
+    {
+        RemoteInfo[] remotes = [new("secret", "Secret", "Backups/", new("secret", "Secret", RemoteState.Running), "crypt")];
+
+        Assert.That(
+            Remote.Listed(remotes, new Dictionary<string, string>(), DateTimeOffset.UtcNow, CultureInfo.InvariantCulture),
+            Is.EqualTo(["Secret (secret)", "  Type: crypt", "  Folder: Backups", "  State: running"]));
+    }
+
+    [Test]
+    public void List_WithNoRemotes_SaysHowToAddOne() =>
+        Assert.That(
+            Remote.Listed([], new Dictionary<string, string>(), DateTimeOffset.UtcNow, CultureInfo.InvariantCulture),
+            Is.EqualTo(["No remotes yet. Add one with obm remote add"]));
+
+    [Test]
+    public void List_FromTheEngine_ShowsARemoteThatNeedsSettingUp()
+    {
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+
+        var (exitCode, output) = Tool.Run("obm", "remote", "list", "--home", _home);
+        var (jsonExitCode, json) = Tool.Run("obm", "remote", "list", "--json", "--home", _home);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, output);
+            Assert.That(output, Does.StartWith(string.Join(
+                Environment.NewLine,
+                "onedrive (onedrive)",
+                "  Type: (unknown until started)",
+                "  Folder: the whole remote",
+                "  State: needs setting up because it has no rclone config",
+                "",
+                "Try one again now with obm remote retry")));
+            Assert.That(jsonExitCode, Is.Zero, json);
+            Assert.That(json, Does.Contain("\"root\": \"\",").And.Contain("\"state\": \"needsSetup\""));
+        }
+    }
+
+    [Test]
     public void Status_ShowsARemoteThatNeedsSettingUp()
     {
         using var daemon = Tool.Start("obmd", "--home", _home);
@@ -1100,7 +1168,7 @@ public class RemoteTests
                 Environment.NewLine,
                 "  Remotes:",
                 "    onedrive (onedrive): needs setting up because it has no rclone config",
-                "  Try one again now with obm remote retry <id>",
+                "  Try one again now with obm remote retry",
                 "  Set one up again with obm remote add --id <id>")));
         }
     }

@@ -74,7 +74,6 @@ internal sealed partial class Listener(
             options.StartedBy,
             secrets.Status(),
             config.Result.Problems,
-            remotes.Status(),
             update.Installed);
 
     // .NET leaves the socket's permissions to the umask, so a private folder keeps other users from reaching it at all

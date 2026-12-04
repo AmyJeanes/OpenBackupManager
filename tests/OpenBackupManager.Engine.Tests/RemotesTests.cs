@@ -132,6 +132,30 @@ public class RemotesTests
         Assert.That(async () => await remotes.Running.WaitAsync(Timeout), Throws.Nothing);
     }
 
+    // Under the section setup writes it as
+    [Test]
+    public async Task List_OnceItsStarted_HasItsType()
+    {
+        await RemotesAsync("onedrive");
+        await File.WriteAllTextAsync(Path.Combine(_home.State, "rclone", "onedrive.conf"), $"[{Setups.Section}]\ntype = local\n");
+        var (remotes, _, log) = Unstarted();
+        await remotes.StartAsync(CancellationToken.None);
+        await log.LineAsync("Started rclone");
+
+        Assert.That(remotes.List(), Is.EqualTo((RemoteInfo[])[new("onedrive", "onedrive", "", new("onedrive", "onedrive", RemoteState.Running), "local")]));
+    }
+
+    [Test]
+    public async Task List_BeforeItsStarted_HasNoType()
+    {
+        await ConfigAsync("onedrive");
+        var (remotes, _, log) = Unstarted();
+        await remotes.StartAsync(CancellationToken.None);
+        await log.LineAsync("needs setting up");
+
+        Assert.That(remotes.List().Single() is { Type: null, Status.State: RemoteState.NeedsSetup }, Is.True);
+    }
+
     [Test]
     public async Task Status_WhenItsRunning_SaysSo()
     {

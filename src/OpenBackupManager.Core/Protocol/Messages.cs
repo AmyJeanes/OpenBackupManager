@@ -18,6 +18,7 @@ public static class EngineProtocol
     public const string MigrateSecrets = "migrateSecrets";
     public const string CheckSecretStores = "checkSecretStores";
     public const string ReloadConfig = "reloadConfig";
+    public const string ListRemotes = "listRemotes";
     public const string RetryRemote = "retryRemote";
     public const string ListBackends = "listBackends";
     public const string SetupRemote = "setupRemote";
@@ -89,8 +90,6 @@ public sealed record StatusResult(
     SecretsStatus Secrets,
     // From the engine's latest read of config.toml. An error leaves the last good settings in use
     IReadOnlyList<ConfigProblem> ConfigProblems,
-    // In config.toml's order
-    IReadOnlyList<RemoteStatus> Remotes,
     // The version an update installed over the engine's own, which runs once the engine is restarted
     string? Installed = null);
 
@@ -120,6 +119,13 @@ public enum SecretStoreState
     // There, but it can't be used until it's unlocked
     Locked,
 }
+
+// Each remote in config.toml, in its order there
+public sealed record ListRemotesResult(IReadOnlyList<RemoteInfo> Remotes);
+
+// Root is the path inside the remote, as config.toml has it, or empty for the whole remote. Type is rclone's, such as
+// drive, once its rclone has started since the engine did, and kept while it tries again
+public sealed record RemoteInfo(string Id, string Name, string Root, RemoteStatus Status, string? Type = null);
 
 // Starts a remote again that's stopped trying, or tries now one that's waiting to
 public sealed record RetryRemoteParams(string Id);
@@ -322,6 +328,7 @@ public sealed record CrashResult;
 [JsonSerializable(typeof(MigrateSecretsResult))]
 [JsonSerializable(typeof(CheckSecretStoresResult))]
 [JsonSerializable(typeof(ReloadConfigResult))]
+[JsonSerializable(typeof(ListRemotesResult))]
 [JsonSerializable(typeof(RetryRemoteParams))]
 [JsonSerializable(typeof(RetryRemoteResult))]
 [JsonSerializable(typeof(ListBackendsResult))]

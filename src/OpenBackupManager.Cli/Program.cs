@@ -171,9 +171,14 @@ addCommand.SetAction((parseResult, cancellationToken) =>
         asks: prompts);
 });
 
+var remoteListCommand = new Command("list", "List the remotes, with each one's type, folder and state") { jsonOption };
+remoteListCommand.SetAction((parseResult, cancellationToken) =>
+    WithEngine(parseResult, engine => Remote.ListAsync(engine, parseResult.GetValue(jsonOption), Console.Out, cancellationToken), cancellationToken));
+
 var remoteCommand = new Command("remote", "Where this device's backups go, such as a cloud account or a NAS")
 {
     addCommand,
+    remoteListCommand,
     retryCommand,
 };
 

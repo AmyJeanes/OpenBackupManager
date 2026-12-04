@@ -21,6 +21,7 @@
 | `obm --version` | Shows the version. |
 | `obm status` | Shows how the engine and each remote are doing, any errors in `config.toml`, and any [crash reports](files.md#crash-reports) you haven't seen. |
 | `obm remote add` | Sets up somewhere new for backups to go, such as your OneDrive. |
+| `obm remote list` | Lists the remotes, with each one's type, folder and state. |
 | `obm remote retry <id>` | Tries a remote again now, such as once its password is back in the secret store. |
 | `obm service install` | macOS and Linux: starts the engine now and whenever you sign in, and again if it fails. See [The engine](#the-engine). |
 | `obm service uninstall` | macOS and Linux: stops the engine, and stops it starting when you sign in. |
@@ -35,7 +36,7 @@
 | `obm update` | macOS and Linux: updates `obm` and `obmd` to the newest version, as [Updates](updates.md) describes. |
 | `obm --help` | Lists the commands, and `obm <command> --help` describes one. |
 
-`obm status`, `obm config reload`, `obm config validate` and `obm crashes list` take `--json` too, to print what they found for scripts, as [For scripts](#for-scripts) describes.
+`obm status`, `obm remote list`, `obm config reload`, `obm config validate` and `obm crashes list` take `--json` too, to print what they found for scripts, as [For scripts](#for-scripts) describes.
 
 ## The engine
 
@@ -91,7 +92,7 @@ You don't need administrator or root rights for Open Backup Manager. It backs up
 
 ## For scripts
 
-With `--json`, `obm status`, `obm config reload`, `obm config validate` and `obm crashes list` print what they found as JSON instead. New fields may be added. A script should ignore ones it doesn't know. The exit codes are the same as without it: 1 when `obm status` finds no engine, when `obm config reload` or `validate` finds an error in `config.toml`, or when any command couldn't do what it was asked. When there's nothing to print, such as when the engine isn't running, the error goes to stderr as usual and nothing goes to stdout. Check the exit code before reading it.
+With `--json`, `obm status`, `obm remote list`, `obm config reload`, `obm config validate` and `obm crashes list` print what they found as JSON instead. New fields may be added. A script should ignore ones it doesn't know. The exit codes are the same as without it: 1 when `obm status` finds no engine, when `obm config reload` or `validate` finds an error in `config.toml`, or when any command couldn't do what it was asked. When there's nothing to print, such as when the engine isn't running, the error goes to stderr as usual and nothing goes to stdout. Check the exit code before reading it.
 
 `obm status --json` prints something like this:
 
@@ -106,13 +107,7 @@ With `--json`, `obm status`, `obm config reload`, `obm config validate` and `obm
   "secrets": {
     "store": "secret-service"
   },
-  "configProblems": [],
-  "remotes": [
-    {
-      "id": "onedrive",
-      "state": "running"
-    }
-  ]
+  "configProblems": []
 }
 ```
 
@@ -128,12 +123,39 @@ With `--json`, `obm status`, `obm config reload`, `obm config validate` and `obm
 | `secrets.file` | The file they're in, when `store` is `file`. |
 | `secrets.fromEnvironment` | The environment variables giving secrets instead, such as `OBM_RCLONE_CONFIG_SECRET_FILE` in [Docker](docker.md#run-it). Left out when there are none. |
 | `configProblems` | The errors and warnings in `config.toml`, from the engine's latest read of it. |
-| `remotes` | How each remote in `config.toml` is doing, in its order there, as below. |
 | `installed` | The version an update installed, such as a newer `.deb` or `.rpm`, while the engine still runs the one before it. Left out otherwise. |
 
-It leaves out crash reports. `obm crashes list --json` has those.
+It leaves out crash reports and remotes. `obm crashes list --json` and `obm remote list --json` have those.
 
-Each remote has these fields:
+`obm remote list --json` prints each remote in `config.toml`, in its order there:
+
+```json
+{
+  "remotes": [
+    {
+      "id": "onedrive",
+      "name": "OneDrive",
+      "root": "Backups/",
+      "status": {
+        "id": "onedrive",
+        "name": "OneDrive",
+        "state": "running"
+      },
+      "type": "onedrive"
+    }
+  ]
+}
+```
+
+| Field | What it is |
+| --- | --- |
+| `id` | Its `id` in `config.toml`. |
+| `name` | Its `name` in `config.toml`. |
+| `root` | Its `root` in `config.toml`: the folder on the remote that its backups go in, or empty for the whole remote. |
+| `type` | rclone's type for it, such as `onedrive`. Left out until its rclone has started since the engine did. |
+| `status` | How it's doing, as below. |
+
+`status` has these fields:
 
 | Field | What it is |
 | --- | --- |
