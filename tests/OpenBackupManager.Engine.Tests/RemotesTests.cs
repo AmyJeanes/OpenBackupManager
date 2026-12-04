@@ -146,6 +146,23 @@ public class RemotesTests
     }
 
     [Test]
+    public async Task List_WhileItsRetrying_KeepsItsType()
+    {
+        await RemotesAsync("onedrive");
+        await File.WriteAllTextAsync(Path.Combine(_home.State, "rclone", "onedrive.conf"), $"[{Setups.Section}]\ntype = local\n");
+        var (remotes, clock, log) = Unstarted();
+        await remotes.StartAsync(CancellationToken.None);
+        using (var rclone = await RcloneAsync(remotes, log, "onedrive"))
+        {
+            rclone.Kill();
+        }
+
+        await NextAsync(clock.Waits);
+
+        Assert.That(remotes.List().Single() is { Type: "local", Status.State: RemoteState.Retrying }, Is.True);
+    }
+
+    [Test]
     public async Task List_BeforeItsStarted_HasNoType()
     {
         await ConfigAsync("onedrive");
