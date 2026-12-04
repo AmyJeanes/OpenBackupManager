@@ -82,7 +82,7 @@ public class UpdateTests
             Assert.That(exitCode, Is.Zero, output);
             Assert.That(output, Does.Contain($"Updating from {Version} to 0.3.0"));
             Assert.That(output, Does.Contain($"Downloaded {Tarball}. Its SHA-256 hash matches the one GitHub gives for it"));
-            Assert.That(output, Does.Contain("Updated obm, obmd and obm-rclone in "));
+            Assert.That(output, Does.Contain("Updated `obm`, `obmd` and `obm-rclone` in "));
             Assert.That(output, Does.Contain("The engine isn't running, so it'll run 0.3.0 when it next starts"));
             Assert.That(File.ReadAllText(Path.Combine(_programs, "LICENSE")), Is.EqualTo("The new version's LICENSE"));
             Assert.That(File.ReadAllText(Path.Combine(_programs, "THIRD-PARTY-NOTICES.txt")), Is.EqualTo("The new version's THIRD-PARTY-NOTICES.txt"));
@@ -107,7 +107,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain("Updated obm, obmd and obm-rclone in "));
+            Assert.That(output, Does.Contain("Updated `obm`, `obmd` and `obm-rclone` in "));
             Assert.That(File.GetUnixFileMode(Obm), Is.EqualTo((UnixFileMode)0b111_101_101));
             Assert.That(File.GetUnixFileMode(Obmd), Is.EqualTo((UnixFileMode)0b111_101_101));
         }
@@ -199,7 +199,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Is.EqualTo($"0.3.0 is out, and this is {Version}. Run obm update to update"));
+            Assert.That(output, Is.EqualTo($"0.3.0 is out, and this is {Version}. Run `obm update` to update"));
             Assert.That(File.GetLastWriteTimeUtc(Obmd), Is.EqualTo(obmd));
         }
     }
@@ -441,7 +441,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Does.StartWith("obm: obm and obmd are updated together, but obmd isn't beside obm in ").And.EndWith(". Unpack the new version yourself"));
+            Assert.That(output, Does.StartWith("obm: `obm` and `obmd` are updated together, but `obmd` isn't beside `obm` in ").And.EndWith(". Unpack the new version yourself"));
         }
     }
 
@@ -498,7 +498,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Is.EqualTo("obm: obm update doesn't replace a local development build (0.0.0)"));
+            Assert.That(output, Is.EqualTo("obm: `obm update` doesn't replace a local development build (0.0.0)"));
         }
     }
 

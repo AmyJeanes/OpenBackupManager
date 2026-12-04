@@ -1081,7 +1081,7 @@ public class RemoteTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain("obm: obm remote add can only be run interactively"));
+            Assert.That(error.ToString(), Does.Contain("obm: `obm remote add` can only be run interactively"));
         }
     }
 
@@ -1231,7 +1231,7 @@ public class RemoteTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(error.ToString(), Is.EqualTo("obm: obm remote add can only be run while the engine is running" + Environment.NewLine));
+            Assert.That(error.ToString(), Is.EqualTo("obm: `obm remote add` can only be run while the engine is running" + Environment.NewLine));
             Assert.That(console.Output, Is.Empty);
         }
     }
