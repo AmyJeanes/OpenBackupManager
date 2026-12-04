@@ -197,7 +197,8 @@ public class SetupsTests
 
     // The preset's, rclone's description when it's a name, or else the type, such as for S3's list of providers
     [TestCase("onedrive", "OneDrive")]
-    [TestCase("local", "Local Disk")]
+    [TestCase("local", "Local or network folder")]
+    [TestCase("dropbox", "Dropbox")]
     [TestCase("s3", "s3")]
     public async Task ANewRemote_IsAskedItsNameFirst_WithTheBackendsAsTheDefault(string type, string name)
     {

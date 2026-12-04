@@ -45,8 +45,8 @@ public class BackendsTests
         [
             new("onedrive", "OneDrive", Optimised: true, 1, new Uri("https://rclone.org/onedrive/"),
                 Description: "Your own OneDrive, personal or work or school, signed in to in your browser"),
-            new("local", "A folder on this computer or a NAS", Optimised: true, 1, new Uri("https://rclone.org/local/"),
-                Description: "A folder on this computer, another drive, or a NAS mounted as a drive"),
+            new("local", "Local or network folder", Optimised: true, 1, new Uri("https://rclone.org/local/"),
+                Description: "A folder on this computer, another drive, or a NAS mounted as a drive", Title: "A folder on this computer or a NAS"),
         ];
         var rest = backends.Skip(2).ToList();
         using (Assert.EnterMultipleScope())

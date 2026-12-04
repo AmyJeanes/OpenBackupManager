@@ -99,7 +99,7 @@ internal static class Remote
         return prompts.ChooseInGroupsAsync(
             "What type of remote is it?",
             [.. groups.Where(group => group.Choices.Count > 0)],
-            backend => backend.Name,
+            backend => backend.Title ?? backend.Name,
             cancellationToken,
             before,
             "All remotes are powered by rclone, with some optimised for a smoother experience out of the box",
@@ -136,7 +136,7 @@ internal static class Remote
         prompts.Say("");
         prompts.Details(
         [
-            ("Remote type", backend.Name),
+            ("Remote type", backend.Title ?? backend.Name),
             .. backend.Description is { } description ? [("Description", description)] : Array.Empty<(string, string)>(),
             ("App support", backend.Optimised ? "Optimised" : "Supported"),
             ("Rclone support", $"Tier {backend.Tier}, {Tiers[backend.Tier]} ({backend.Docs})"),
@@ -165,7 +165,7 @@ internal static class Remote
         prompts.EscGoesBack = true;
         try
         {
-            return await prompts.ConfirmAsync($"Set up {backend.Name} anyway?", backend.Tier < Experimental, cancellationToken);
+            return await prompts.ConfirmAsync($"Set up {backend.Title ?? backend.Name} anyway?", backend.Tier < Experimental, cancellationToken);
         }
         catch (GoingBackException)
         {
@@ -474,7 +474,7 @@ internal static class Remote
         return 0;
     }
 
-    // Each type as obm remote add's list names it, or as rclone does when it isn't there, such as crypt
+    // Each type by its backend's name, or as rclone names it when obm doesn't offer it, such as crypt
     internal static IEnumerable<string> Listed(
         IReadOnlyList<RemoteInfo> remotes, IReadOnlyDictionary<string, string> names, DateTimeOffset now, CultureInfo culture)
     {

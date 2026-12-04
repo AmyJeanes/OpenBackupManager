@@ -39,7 +39,7 @@ public class RemoteTests
         // What type of remote is it? A folder, the second of the Optimised ones
         console.Input.PushKey(Down);
         console.Input.PushKey(ConsoleKey.Enter);
-        // Name: the default, rclone's Local Disk. Its preset answers the rest of rclone's
+        // Name: the default, its preset's. Its preset answers the rest of rclone's
         console.Input.PushKey(ConsoleKey.Enter);
         // Where should backups go? Down to Type a path, then the folder
         console.Input.PushKey(Down);
@@ -54,13 +54,13 @@ public class RemoteTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
-            Assert.That(console.Output, Does.Contain("Name (Local Disk):"));
+            Assert.That(console.Output, Does.Contain("Name (Local or network folder):"));
             Assert.That(console.Output, Does.Contain($"Checking the folder \"{target}\"..."));
             Assert.That(console.Output, Does.Contain("Contents: Empty (new folder)"));
             Assert.That(console.Output, Does.Contain("Setting up the remote..."));
-            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local Disk\"\n"));
-            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\nname = \"Local Disk\"\n"));
-            Assert.That(() => Tool.Run("obm", "status", "--home", _home).Output, Does.Contain("Local Disk (local): running").After(15_000, 500));
+            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local or network folder\"\n"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\nname = \"Local or network folder\"\n"));
+            Assert.That(() => Tool.Run("obm", "status", "--home", _home).Output, Does.Contain("Local or network folder (local): running").After(15_000, 500));
         }
     }
 
@@ -92,7 +92,7 @@ public class RemoteTests
         {
             Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
             // TestConsole keeps each of the picker's redraws, so it's on the line after them
-            Assert.That(console.Output, Does.Contain("Name (Local Disk): Back\n").And.Contain(
+            Assert.That(console.Output, Does.Contain("Name (Local or network folder): Back\n").And.Contain(
                 "What type of remote is it? (A folder on this computer or a NAS): A folder on this computer or a NAS\n"));
             // The first, cancelled, didn't keep its id
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("[[remotes]]\nid = \"local\"\n"));
@@ -1020,7 +1020,7 @@ public class RemoteTests
                 + "Your backups stay on the remotes as they are. To keep the connection details, bring back the store the password was in instead: "
                 + AppLinks.Guide("files/#lost-config-password") + "\n"));
             Assert.That(console.Output, Does.Contain("Reset your remotes' connection details?"));
-            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local Disk\". Set up onedrive again with obm remote add --id onedrive\n"));
+            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local or network folder\". Set up onedrive again with obm remote add --id onedrive\n"));
             Assert.That(File.Exists(unreadable), Is.False);
         }
     }
