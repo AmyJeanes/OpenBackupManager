@@ -84,6 +84,17 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         }
     }
 
+    // With their roots as config.toml now has them
+    internal IReadOnlyList<RemoteInfo> List()
+    {
+        lock (_lock)
+        {
+            var roots = config.Config.Remotes.ToDictionary(remote => remote.Id, remote => remote.Root);
+            return [.. _remotes.Select(remote => new RemoteInfo(
+                remote.Id, remote.Name, roots.GetValueOrDefault(remote.Id, ""), remote.Status with { Name = remote.Name }, remote.Type))];
+        }
+    }
+
     // Once it's no longer starting, or still starting after LongestStart, such as once it's set up or retried. Null
     // when it isn't in config.toml
     internal async Task<RemoteStatus?> StartedAsync(string id, CancellationToken cancellationToken)
@@ -368,6 +379,12 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
                 }
 
                 await rcd.Client.ListRemotesAsync(stopping);
+                // Read each time, because setting it up again can change it
+                var type = (await rcd.Client.GetConfigAsync(Setups.Section, stopping)).GetValueOrDefault("type");
+                lock (_lock)
+                {
+                    remote.Type = type;
+                }
             }
             // Not rclone's message, which can quote a line of the config
             catch (RcloneException)
@@ -443,6 +460,9 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         public CancellationTokenSource Stopping { get; } = CancellationTokenSource.CreateLinkedTokenSource(engineStopping);
 
         public string Name { get; set; } = name;
+
+        // rclone's, once its rclone has started
+        public string? Type { get; set; }
 
         public RemoteStatus Status
         {

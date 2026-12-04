@@ -19,10 +19,6 @@ public class JsonTests
             EngineStarter.Service,
             new SecretsStatus("file", "/home/me/.local/state/openbackupmanager/secrets.json"),
             [new ConfigProblem(0, ConfigProblemKind.ShouldBeTrueOrFalse, IsError: true, "updates.prereleases", "OBM_UPDATES_PRERELEASES")],
-            [
-                new RemoteStatus("onedrive", "OneDrive", RemoteState.Running),
-                new RemoteStatus("nas", "NAS", RemoteState.Retrying, RemoteReason.Exited, "1", new DateTimeOffset(2026, 11, 4, 9, 13, 0, TimeSpan.Zero)),
-            ],
             "1.3.0");
 
         Assert.That(Json.Format(status, ProtocolJson.Default.StatusResult).ReplaceLineEndings(), Is.EqualTo("""
@@ -47,23 +43,50 @@ public class JsonTests
                   "message": "updates.prereleases should be true or false"
                 }
               ],
+              "installed": "1.3.0"
+            }
+            """.ReplaceLineEndings()));
+    }
+
+    [Test]
+    public void Remotes_KeepTheirFieldNames()
+    {
+        var listed = new ListRemotesResult(
+        [
+            new RemoteInfo("onedrive", "OneDrive", "Backups/", new RemoteStatus("onedrive", "OneDrive", RemoteState.Running), "onedrive"),
+            new RemoteInfo(
+                "nas", "NAS", "", new RemoteStatus("nas", "NAS", RemoteState.Retrying, RemoteReason.Exited, "1", new DateTimeOffset(2026, 11, 4, 9, 13, 0, TimeSpan.Zero))),
+        ]);
+
+        Assert.That(Json.Format(listed, ProtocolJson.Default.ListRemotesResult).ReplaceLineEndings(), Is.EqualTo("""
+            {
               "remotes": [
                 {
                   "id": "onedrive",
                   "name": "OneDrive",
-                  "state": "running"
+                  "root": "Backups/",
+                  "status": {
+                    "id": "onedrive",
+                    "name": "OneDrive",
+                    "state": "running"
+                  },
+                  "type": "onedrive"
                 },
                 {
                   "id": "nas",
                   "name": "NAS",
-                  "state": "retrying",
-                  "reason": "exited",
-                  "value": "1",
-                  "nextTry": "2026-11-04T09:13:00+00:00",
-                  "message": "rclone stopped with exit code 1"
+                  "root": "",
+                  "status": {
+                    "id": "nas",
+                    "name": "NAS",
+                    "state": "retrying",
+                    "reason": "exited",
+                    "value": "1",
+                    "nextTry": "2026-11-04T09:13:00+00:00",
+                    "message": "rclone stopped with exit code 1"
+                  }
                 }
-              ],
-              "installed": "1.3.0"
+              ]
             }
             """.ReplaceLineEndings()));
     }

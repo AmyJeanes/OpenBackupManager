@@ -74,7 +74,7 @@ public class SetupsTests
             Assert.That(RcloneConfigFile.IsEncrypted(Path.Combine(RcloneFolder, "nas.conf")), Is.True);
             Assert.That(Directory.GetFiles(RcloneFolder).Select(Path.GetFileName), Is.EqualTo(["nas.conf"]));
             Assert.That(await StateAsync(client, "nas", RemoteState.Running), Is.EqualTo(RemoteState.Running));
-            Assert.That((await client.StatusAsync(CancellationToken.None)).Remotes.Single().Name, Is.EqualTo("NAS"));
+            Assert.That((await client.ListRemotesAsync(CancellationToken.None)).Remotes.Single().Name, Is.EqualTo("NAS"));
         }
     }
 
@@ -925,7 +925,7 @@ public class SetupsTests
             Assert.That(back.Question?.Previous, Is.EqualTo("NAS"));
             Assert.That(back.Question?.Default, Is.EqualTo("Alias for an existing remote"));
             Assert.That(again.Question?.Name, Is.EqualTo("remote"));
-            Assert.That((await client.StatusAsync(CancellationToken.None)).Remotes.Single().Name, Is.EqualTo("Home"));
+            Assert.That((await client.ListRemotesAsync(CancellationToken.None)).Remotes.Single().Name, Is.EqualTo("Home"));
         }
     }
 
@@ -1835,7 +1835,7 @@ public class SetupsTests
         RemoteState? now;
         do
         {
-            now = (await client.StatusAsync(CancellationToken.None)).Remotes.FirstOrDefault(remote => remote.Id == id)?.State;
+            now = (await client.ListRemotesAsync(CancellationToken.None)).Remotes.FirstOrDefault(remote => remote.Id == id)?.Status.State;
             if (now == state)
             {
                 break;
@@ -1854,7 +1854,7 @@ public class SetupsTests
         RemoteReason? now;
         do
         {
-            now = (await client.StatusAsync(CancellationToken.None)).Remotes.FirstOrDefault(remote => remote.Id == id)?.Reason;
+            now = (await client.ListRemotesAsync(CancellationToken.None)).Remotes.FirstOrDefault(remote => remote.Id == id)?.Status.Reason;
             if (now == reason)
             {
                 break;

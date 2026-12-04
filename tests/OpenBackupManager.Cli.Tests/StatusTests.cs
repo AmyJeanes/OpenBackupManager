@@ -239,14 +239,14 @@ public class StatusTests
     [Test]
     public void SecretsFromTheEnvironment_AreNamed() =>
         Assert.That(
-            Status.SecretNotes(StatusWith(new SecretsStatus("file", "/config/secrets.json", ["OBM_RCLONE_CONFIG_SECRET_FILE"]), remotes: 1), inDocker: true),
+            Status.SecretNotes(StatusWith(new SecretsStatus("file", "/config/secrets.json", ["OBM_RCLONE_CONFIG_SECRET_FILE"])), remotes: 1, inDocker: true),
             Is.EqualTo(["Secrets from the environment: OBM_RCLONE_CONFIG_SECRET_FILE"]));
 
     // As a copy of /config, such as a NAS's appdata backup, would hold both
     [Test]
     public void InDocker_APasswordBesideItsConfig_SaysHowToKeepItElsewhere() =>
         Assert.That(
-            Status.SecretNotes(StatusWith(new SecretsStatus("file", "/config/secrets.json"), remotes: 1), inDocker: true),
+            Status.SecretNotes(StatusWith(new SecretsStatus("file", "/config/secrets.json")), remotes: 1, inDocker: true),
             Is.EqualTo([
                 "Warning: a backup of /config can open your remotes, because the password protecting them is kept there too",
                 "To keep it elsewhere: https://amyjeanes.github.io/OpenBackupManager/docker/#moving-the-password",
@@ -254,12 +254,12 @@ public class StatusTests
 
     [Test]
     public void InDocker_WithNoRemotes_SaysNothingOfThePassword() =>
-        Assert.That(Status.SecretNotes(StatusWith(new SecretsStatus("file", "/config/secrets.json"), remotes: 0), inDocker: true), Is.Empty);
+        Assert.That(Status.SecretNotes(StatusWith(new SecretsStatus("file", "/config/secrets.json")), remotes: 0, inDocker: true), Is.Empty);
 
     // Where the file store is the user's own choice
     [Test]
     public void OutsideDocker_SaysNothingOfThePassword() =>
-        Assert.That(Status.SecretNotes(StatusWith(new SecretsStatus("file", "/home/me/.local/state/openbackupmanager/secrets.json"), remotes: 1), inDocker: false), Is.Empty);
+        Assert.That(Status.SecretNotes(StatusWith(new SecretsStatus("file", "/home/me/.local/state/openbackupmanager/secrets.json")), remotes: 1, inDocker: false), Is.Empty);
 
     [Test]
     public void WithNoRemotes_ShowsNothing() =>
@@ -290,7 +290,7 @@ public class StatusTests
             "  Work (work): needs setting up because the password for its rclone config isn't in the secret store",
             "  Old (old): stopped because a bug stopped it: Something went wrong. The engine's log has more",
             "  Locked (locked): waiting because Secret Service is locked",
-            "Try one again now with obm remote retry <id>",
+            "Try one again now with obm remote retry",
             "Set one up again with obm remote add --id <id>",
         ]));
     }
@@ -306,7 +306,7 @@ public class StatusTests
             Is.EqualTo((string[])[
                 "Remotes:",
                 "  NAS (nas): trying again in 2s because rclone stopped with exit code 1",
-                "Try one again now with obm remote retry <id>",
+                "Try one again now with obm remote retry",
             ]));
     }
 
@@ -329,7 +329,7 @@ public class StatusTests
     public void Uptime(int seconds, string expected) =>
         Assert.That(Status.Uptime(TimeSpan.FromSeconds(seconds)), Is.EqualTo(expected));
 
-    private static StatusResult StatusWith(SecretsStatus secrets, int remotes) =>
+    private static StatusResult StatusWith(SecretsStatus secrets) =>
         new(
             "1.2.3",
             4321,
@@ -338,6 +338,5 @@ public class StatusTests
             "/config",
             EngineStarter.Other,
             secrets,
-            [],
-            [.. Enumerable.Range(1, remotes).Select(i => new RemoteStatus($"remote-{i}", $"Remote {i}", RemoteState.Running))]);
+            []);
 }

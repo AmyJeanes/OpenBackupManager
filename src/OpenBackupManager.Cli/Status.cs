@@ -47,6 +47,8 @@ internal static class Status
                 return 0;
             }
 
+            var remotes = (await engine.ListRemotesAsync(cancellationToken)).Remotes.Select(remote => remote.Status).ToList();
+
             output.WriteLine("The engine is running");
             output.WriteLine($"  Version: {status.Version}");
             if (status.Installed is { } installed)
@@ -71,7 +73,7 @@ internal static class Status
 
             output.WriteLine("  Secrets: " + Secrets(status.Secrets, CurrentOS.Platform));
             var inDocker = Update.InstalledBy(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)) == "docker";
-            foreach (var line in SecretNotes(status, inDocker))
+            foreach (var line in SecretNotes(status, remotes.Count, inDocker))
             {
                 output.WriteLine("  " + line);
             }
@@ -81,7 +83,7 @@ internal static class Status
                 output.WriteLine("  " + line);
             }
 
-            foreach (var line in Remotes(status.Remotes, DateTimeOffset.UtcNow, CultureInfo.CurrentUICulture))
+            foreach (var line in Remotes(remotes, DateTimeOffset.UtcNow, CultureInfo.CurrentUICulture))
             {
                 output.WriteLine("  " + line);
             }
@@ -118,7 +120,7 @@ internal static class Status
 
     // Those given by the environment, and in Docker, a password kept beside the rclone configs it opens. A copy of
     // the volume, such as a NAS's appdata backup, would hold both
-    internal static IEnumerable<string> SecretNotes(StatusResult status, bool inDocker)
+    internal static IEnumerable<string> SecretNotes(StatusResult status, int remotes, bool inDocker)
     {
         var fromEnvironment = status.Secrets.FromEnvironment ?? [];
         if (fromEnvironment.Count > 0)
@@ -127,7 +129,7 @@ internal static class Status
         }
 
         var variable = SecretName.EnvVar(SecretName.RcloneConfig);
-        if (inDocker && status.Secrets.File is not null && status.Remotes.Count > 0 && !fromEnvironment.Any(v => v == variable || v == variable + "_FILE"))
+        if (inDocker && status.Secrets.File is not null && remotes > 0 && !fromEnvironment.Any(v => v == variable || v == variable + "_FILE"))
         {
             yield return $"Warning: a backup of {status.State} can open your remotes, because the password protecting them is kept there too";
             yield return "To keep it elsewhere: " + AppLinks.Guide("docker/#moving-the-password");
@@ -141,23 +143,26 @@ internal static class Status
             return [];
         }
 
-        // The id too, because obm remote retry takes it
-        List<string> lines = ["Remotes:", .. remotes.Select(remote => $"  {remote.Name} ({remote.Id}): {State(remote, now, culture)}")];
+        // The id too, because obm remote add --id takes it
+        return ["Remotes:", .. remotes.Select(remote => $"  {remote.Name} ({remote.Id}): {State(remote, now, culture)}"), .. Hints(remotes)];
+    }
+
+    // For those that aren't running
+    internal static IEnumerable<string> Hints(IReadOnlyList<RemoteStatus> remotes)
+    {
         if (remotes.Any(remote => remote.State is not (RemoteState.Starting or RemoteState.Running)))
         {
-            lines.Add("Try one again now with obm remote retry <id>");
+            yield return "Try one again now with obm remote retry";
         }
 
         // Only those can be, and trying again won't fix what it needs, such as its password
         if (remotes.Any(remote => remote.State == RemoteState.NeedsSetup))
         {
-            lines.Add("Set one up again with obm remote add --id <id>");
+            yield return "Set one up again with obm remote add --id <id>";
         }
-
-        return lines;
     }
 
-    private static string State(RemoteStatus remote, DateTimeOffset now, CultureInfo culture) => remote.State switch
+    internal static string State(RemoteStatus remote, DateTimeOffset now, CultureInfo culture) => remote.State switch
     {
         RemoteState.Starting => "starting",
         RemoteState.Running => "running",

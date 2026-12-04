@@ -70,8 +70,8 @@ internal static class Remote
         var (said, isWarning) = Added(step.Remote!, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
         if (reset)
         {
-            var status = await engine.StatusAsync(cancellationToken);
-            said += SetUpAgain([.. status.Remotes.Where(remote => remote.State == RemoteState.NeedsSetup && remote.Id != step.Remote!.Id)]);
+            var remotes = (await engine.ListRemotesAsync(cancellationToken)).Remotes.Select(remote => remote.Status);
+            said += SetUpAgain([.. remotes.Where(remote => remote.State == RemoteState.NeedsSetup && remote.Id != step.Remote!.Id)]);
         }
 
         if (isWarning)
@@ -274,7 +274,7 @@ internal static class Remote
     internal static (string Said, bool IsWarning) Added(RemoteStatus remote, DateTimeOffset now, CultureInfo culture) => remote.State switch
     {
         RemoteState.Running => ($"Added and started remote \"{remote.Name}\"", false),
-        RemoteState.Starting => ($"Added remote \"{remote.Name}\", but it's still starting. obm status shows when it's running", false),
+        RemoteState.Starting => ($"Added remote \"{remote.Name}\", but it's still starting. obm remote list shows when it's running", false),
         _ => ($"Added remote \"{remote.Name}\", but it {CouldntStart(remote, now, culture)}", true),
     };
 
@@ -282,7 +282,7 @@ internal static class Remote
     {
         { State: RemoteState.Running } remote when result.WasRunning => ($"Remote \"{remote.Name}\" is already running", false),
         { State: RemoteState.Running } remote => ($"Started remote \"{remote.Name}\"", false),
-        { State: RemoteState.Starting } remote => ($"Remote \"{remote.Name}\" is still starting. obm status shows when it's running", false),
+        { State: RemoteState.Starting } remote => ($"Remote \"{remote.Name}\" is still starting. obm remote list shows when it's running", false),
         var remote => ($"Remote \"{remote.Name}\" {CouldntStart(remote, now, culture)}", true),
     };
 
@@ -452,6 +452,48 @@ internal static class Remote
     // such as / or C:\
     internal static string Named(string path) =>
         path.TrimEnd('/', '\\') is { Length: > 0 } named && !named.EndsWith(':') ? named : path;
+
+    public static async Task<int> ListAsync(EngineClient engine, bool json, TextWriter output, CancellationToken cancellationToken)
+    {
+        var listed = await engine.ListRemotesAsync(cancellationToken);
+        if (json)
+        {
+            output.WriteLine(Json.Format(listed, ProtocolJson.Default.ListRemotesResult));
+            return 0;
+        }
+
+        // Only when there's a type to name, because the engine starts an rclone to list them the first time
+        var names = listed.Remotes.Any(remote => remote.Type is not null)
+            ? (await engine.ListBackendsAsync(cancellationToken)).Backends.ToDictionary(backend => backend.Type, backend => backend.Name)
+            : [];
+        foreach (var line in Listed(listed.Remotes, names, DateTimeOffset.UtcNow, CultureInfo.CurrentUICulture))
+        {
+            output.WriteLine(line);
+        }
+
+        return 0;
+    }
+
+    // Each type as obm remote add's list names it, or as rclone does when it isn't there, such as crypt
+    internal static IEnumerable<string> Listed(
+        IReadOnlyList<RemoteInfo> remotes, IReadOnlyDictionary<string, string> names, DateTimeOffset now, CultureInfo culture)
+    {
+        if (remotes.Count == 0)
+        {
+            return ["No remotes yet. Add one with obm remote add"];
+        }
+
+        var blocks = remotes.SelectMany(remote => (string[])
+        [
+            $"{remote.Name} ({remote.Id})",
+            "  Type: " + (remote.Type is { } type ? names.GetValueOrDefault(type, type) : "(unknown until started)"),
+            "  Folder: " + (remote.Root.Length > 0 ? Named(remote.Root) : "the whole remote"),
+            "  State: " + Status.State(remote.Status, now, culture),
+            "",
+        ]);
+        var hints = Status.Hints([.. remotes.Select(remote => remote.Status)]).ToList();
+        return hints.Count > 0 ? [.. blocks, .. hints] : blocks.SkipLast(1);
+    }
 
     // 1 when it couldn't start, because getting it running is what it's for
     public static async Task<int> RetryAsync(EngineClient engine, string id, Prompts prompts, CancellationToken cancellationToken)
