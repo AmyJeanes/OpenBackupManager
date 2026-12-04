@@ -2,6 +2,7 @@ using System.CommandLine;
 using OpenBackupManager.Cli;
 using OpenBackupManager.Core;
 using OpenBackupManager.Core.Platform;
+using OpenBackupManager.Core.Protocol;
 using Velopack.Locators;
 
 var homeOption = new Option<string>("--home")
@@ -38,7 +39,7 @@ var storeArgument = new Argument<string>("store") { Description = "The store to 
 storeArgument.AcceptOnlyFromAmong([.. SecretStoreKinds.NamesOn(CurrentOS.Platform)]);
 var migrateCommand = new Command("migrate", "Move this device's secrets to another store, and keep them there") { storeArgument };
 migrateCommand.SetAction((parseResult, cancellationToken) =>
-    RefuseUnderSudo() ?? Migrate.RunAsync(Paths(parseResult), parseResult.GetValue(storeArgument)!, cancellationToken));
+    WithEngine(parseResult, engine => Migrate.RunAsync(engine, parseResult.GetValue(storeArgument)!, cancellationToken), cancellationToken));
 
 var secretsCommand = new Command("secrets", "Where this device keeps its secrets, such as the password that protects your remotes' connection details")
 {
@@ -50,7 +51,7 @@ var reloadCommand = new Command("reload", "Have the engine read config.toml agai
     jsonOption,
 };
 reloadCommand.SetAction((parseResult, cancellationToken) =>
-    RefuseUnderSudo() ?? Config.ReloadAsync(Paths(parseResult), parseResult.GetValue(jsonOption), cancellationToken));
+    WithEngine(parseResult, engine => Config.ReloadAsync(engine, parseResult.GetValue(jsonOption), cancellationToken), cancellationToken, notRunning: Config.NothingToReload));
 
 var fileOption = new Option<string?>("--file", "-f")
 {
@@ -148,7 +149,11 @@ var dataCommand = new Command("data", "Everything Open Backup Manager keeps on t
 var remoteIdArgument = new Argument<string>("id") { Description = "The remote's id in config.toml" };
 var retryCommand = new Command("retry", "Try a remote's rclone again now, such as once its password is back in the secret store") { remoteIdArgument };
 retryCommand.SetAction((parseResult, cancellationToken) =>
-    RefuseUnderSudo() ?? Remote.RetryAsync(Paths(parseResult), parseResult.GetValue(remoteIdArgument)!, Prompts.ForThisTerminal(), Console.Error, cancellationToken));
+    WithEngine(
+        parseResult,
+        engine => Remote.RetryAsync(engine, parseResult.GetValue(remoteIdArgument)!, Prompts.ForThisTerminal(), cancellationToken),
+        cancellationToken,
+        notRunning: Remote.NothingToRetry));
 
 var idOption = new Option<string?>("--id")
 {
@@ -157,7 +162,14 @@ var idOption = new Option<string?>("--id")
 var advancedOption = new Option<bool>("--advanced") { Description = "Also ask what's normally answered for you, and rclone's advanced options" };
 var addCommand = new Command("add", "Set up somewhere new for backups to go, answering rclone's questions and then ours") { idOption, advancedOption };
 addCommand.SetAction((parseResult, cancellationToken) =>
-    RefuseUnderSudo() ?? Remote.AddAsync(Paths(parseResult), parseResult.GetValue(idOption), parseResult.GetValue(advancedOption), Prompts.ForThisTerminal(), Console.Error, cancellationToken));
+{
+    var prompts = Prompts.ForThisTerminal();
+    return WithEngine(
+        parseResult,
+        engine => Remote.AddAsync(engine, parseResult.GetValue(idOption), parseResult.GetValue(advancedOption), prompts, cancellationToken),
+        cancellationToken,
+        asks: prompts);
+});
 
 var remoteCommand = new Command("remote", "Where this device's backups go, such as a cloud account or a NAS")
 {
@@ -191,6 +203,10 @@ SayStopping.Wrap(command, Console.Error);
 return await command.Parse(args).InvokeAsync();
 
 AppPaths Paths(ParseResult parseResult) => AppHome.CommandLinePaths(parseResult.GetValue(homeOption), Installed);
+
+Task<int> WithEngine(
+    ParseResult parseResult, Func<EngineClient, Task<int>> run, CancellationToken cancellationToken, Prompts? asks = null, string? notRunning = null) =>
+    RefuseUnderSudo() ?? EngineCommand.RunAsync(Paths(parseResult), EngineCommand.Name(parseResult), Console.Error, run, cancellationToken, asks, notRunning);
 
 // The service is given the home as a path, because it gets none of the shell's environment
 EngineService? ServiceFor(ParseResult parseResult) =>

@@ -54,6 +54,11 @@ internal sealed class Prompts(IAnsiConsole console, bool plain)
     // Not in a script or with its input piped in, where a command names the option to pass instead
     public bool CanAsk => console.Profile.Capabilities.Interactive;
 
+    // Such as --yes, which lets a command go on without asking
+    public static string RequiredWhenNotInteractive(string what) => $"{what} is required when not running interactively";
+
+    public static string OnlyInteractive(string command) => $"{command} can only be run interactively";
+
     public bool Plain => plain;
 
     // Such as ✓ and ←, which an old Windows console or a terminal that isn't UTF-8 can't

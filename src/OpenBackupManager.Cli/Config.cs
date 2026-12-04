@@ -8,31 +8,19 @@ namespace OpenBackupManager.Cli;
 // obm config: has the engine read config.toml again, or checks a file without it
 internal static class Config
 {
-    public static async Task<int> ReloadAsync(AppPaths paths, bool json, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using var engine = await EngineClient.ConnectAsync(paths, cancellationToken);
-            if (engine is null)
-            {
-                await Console.Error.WriteLineAsync("obm: the engine isn't running, so there's nothing to reload", cancellationToken);
-                return 1;
-            }
+    // The engine reads it as it starts
+    public const string NothingToReload = "the engine isn't running, so there's nothing to reload";
 
-            var result = await engine.ReloadConfigAsync(cancellationToken);
-            var problems = result.Problems;
-            return Print(
-                json ? [Json.Format(result, ProtocolJson.Default.ReloadConfigResult)]
-                : problems.Count == 0 ? ["config.toml's settings are applied"]
-                : Status.ConfigProblems(problems, CultureInfo.CurrentUICulture),
-                problems,
-                Console.Out);
-        }
-        catch (EngineException e)
-        {
-            await Console.Error.WriteLineAsync("obm: " + e.Message, cancellationToken);
-            return 1;
-        }
+    public static async Task<int> ReloadAsync(EngineClient engine, bool json, CancellationToken cancellationToken)
+    {
+        var result = await engine.ReloadConfigAsync(cancellationToken);
+        var problems = result.Problems;
+        return Print(
+            json ? [Json.Format(result, ProtocolJson.Default.ReloadConfigResult)]
+            : problems.Count == 0 ? ["config.toml's settings are applied"]
+            : Status.ConfigProblems(problems, CultureInfo.CurrentUICulture),
+            problems,
+            Console.Out);
     }
 
     // On its own by default, like a service, the app or CI would read it, because none has this shell's variables

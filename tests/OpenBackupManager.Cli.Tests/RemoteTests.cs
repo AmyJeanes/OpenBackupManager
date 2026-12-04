@@ -49,7 +49,7 @@ public class RemoteTests
         console.Input.PushKey(ConsoleKey.Enter);
         var error = new StringWriter();
 
-        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
+        var exitCode = await AddAsync(new Prompts(console, plain: false), error);
 
         using (Assert.EnterMultipleScope())
         {
@@ -86,7 +86,7 @@ public class RemoteTests
         console.Input.PushKey(ConsoleKey.Enter);
         var error = new StringWriter();
 
-        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
+        var exitCode = await AddAsync(new Prompts(console, plain: false), error);
 
         using (Assert.EnterMultipleScope())
         {
@@ -116,7 +116,7 @@ public class RemoteTests
         console.Input.PushKey(ConsoleKey.Enter);
 
         Assert.That(
-            async () => await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: true, new Prompts(console, plain: false), new StringWriter(), CancellationToken.None),
+            async () => await AddAsync(new Prompts(console, plain: false), new StringWriter(), advanced: true),
             Throws.InvalidOperationException);
         Assert.That(console.Output, Does.Contain("Turn off long path support on Windows?").And.Contain("Follow symlinks and copy the pointed to item."));
     }
@@ -1009,7 +1009,7 @@ public class RemoteTests
         console.Input.PushKey(ConsoleKey.Enter);
         var error = new StringWriter();
 
-        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
+        var exitCode = await AddAsync(new Prompts(console, plain: false), error);
 
         using (Assert.EnterMultipleScope())
         {
@@ -1046,7 +1046,7 @@ public class RemoteTests
         console.Input.PushKey(ConsoleKey.Enter);
         var error = new StringWriter();
 
-        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
+        var exitCode = await AddAsync(new Prompts(console, plain: false), error);
 
         using (Assert.EnterMultipleScope())
         {
@@ -1076,12 +1076,12 @@ public class RemoteTests
         using var console = new TestConsole();
         var error = new StringWriter();
 
-        var exitCode = await Remote.AddAsync(AppPaths.InHome(_home), null, advanced: false, new Prompts(console, plain: false), error, CancellationToken.None);
+        var exitCode = await AddAsync(new Prompts(console, plain: false), error);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain("obm: obm remote add has to be run in an interactive terminal"));
+            Assert.That(error.ToString(), Does.Contain("obm: obm remote add can only be run interactively"));
         }
     }
 
@@ -1147,7 +1147,34 @@ public class RemoteTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(output, Does.Contain("the engine isn't running. It tries every remote as it starts"));
+            Assert.That(output, Does.Contain("obm: the engine isn't running, so there's nothing to retry"));
         }
     }
+
+    [Test]
+    public async Task Add_WithNoEngine_SaysItNeedsOne()
+    {
+        using var console = new TestConsole();
+        console.Profile.Capabilities.Interactive = true;
+        var error = new StringWriter();
+
+        var exitCode = await AddAsync(new Prompts(console, plain: false), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1));
+            Assert.That(error.ToString(), Is.EqualTo("obm: obm remote add can only be run while the engine is running" + Environment.NewLine));
+            Assert.That(console.Output, Is.Empty);
+        }
+    }
+
+    // As obm remote add runs it
+    private Task<int> AddAsync(Prompts prompts, TextWriter error, bool advanced = false) =>
+        EngineCommand.RunAsync(
+            AppPaths.InHome(_home),
+            "obm remote add",
+            error,
+            engine => Remote.AddAsync(engine, null, advanced, prompts, CancellationToken.None),
+            CancellationToken.None,
+            asks: prompts);
 }
