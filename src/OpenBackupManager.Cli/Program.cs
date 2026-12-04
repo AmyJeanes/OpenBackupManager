@@ -13,7 +13,7 @@ var homeOption = new Option<string>("--home")
 };
 
 // On each command that reports something, not the root, so help only offers it where it does something
-var jsonOption = new Option<bool>("--json") { Description = "Print it as JSON, for scripts" };
+var jsonOption = new Option<bool>("--json") { Description = "Print as JSON" };
 
 var statusCommand = new Command("status", "Show whether the engine is running, and which, and any new crash reports") { jsonOption };
 statusCommand.SetAction((parseResult, cancellationToken) =>
@@ -130,7 +130,7 @@ var diagnosticsCommand = new Command("diagnostics", "What helps find out what we
     exportCommand,
 };
 
-var yesOption = new Option<bool>("--yes", "-y") { Description = "Don't ask first, such as in a script" };
+var yesOption = new Option<bool>("--yes", "-y") { Description = "Don't ask for confirmation" };
 var removeCommand = new Command("remove", "Remove all of Open Backup Manager's data from this device, secrets included") { yesOption };
 removeCommand.SetAction((parseResult, cancellationToken) =>
     RefuseUnderSudo() ?? Data.RemoveAsync(
