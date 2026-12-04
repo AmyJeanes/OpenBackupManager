@@ -2,6 +2,7 @@ using System.Net.Sockets;
 using System.Runtime.Versioning;
 using OpenBackupManager.Core;
 using OpenBackupManager.Core.Platform;
+using Spectre.Console.Testing;
 
 namespace OpenBackupManager.Cli.Tests;
 
@@ -195,6 +196,33 @@ public class DataTests
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
             Assert.That(output, Does.Contain("obm: `--yes` is required when not running interactively"));
+            Assert.That(Path.Combine(_home, "config.toml"), Does.Exist);
+        }
+    }
+
+    // No is the default, because nothing it removes can be brought back
+    [TestCase("n")]
+    [TestCase("")]
+    [TestCase(null, Description = "Esc")]
+    public async Task Remove_NotConfirmed_RemovesNothing(string? typed)
+    {
+        File.WriteAllText(Path.Combine(_home, "config.toml"), "");
+        using var console = new TestConsole().Interactive().Width(300);
+        if (typed is null)
+        {
+            console.Input.PushKey(ConsoleKey.Escape);
+        }
+        else
+        {
+            console.Input.PushTextWithEnter(typed);
+        }
+
+        var exitCode = await Data.RemoveAsync(AppPaths.InHome(_home), _home, null, yes: false, new Prompts(console, plain: false), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1), console.Output);
+            Assert.That(console.Output, Does.Contain("Remove them?"));
             Assert.That(Path.Combine(_home, "config.toml"), Does.Exist);
         }
     }

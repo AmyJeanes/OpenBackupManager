@@ -73,7 +73,7 @@ internal static class Data
                     return Fail(Prompts.RequiredWhenNotInteractive("--yes"));
                 }
 
-                if (!await prompts.ConfirmAsync("Remove them?", defaultAnswer: false, cancellationToken))
+                if (!await prompts.ConfirmOrEscAsync("Remove them?", cancellationToken))
                 {
                     Console.WriteLine("Nothing was removed");
                     return 1;
