@@ -75,7 +75,7 @@ public class StoreChoiceTests
             Assert.That(_chosen, Is.EqualTo(["file"]));
             Assert.That(_console.Output, Does.StartWith(string.Join("\n", Intro, "", SecretServiceFacts, "", FileFacts, "")));
             Assert.That(_console.Output, Does.Contain("Where should this device keep secrets? A file"));
-            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run obm secrets migrate\n"));
+            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run `obm secrets migrate`\n"));
         }
     }
 
@@ -90,7 +90,7 @@ public class StoreChoiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_chosen, Is.EqualTo(["secret-service"]));
-            Assert.That(_console.Output, Does.EndWith("Secrets will be kept in Secret Service. To change that later, run obm secrets migrate\n"));
+            Assert.That(_console.Output, Does.EndWith("Secrets will be kept in Secret Service. To change that later, run `obm secrets migrate`\n"));
         }
     }
 
@@ -136,7 +136,7 @@ public class StoreChoiceTests
             Assert.That(chosen, Is.True);
             Assert.That(_chosen, Is.EqualTo(["secret-service", "file"]));
             Assert.That(_console.Output, Does.Contain("Error: Secret Service couldn't list the saved secrets: it didn't answer within 10 seconds"));
-            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run obm secrets migrate\n"));
+            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run `obm secrets migrate`\n"));
         }
     }
 
@@ -167,7 +167,7 @@ public class StoreChoiceTests
             Assert.That(_console.Output, Does.StartWith(string.Join(
                 "\n", Intro, "", "Secret Service can't be used here: nothing provides it, such as GNOME Keyring or KWallet", "", FileFacts, "", "Keep secrets in a file?")));
             Assert.That(_console.Output, Does.Not.Contain(SecretServiceFacts));
-            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run obm secrets migrate\n"));
+            Assert.That(_console.Output, Does.EndWith($"Secrets will be kept in {File}. To change that later, run `obm secrets migrate`\n"));
         }
     }
 

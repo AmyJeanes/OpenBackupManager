@@ -49,7 +49,7 @@ internal static class Remote
                 switch (await ResetAsync(e.Message, prompts, cancellationToken))
                 {
                     case false:
-                        prompts.Say("Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine");
+                        prompts.Say("Nothing was added. Once the password's back, `obm remote retry <id>` reconnects each remote, or restart the engine");
                         return 1;
                     case null:
                         prompts.Erase(chosen);
@@ -183,7 +183,7 @@ internal static class Remote
     {
         prompts.Error(refused);
         prompts.Say("");
-        prompts.Warn("Resetting deletes their connection details, and each is set up again with obm remote add --id <id>, signing in again");
+        prompts.Warn("Resetting deletes their connection details, and each is set up again with `obm remote add --id <id>`, signing in again");
         prompts.Say("");
         prompts.Say("Your backups stay on the remotes as they are. To keep the connection details, bring back the store the password was in "
             + $"instead: {AppLinks.Guide("files/#lost-config-password")}");
@@ -207,8 +207,8 @@ internal static class Remote
     internal static string SetUpAgain(IReadOnlyList<RemoteStatus> remotes) => remotes switch
     {
         [] => "",
-        [var only] => $". Set up {only.Name} again with obm remote add --id {only.Id}",
-        _ => $". Set up {string.Join(", ", remotes.Select(remote => remote.Name).SkipLast(1))} and {remotes[^1].Name} again with obm remote add --id <id>",
+        [var only] => $". Set up {only.Name} again with `obm remote add --id {only.Id}`",
+        _ => $". Set up {string.Join(", ", remotes.Select(remote => remote.Name).SkipLast(1))} and {remotes[^1].Name} again with `obm remote add --id <id>`",
     };
 
     // The last step, or none when its first question goes back. That's to the type of remote, which is ours to ask, so
@@ -274,7 +274,7 @@ internal static class Remote
     internal static (string Said, bool IsWarning) Added(RemoteStatus remote, DateTimeOffset now, CultureInfo culture) => remote.State switch
     {
         RemoteState.Running => ($"Added and started remote \"{remote.Name}\"", false),
-        RemoteState.Starting => ($"Added remote \"{remote.Name}\", but it's still starting. obm remote list shows when it's running", false),
+        RemoteState.Starting => ($"Added remote \"{remote.Name}\", but it's still starting. `obm remote list` shows when it's running", false),
         _ => ($"Added remote \"{remote.Name}\", but it {CouldntStart(remote, now, culture)}", true),
     };
 
@@ -282,7 +282,7 @@ internal static class Remote
     {
         { State: RemoteState.Running } remote when result.WasRunning => ($"Remote \"{remote.Name}\" is already running", false),
         { State: RemoteState.Running } remote => ($"Started remote \"{remote.Name}\"", false),
-        { State: RemoteState.Starting } remote => ($"Remote \"{remote.Name}\" is still starting. obm remote list shows when it's running", false),
+        { State: RemoteState.Starting } remote => ($"Remote \"{remote.Name}\" is still starting. `obm remote list` shows when it's running", false),
         var remote => ($"Remote \"{remote.Name}\" {CouldntStart(remote, now, culture)}", true),
     };
 
@@ -292,7 +292,7 @@ internal static class Remote
         {
             RemoteState.Retrying => string.Create(culture, $". It'll try again in {Status.SecondsToNextTry(remote, now)}s"),
             RemoteState.WaitingForSecrets => ". It'll carry on once it's unlocked",
-            RemoteState.NeedsSetup => $". Set it up again with obm remote add --id {remote.Id}",
+            RemoteState.NeedsSetup => $". Set it up again with `obm remote add --id {remote.Id}`",
             _ => "",
         };
 
@@ -480,7 +480,7 @@ internal static class Remote
     {
         if (remotes.Count == 0)
         {
-            return ["No remotes yet. Add one with obm remote add"];
+            return ["No remotes yet. Add one with `obm remote add`"];
         }
 
         var blocks = remotes.SelectMany(remote => (string[])

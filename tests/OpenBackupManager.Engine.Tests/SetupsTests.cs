@@ -515,7 +515,7 @@ public class SetupsTests
             Assert.That(
                 () => client.AnswerSetupAsync("nas", "yes", CancellationToken.None),
                 Throws.TypeOf<EngineException>().With.Message.Match(
-                    "^nas wasn't set up because adding it to config.toml failed: config.toml can't be changed until it's fixed: .+[^.]\\. Once that's fixed, set it up again$"));
+                    "^nas wasn't set up because adding it to `config.toml` failed: `config.toml` can't be changed until it's fixed: .+[^.]\\. Once that's fixed, set it up again$"));
             Assert.That(Directory.GetFiles(RcloneFolder), Is.Empty);
         }
     }
@@ -1199,7 +1199,7 @@ public class SetupsTests
         {
             Assert.That(paste.Question?.Name, Is.EqualTo("config_token"));
             Assert.That(paste.Question?.Help, Does.Match(
-                "^Paste what rclone authorize printed\n\nOn a device with a web browser, run this with rclone, from rclone\\.org/install:\n\n"
+                "^Paste what `rclone authorize` printed\n\nOn a device with a web browser, run this with rclone, from rclone\\.org/install:\n\n"
                 + "    rclone authorize \"onedrive\" \"[A-Za-z0-9+/=_-]+\"\n\nIt signs in there, then prints a line to paste here, between ---> and <---\\.$"));
         }
     }
@@ -1484,7 +1484,7 @@ public class SetupsTests
             Assert.That(paste.Question?.Help, Does.Contain("rclone authorize \"onedrive\""));
             Assert.That(again.Question?.Name, Is.EqualTo(paste.Question?.Name));
             Assert.That(again.Question?.Help, Is.EqualTo(paste.Question?.Help));
-            Assert.That(again.Question?.Error, Is.EqualTo("Paste what rclone authorize printed"));
+            Assert.That(again.Question?.Error, Is.EqualTo("Paste what `rclone authorize` printed"));
         }
     }
 
@@ -1611,7 +1611,7 @@ public class SetupsTests
 
         Assert.That(
             () => client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None),
-            Throws.TypeOf<EngineException>().With.Message.EqualTo("nas is already set up. To set it up again, take it out of config.toml first"));
+            Throws.TypeOf<EngineException>().With.Message.EqualTo("nas is already set up. To set it up again, take it out of `config.toml` first"));
     }
 
     [TestCase("NAS")]

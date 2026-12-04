@@ -488,7 +488,7 @@ public class CrashReportsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(report, Does.Contain("It ran in a container, so docker logs may have what it printed as it closed"));
+            Assert.That(report, Does.Contain("It ran in a container, so `docker logs` may have what it printed as it closed"));
             Assert.That(report, Does.Not.Contain("coredumpctl info 1"));
         }
     }

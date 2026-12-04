@@ -10,7 +10,7 @@ internal sealed class SystemdService(
 
     public override string File => Path.Combine(ConfigFolder, "systemd", "user", Unit);
 
-    public override string HowToCheck => "systemctl --user status " + Unit;
+    public override string HowToCheck => $"`systemctl --user status {Unit}`";
 
     // After five failed starts in ten seconds, by systemd's defaults
     public override bool HasGivenUp => TryRun("systemctl", "--user", "is-failed", "--quiet", Unit).ExitCode == 0;
@@ -21,7 +21,7 @@ internal sealed class SystemdService(
     // For when secrets are in Secret Service and the engine runs with lingering on, or could
     public const string LockedWhileSignedOut =
         "Secret Service, where your secrets are kept, is locked while you're not signed in with your password, so backups wait until it's unlocked. "
-        + "To keep them in a file instead, run obm secrets migrate file";
+        + "To keep them in a file instead, run `obm secrets migrate file`";
 
     // Where systemd looks for the user's own units, by its own XDG_CONFIG_HOME rather than one set only in the shell
     private string ConfigFolder =>
@@ -58,7 +58,7 @@ internal sealed class SystemdService(
         // Checked first, so nothing is left behind that obm status would take for an installed service
         if (!Reachable)
         {
-            throw new ServiceException("systemd isn't present or can't be reached for this user, so the engine can't be installed as a service. Run obmd yourself instead");
+            throw new ServiceException("systemd isn't present or can't be reached for this user, so the engine can't be installed as a service. Run `obmd` yourself instead");
         }
 
         OnDisk(File, () =>
@@ -79,7 +79,7 @@ internal sealed class SystemdService(
     {
         if (!Reachable)
         {
-            throw new ServiceException("systemd can't be reached for this user, so the service can't be uninstalled. Run this again where systemctl --user works, such as in machinectl shell rather than su");
+            throw new ServiceException("systemd can't be reached for this user, so the service can't be uninstalled. Run this again where `systemctl --user` works, such as in `machinectl shell` rather than `su`");
         }
 
         Run("systemctl", "--user", "disable", "--now", Unit);

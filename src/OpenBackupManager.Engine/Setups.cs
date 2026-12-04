@@ -43,14 +43,14 @@ internal sealed partial class Setups(
 
             if (remotes.Status().FirstOrDefault(remote => remote.Id == given) is { State: not RemoteState.NeedsSetup })
             {
-                throw new EngineException($"{given} is already set up. To set it up again, take it out of config.toml first");
+                throw new EngineException($"{given} is already set up. To set it up again, take it out of `config.toml` first");
             }
         }
 
         // Or it couldn't be added once it's set up
         if (config.Result.HasErrors)
         {
-            throw new EngineException($"config.toml has to be fixed first: {config.Result.Problems.First(p => p.IsError)}");
+            throw new EngineException($"`config.toml` has to be fixed first: {config.Result.Problems.First(p => p.IsError)}");
         }
 
         string id;
@@ -233,7 +233,7 @@ internal sealed partial class Setups(
                 catch (Exception e) when (e is ConfigException or InvalidOperationException or IOException or UnauthorizedAccessException)
                 {
                     File.Delete(file);
-                    throw new EngineException($"{id} wasn't set up because adding it to config.toml failed: {e.Message.TrimEnd('.')}. Once that's fixed, set it up again", e);
+                    throw new EngineException($"{id} wasn't set up because adding it to `config.toml` failed: {e.Message.TrimEnd('.')}. Once that's fixed, set it up again", e);
                 }
             }
 
@@ -430,7 +430,7 @@ internal sealed partial class Setup(
     {
         if (Question is { Name: PastedSignIn } question && !RcloneAuthorize.HasSignIn(answer))
         {
-            Question = question with { Error = string.IsNullOrWhiteSpace(answer) ? "Paste what rclone authorize printed" : NotPasted };
+            Question = question with { Error = string.IsNullOrWhiteSpace(answer) ? "Paste what `rclone authorize` printed" : NotPasted };
             return;
         }
 
@@ -628,7 +628,7 @@ internal sealed partial class Setup(
             : null;
         return command is null ? question : question with
         {
-            Help = "Paste what rclone authorize printed\n\nOn a device with a web browser, run this with rclone, from rclone.org/install:\n\n"
+            Help = "Paste what `rclone authorize` printed\n\nOn a device with a web browser, run this with rclone, from rclone.org/install:\n\n"
                 + $"    {command}\n\nIt signs in there, then prints a line to paste here, between ---> and <---.",
             Error = question.Error is null ? null : NotPasted,
         };

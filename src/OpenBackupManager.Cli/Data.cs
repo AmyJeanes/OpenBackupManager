@@ -9,7 +9,7 @@ namespace OpenBackupManager.Cli;
 internal static class Data
 {
     // Why the engine stopped, for its log
-    private const string Removing = "obm data remove is removing everything";
+    private const string Removing = "`obm data remove` is removing everything";
 
     // What obm, obmd and the app make in a home, because a home is a folder someone chose and may hold more of theirs
     private static readonly string[] MadeInAHome =
@@ -56,7 +56,7 @@ internal static class Data
         {
             if (Obmd() is not { } obmd)
             {
-                return Fail($"obmd isn't beside obm in {AppContext.BaseDirectory}, so the secrets can't be removed. Nothing was removed");
+                return Fail($"`obmd` isn't beside `obm` in {AppContext.BaseDirectory}, so the secrets can't be removed. Nothing was removed");
             }
 
             Console.WriteLine("This removes, from this device:");

@@ -238,7 +238,7 @@ public class ServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(output, Does.Contain($"obm: {config} has an error on line 3, so the engine wouldn't start: updates.prereleases should be true or false"));
+            Assert.That(output, Does.Contain($"obm: {config} has an error on line 3, so the engine wouldn't start: `updates.prereleases` should be true or false"));
             Assert.That(File.Exists(EngineService.ForThisOS(_home)!.File), Is.False);
         }
     }

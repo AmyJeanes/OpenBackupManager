@@ -26,7 +26,7 @@ internal static class Update
             // Unless it's being tried against a local source, where whoever built it chose what it updates to
             if (current == SemanticVersion.Parse("0.0.0") && source is null)
             {
-                throw new UpdateException("obm update doesn't replace a local development build (0.0.0)");
+                throw new UpdateException("`obm update` doesn't replace a local development build (0.0.0)");
             }
 
             using var releases = new Releases(source);
@@ -47,13 +47,13 @@ internal static class Update
 
             if (check)
             {
-                Console.WriteLine($"{newest.Version} is out, and this is {current}. Run obm update to update");
+                Console.WriteLine($"{newest.Version} is out, and this is {current}. Run `obm update` to update");
                 return 0;
             }
 
             if (!File.Exists(Path.Combine(folder, "obmd")))
             {
-                throw new UpdateException($"obm and obmd are updated together, but obmd isn't beside obm in {folder}. Unpack the new version yourself");
+                throw new UpdateException($"`obm` and `obmd` are updated together, but `obmd` isn't beside `obm` in {folder}. Unpack the new version yourself");
             }
 
             if (!CanWrite(folder))
@@ -108,7 +108,7 @@ internal static class Update
                 }
             }
 
-            Console.WriteLine($"Updated obm, obmd and obm-rclone in {folder}");
+            Console.WriteLine($"Updated `obm`, `obmd` and `obm-rclone` in {folder}");
             return await RestartedAsync(paths, service, before, newest.Version, cancellationToken);
         }
         catch (Exception e) when (e is UpdateException or EngineException)
@@ -150,7 +150,7 @@ internal static class Update
         {
             "deb" => $"It was installed from a .deb. To update it as root, run:{nl}  curl -LO {download}.deb{nl}  sudo apt install ./OpenBackupManager-{newest}-{Runtime}.deb",
             "rpm" => $"It was installed from a .rpm. To update it as root, run:{nl}  sudo dnf install {download}.rpm",
-            "docker" => "In Docker, update the image instead, with docker compose pull and docker compose up -d, after changing its image tag if it's an explicit version, such as 0.2.0",
+            "docker" => "In Docker, update the image instead, with `docker compose pull` and `docker compose up -d`, after changing its image tag if it's an explicit version, such as 0.2.0",
             _ => $"It was installed by {by}. Update it the same way",
         };
         return $"{newest} is out, and this is {current}. {how}";
@@ -203,7 +203,7 @@ internal static class Update
 
             if (!unpacked.Any(f => Path.GetFileName(f.To) == "obm") || !unpacked.Any(f => Path.GetFileName(f.To) == "obmd"))
             {
-                throw new UpdateException($"{name} doesn't have obm and obmd in it, so nothing was changed");
+                throw new UpdateException($"{name} doesn't have `obm` and `obmd` in it, so nothing was changed");
             }
 
             foreach (var (from, to) in unpacked.OrderBy(f => Path.GetFileName(f.To) == "obmd"))
@@ -273,7 +273,7 @@ internal static class Update
         // The engine waits for it to be fixed before restarting, because a new engine wouldn't start with it
         if (before.ConfigProblems.Any(p => p.IsError))
         {
-            Console.WriteLine($"The engine is still running {before.Version.Split('+')[0]} because config.toml has an error. obm status says what it is. Once it's fixed, the engine restarts to run {version}");
+            Console.WriteLine($"The engine is still running {before.Version.Split('+')[0]} because `config.toml` has an error. `obm status` says what it is. Once it's fixed, the engine restarts to run {version}");
             return 0;
         }
 

@@ -44,10 +44,10 @@ public sealed record ConfigProblem(int Line, ConfigProblemKind Kind, bool IsErro
         ConfigProblemKind.NewerVersion => nameof(Strings.ConfigProblem_NewerVersion),
         ConfigProblemKind.NotAChoice => nameof(Strings.ConfigProblem_NotAChoice),
         _ => throw new InvalidOperationException($"No message for {Kind}"),
-    }, Value, Kind == ConfigProblemKind.NotAChoice ? string.Join(", ", Settings.Find(Value ?? "")?.Choices ?? []) : null);
+    }, Value, Kind == ConfigProblemKind.NotAChoice ? string.Join(", ", (Settings.Find(Value ?? "")?.Choices ?? []).Select(choice => $"`{choice}`")) : null);
 
     // Always in English, for logs and exceptions
-    public override string ToString() => $"{(EnvVar is null ? $"line {Line}" : $"environment variable {EnvVar}")}: {InEnglish}";
+    public override string ToString() => $"{(EnvVar is null ? $"line {Line}" : $"environment variable `{EnvVar}`")}: {InEnglish}";
 
     private static string Format(CultureInfo culture, string name, params object?[] values) =>
         string.Format(culture, Strings.ResourceManager.GetString(name, culture)!, values);

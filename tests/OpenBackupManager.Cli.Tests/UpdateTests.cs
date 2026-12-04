@@ -162,7 +162,7 @@ public class UpdateTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain($"The engine is still running {Version} because config.toml has an error. obm status says what it is. Once it's fixed, the engine restarts to run 0.3.0"));
+            Assert.That(output, Does.Contain($"The engine is still running {Version} because `config.toml` has an error. `obm status` says what it is. Once it's fixed, the engine restarts to run 0.3.0"));
         }
     }
 
@@ -579,7 +579,7 @@ public class UpdateOnWindowsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(output, Is.EqualTo("obm: on Windows, the app updates itself, and obm with it. To check now, use Check for updates in About"));
+            Assert.That(output, Is.EqualTo("obm: on Windows, the app updates itself, and `obm` with it. To check now, use Check for updates in About"));
         }
     }
 

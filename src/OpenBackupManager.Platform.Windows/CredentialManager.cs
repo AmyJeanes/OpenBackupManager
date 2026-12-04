@@ -136,7 +136,7 @@ public sealed unsafe class CredentialManager(string prefix) : ISecretStore
     {
         var error = Marshal.GetLastPInvokeError();
         var reason = error == (int)WIN32_ERROR.ERROR_NO_SUCH_LOGON_SESSION
-            ? "Windows doesn't let this kind of session use it, such as a sign-in over SSH. Set secret-store to file to keep secrets in a file instead"
+            ? "Windows doesn't let this kind of session use it, such as a sign-in over SSH. Set `secret-store` to `file` to keep secrets in a file instead"
             : new Win32Exception(error).Message;
         return new InvalidOperationException($"Credential Manager couldn't {action} {name}: {reason}");
     }

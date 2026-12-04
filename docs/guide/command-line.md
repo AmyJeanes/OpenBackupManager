@@ -187,7 +187,7 @@ It leaves out crash reports and remotes. `obm crashes list --json` and `obm remo
       "kind": "shouldBeTrueOrFalse",
       "isError": true,
       "value": "updates.prereleases",
-      "message": "updates.prereleases should be true or false"
+      "message": "`updates.prereleases` should be true or false"
     }
   ]
 }

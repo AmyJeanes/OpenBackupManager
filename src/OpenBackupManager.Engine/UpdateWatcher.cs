@@ -168,10 +168,10 @@ public sealed partial class UpdateWatcher(
             if (!process.WaitForExit(VersionTimeout))
             {
                 process.Kill();
-                return $"systemctl --user {string.Join(' ', arguments)} didn't finish";
+                return $"`systemctl --user {string.Join(' ', arguments)}` didn't finish";
             }
 
-            return process.ExitCode == 0 ? null : $"systemctl --user {string.Join(' ', arguments)} failed: {(errors.Result + output.Result).Trim()}";
+            return process.ExitCode == 0 ? null : $"`systemctl --user {string.Join(' ', arguments)}` failed: {(errors.Result + output.Result).Trim()}";
         }
         catch (Win32Exception e)
         {
@@ -232,13 +232,13 @@ public sealed partial class UpdateWatcher(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "obmd {Version} is installed, so the engine is restarting to run it")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "`obmd` {Version} is installed, so the engine is restarting to run it")]
     private partial void LogRestarting(string version);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "obmd {Version} is installed, but config.toml has an error a new engine wouldn't start with. This one keeps running until it's fixed")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "`obmd` {Version} is installed, but `config.toml` has an error a new engine wouldn't start with. This one keeps running until it's fixed")]
     private partial void LogWaitingForFix(string version);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "obmd {Version} is installed, but this engine runs the version before it until it's restarted")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "`obmd` {Version} is installed, but this engine runs the version before it until it's restarted")]
     private partial void LogNeedsRestart(string version);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Path} has been replaced, but the new one doesn't run: {Reason}. The engine carries on as it is")]

@@ -101,7 +101,7 @@ public class SecretsTests
 
         Assert.That(
             () => secrets.ReadAsync("heartbeat"),
-            Throws.TypeOf<EngineException>().With.Message.Contains("OBM_HEARTBEAT_SECRET and OBM_HEARTBEAT_SECRET_FILE are set"));
+            Throws.TypeOf<EngineException>().With.Message.Contains("`OBM_HEARTBEAT_SECRET` and `OBM_HEARTBEAT_SECRET_FILE` are set"));
     }
 
     [Test]
@@ -111,7 +111,7 @@ public class SecretsTests
         var file = Path.Combine(_home, "not-here.txt");
         using var given = new EnvironmentVariable("OBM_HEARTBEAT_SECRET_FILE", file);
 
-        Assert.That(() => secrets.ReadAsync("heartbeat"), Throws.TypeOf<EngineException>().With.Message.StartsWith($"OBM_HEARTBEAT_SECRET_FILE names {file}, but it can't be read"));
+        Assert.That(() => secrets.ReadAsync("heartbeat"), Throws.TypeOf<EngineException>().With.Message.StartsWith($"`OBM_HEARTBEAT_SECRET_FILE` names {file}, but it can't be read"));
     }
 
     [Test]
@@ -122,7 +122,7 @@ public class SecretsTests
         await File.WriteAllTextAsync(file, "\n");
         using var given = new EnvironmentVariable("OBM_HEARTBEAT_SECRET_FILE", file);
 
-        Assert.That(() => secrets.ReadAsync("heartbeat"), Throws.TypeOf<EngineException>().With.Message.EqualTo($"OBM_HEARTBEAT_SECRET_FILE names {file}, but it's empty"));
+        Assert.That(() => secrets.ReadAsync("heartbeat"), Throws.TypeOf<EngineException>().With.Message.EqualTo($"`OBM_HEARTBEAT_SECRET_FILE` names {file}, but it's empty"));
     }
 
     [Test]
@@ -299,7 +299,7 @@ public class SecretsTests
         var secrets = SecretsWith("");
 
         Assert.That(() => secrets.ReadAsync("rclone-config"),
-            Throws.InstanceOf<EngineException>().With.Message.EqualTo("No store for secrets has been chosen. Set secret-store in config.toml"));
+            Throws.InstanceOf<EngineException>().With.Message.EqualTo("No store for secrets has been chosen. Set `secret-store` in `config.toml`"));
     }
 
     [Test]
@@ -391,8 +391,8 @@ public class SecretsTests
         await _file.SaveAsync("rclone-config", new Secret("one"));
 
         Assert.That(() => secrets.MigrateAsync(OSStore.Name(), CancellationToken.None), Throws.InstanceOf<EngineException>().With.Message.EqualTo(
-            "OBM_SECRET_STORE is set where the engine runs, and overrides secret-store in config.toml. "
-            + "Set secret-store in config.toml to file, remove OBM_SECRET_STORE and restart the engine, then run this again"));
+            "`OBM_SECRET_STORE` is set where the engine runs, and overrides `secret-store` in `config.toml`. "
+            + "Set `secret-store` in `config.toml` to `file`, remove `OBM_SECRET_STORE` and restart the engine, then run this again"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_os.Secrets, Is.Empty);

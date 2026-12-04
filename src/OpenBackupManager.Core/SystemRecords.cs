@@ -96,7 +96,7 @@ public static class SystemRecords
     public static string Journal(string unit, DateTimeOffset since) =>
         Core.Journal.Run(JournalTimeout, "--user", "--unit=" + unit, string.Create(CultureInfo.InvariantCulture, $"--since=@{since.ToUnixTimeSeconds()}"), "--output=short-iso", "--no-pager") is { } journal
             ? journal.Output + journal.Errors
-            : "journalctl isn't here, or didn't finish in time";
+            : "`journalctl` isn't here, or didn't finish in time";
 
     private static string Either(IReadOnlyList<string> names) =>
         names.Count > 1 ? string.Join(", ", names.Take(names.Count - 1)) + " or " + names[^1] : string.Join("", names);

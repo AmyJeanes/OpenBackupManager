@@ -52,7 +52,7 @@ internal static class StoreChoice
             return false;
         }
 
-        prompts.Say($"{Migrate.Moved(result!, chosen)}. To change that later, run obm secrets migrate");
+        prompts.Say($"{Migrate.Moved(result!, chosen)}. To change that later, run `obm secrets migrate`");
         if (chosen == SecretStoreKind.SecretService.Name() && lingering)
         {
             prompts.Say(SystemdService.LockedWhileSignedOut);

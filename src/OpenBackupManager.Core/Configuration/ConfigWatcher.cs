@@ -41,7 +41,7 @@ public sealed partial class ConfigWatcher : IDisposable
         {
             throw new ConfigException(error.EnvVar is null
                 ? $"{file.Path} has an error on line {error.Line}: {error.Message(CultureInfo.InvariantCulture)}"
-                : $"{error.EnvVar} has an error: {error.Message(CultureInfo.InvariantCulture)}", error);
+                : $"`{error.EnvVar}` has an error: {error.Message(CultureInfo.InvariantCulture)}", error);
         }
 
         Config = Result.Config!;
@@ -238,18 +238,18 @@ public sealed partial class ConfigWatcher : IDisposable
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Applied the changes to config.toml")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Applied the changes to `config.toml`")]
     private partial void LogApplied();
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "config.toml {Problem}. The last good settings stay in use")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "`config.toml` {Problem}. The last good settings stay in use")]
     private partial void LogError(ConfigProblem problem);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "config.toml {Problem}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "`config.toml` {Problem}")]
     private partial void LogWarning(ConfigProblem problem);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "{Reason}. The last good settings stay in use")]
     private partial void LogCantRead(string reason);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Can't watch {Path} for edits. They apply only when it's read again, such as by obm config reload or a restart. {Reason}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Can't watch {Path} for edits. They apply only when it's read again, such as by `obm config reload` or a restart. {Reason}")]
     private partial void LogCantWatch(string path, string reason);
 }

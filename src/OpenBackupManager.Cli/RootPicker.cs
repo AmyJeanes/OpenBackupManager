@@ -108,7 +108,7 @@ internal sealed class RootPicker(Func<string, CancellationToken, Task<ListFolder
         // remote, because nothing above it is looked at
         if (folder.AboveUnlisted)
         {
-            warnings.Add($"Couldn't check whether any folder above \"{named}\" has another remote's \".obm\" folder. If one does, choose a different folder");
+            warnings.Add($"Couldn't check whether any folder above \"{named}\" has another remote's `.obm` folder. If one does, choose a different folder");
         }
 
         foreach (var warning in warnings)

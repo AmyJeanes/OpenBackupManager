@@ -18,7 +18,7 @@ internal static class Service
         {
             if (!File.Exists(service.Obmd))
             {
-                throw new ServiceException($"can't install the engine: obmd isn't beside obm, at {service.Obmd}");
+                throw new ServiceException($"can't install the engine: `obmd` isn't beside `obm`, at {service.Obmd}");
             }
 
             CheckConfig(paths);
@@ -31,7 +31,7 @@ internal static class Service
 
             if (service.SwitchedOff)
             {
-                Console.WriteLine($"The engine is running, but won't start when you sign in because obmd is switched off in {service.WhereToSwitchOn}");
+                Console.WriteLine($"The engine is running, but won't start when you sign in because `obmd` is switched off in {service.WhereToSwitchOn}");
             }
             else if (service is SystemdService && SystemdService.Lingering)
             {
@@ -46,7 +46,7 @@ internal static class Service
                 Console.WriteLine("The engine is running, and starts whenever you sign in");
                 if (service is SystemdService)
                 {
-                    Console.WriteLine("It stops once you've signed out everywhere. To keep it running, such as on a server, run loginctl enable-linger");
+                    Console.WriteLine("It stops once you've signed out everywhere. To keep it running, such as on a server, run `loginctl enable-linger`");
                     if (inSecretService)
                     {
                         Console.WriteLine(SystemdService.LockedWhileSignedOut);
@@ -74,7 +74,7 @@ internal static class Service
         try
         {
             service.Uninstall();
-            await StopRunningAsync(paths, "obm service uninstall removed the service", cancellationToken);
+            await StopRunningAsync(paths, "`obm service uninstall` removed the service", cancellationToken);
         }
         catch (Exception e) when (e is ServiceException or EngineException)
         {
@@ -136,7 +136,7 @@ internal static class Service
         }
 
         Console.WriteLine("Stopping the running engine to let the service start it");
-        await StopAsync(engine, status.ProcessId, "obm service install is handing over to the service", cancellationToken);
+        await StopAsync(engine, status.ProcessId, "`obm service install` is handing over to the service", cancellationToken);
     }
 
     // It closes the connection as it stops, but holds its lock until it exits, so this waits for that

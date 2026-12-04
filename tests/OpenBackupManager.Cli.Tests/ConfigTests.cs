@@ -35,8 +35,8 @@ public class ConfigTests
             Assert.That(exitCode, Is.EqualTo(1), output);
             Assert.That(output, Does.Contain(string.Join(
                 Environment.NewLine,
-                "config.toml has an error, so its latest changes aren't applied:",
-                "  Error on line 2: updates.prereleases should be true or false")));
+                "`config.toml` has an error, so its latest changes aren't applied:",
+                "  Error on line 2: `updates.prereleases` should be true or false")));
         }
     }
 
@@ -52,7 +52,7 @@ public class ConfigTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain("config.toml's settings are applied"));
+            Assert.That(output, Does.Contain("`config.toml`'s settings are applied"));
         }
     }
 
@@ -140,8 +140,8 @@ public class ConfigTests
             Assert.That(output, Does.Contain(string.Join(
                 Environment.NewLine,
                 file + " has an error:",
-                "  Error on line 3: updates.prereleases should be true or false",
-                "  Warning on line 1: colour isn't a known setting")));
+                "  Error on line 3: `updates.prereleases` should be true or false",
+                "  Warning on line 1: `colour` isn't a known setting")));
         }
     }
 
@@ -172,7 +172,7 @@ public class ConfigTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain("config.toml has a warning:"));
+            Assert.That(output, Does.Contain("`config.toml` has a warning:"));
         }
     }
 
@@ -189,7 +189,7 @@ public class ConfigTests
         {
             Assert.That(without, Is.Zero);
             Assert.That(with, Is.EqualTo(1), output);
-            Assert.That(output, Does.Contain("Error in OBM_UPDATES_PRERELEASES: updates.prereleases should be true or false"));
+            Assert.That(output, Does.Contain("Error in `OBM_UPDATES_PRERELEASES`: `updates.prereleases` should be true or false"));
         }
     }
 
@@ -202,7 +202,7 @@ public class ConfigTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain("config.toml has no errors or warnings"));
+            Assert.That(output, Does.Contain("`config.toml` has no errors or warnings"));
         }
     }
 

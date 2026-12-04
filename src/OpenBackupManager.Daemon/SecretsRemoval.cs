@@ -65,7 +65,7 @@ internal static class SecretsRemoval
             }
             catch (SecretStoreLockedException)
             {
-                await Console.Error.WriteLineAsync($"obmd: {title} is locked, so any secrets kept there are still in it. Unlock it and run obm data remove again to remove them", cancellationToken);
+                await Console.Error.WriteLineAsync($"obmd: {title} is locked, so any secrets kept there are still in it. Unlock it and run `obm data remove` again to remove them", cancellationToken);
                 left = true;
             }
             catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)

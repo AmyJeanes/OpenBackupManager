@@ -123,12 +123,12 @@ public class RemoteTests
 
     // Once the engine's waited for it to start. Yellow when it couldn't, but in words too
     [TestCase(RemoteState.Running, null, null, "Added and started remote \"NAS\"", false)]
-    [TestCase(RemoteState.Starting, null, null, "Added remote \"NAS\", but it's still starting. obm remote list shows when it's running", false)]
+    [TestCase(RemoteState.Starting, null, null, "Added remote \"NAS\", but it's still starting. `obm remote list` shows when it's running", false)]
     [TestCase(RemoteState.Retrying, RemoteReason.Exited, "1", "Added remote \"NAS\", but it couldn't start because rclone stopped with exit code 1. It'll try again in 4s", true)]
     [TestCase(RemoteState.Retrying, RemoteReason.CouldntStart, "Access is denied", "Added remote \"NAS\", but it couldn't start because of an error: Access is denied. It'll try again in 4s", true)]
     [TestCase(RemoteState.WaitingForSecrets, RemoteReason.SecretStoreLocked, "secret-service", "Added remote \"NAS\", but it couldn't start because Secret Service is locked. It'll carry on once it's unlocked", true)]
-    [TestCase(RemoteState.NeedsSetup, RemoteReason.NoConfig, null, "Added remote \"NAS\", but it couldn't start because it has no rclone config. Set it up again with obm remote add --id nas", true)]
-    [TestCase(RemoteState.NeedsSetup, RemoteReason.NoPassword, null, "Added remote \"NAS\", but it couldn't start because the password for its rclone config isn't in the secret store. Set it up again with obm remote add --id nas", true)]
+    [TestCase(RemoteState.NeedsSetup, RemoteReason.NoConfig, null, "Added remote \"NAS\", but it couldn't start because it has no rclone config. Set it up again with `obm remote add --id nas`", true)]
+    [TestCase(RemoteState.NeedsSetup, RemoteReason.NoPassword, null, "Added remote \"NAS\", but it couldn't start because the password for its rclone config isn't in the secret store. Set it up again with `obm remote add --id nas`", true)]
     [TestCase(RemoteState.Stopped, RemoteReason.Bug, "Something went wrong", "Added remote \"NAS\", but it couldn't start because a bug stopped it: Something went wrong. The engine's log has more", true)]
     public void TheEnd_SaysWhetherItStarted(RemoteState state, RemoteReason? reason, string? value, string said, bool isWarning)
     {
@@ -141,10 +141,10 @@ public class RemoteTests
     // Once the engine's waited for it to start, the same as adding one
     [TestCase(RemoteState.Running, true, null, null, "Remote \"NAS\" is already running", false)]
     [TestCase(RemoteState.Running, false, null, null, "Started remote \"NAS\"", false)]
-    [TestCase(RemoteState.Starting, false, null, null, "Remote \"NAS\" is still starting. obm remote list shows when it's running", false)]
+    [TestCase(RemoteState.Starting, false, null, null, "Remote \"NAS\" is still starting. `obm remote list` shows when it's running", false)]
     [TestCase(RemoteState.Retrying, false, RemoteReason.CouldntStart, "Access is denied", "Remote \"NAS\" couldn't start because of an error: Access is denied. It'll try again in 4s", true)]
     [TestCase(RemoteState.WaitingForSecrets, false, RemoteReason.SecretStoreLocked, "secret-service", "Remote \"NAS\" couldn't start because Secret Service is locked. It'll carry on once it's unlocked", true)]
-    [TestCase(RemoteState.NeedsSetup, false, RemoteReason.NoPassword, null, "Remote \"NAS\" couldn't start because the password for its rclone config isn't in the secret store. Set it up again with obm remote add --id nas", true)]
+    [TestCase(RemoteState.NeedsSetup, false, RemoteReason.NoPassword, null, "Remote \"NAS\" couldn't start because the password for its rclone config isn't in the secret store. Set it up again with `obm remote add --id nas`", true)]
     public void Retrying_SaysWhetherItStarted(RemoteState state, bool wasRunning, RemoteReason? reason, string? value, string said, bool isWarning)
     {
         var now = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
@@ -508,7 +508,7 @@ public class RemoteTests
             Assert.That(console.Output, Does.StartWith(
                 "\nFolder:   bucket/Work\n"
                 + "Contents: Empty\n"
-                + "\nWarning: Couldn't check whether any folder above \"bucket/Work\" has another remote's \".obm\" folder. If one does, "
+                + "\nWarning: Couldn't check whether any folder above \"bucket/Work\" has another remote's `.obm` folder. If one does, "
                 + "choose a different folder\n\nUse this folder anyway? [y/n] (y):"));
         }
     }
@@ -1016,11 +1016,11 @@ public class RemoteTests
             Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
             Assert.That(console.Output, Does.Contain(
                 "Error: The password for your remotes' connection details isn't in the secret store, so onedrive (onedrive) can't connect\n\n"
-                + "Warning: Resetting deletes their connection details, and each is set up again with obm remote add --id <id>, signing in again\n\n"
+                + "Warning: Resetting deletes their connection details, and each is set up again with `obm remote add --id <id>`, signing in again\n\n"
                 + "Your backups stay on the remotes as they are. To keep the connection details, bring back the store the password was in instead: "
                 + AppLinks.Guide("files/#lost-config-password") + "\n"));
             Assert.That(console.Output, Does.Contain("Reset your remotes' connection details?"));
-            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local or network folder\". Set up onedrive again with obm remote add --id onedrive\n"));
+            Assert.That(console.Output, Does.EndWith("Added and started remote \"Local or network folder\". Set up onedrive again with `obm remote add --id onedrive`\n"));
             Assert.That(File.Exists(unreadable), Is.False);
         }
     }
@@ -1054,7 +1054,7 @@ public class RemoteTests
             Assert.That(error.ToString(), Is.Empty);
             Assert.That(console.Output.Split("so onedrive (onedrive) can't connect").Length - 1, Is.EqualTo(back ? 2 : 1));
             Assert.That(console.Output, Does.EndWith(
-                "Nothing was added. Once the password's back, obm remote retry <id> reconnects each remote, or restart the engine\n"));
+                "Nothing was added. Once the password's back, `obm remote retry <id>` reconnects each remote, or restart the engine\n"));
             Assert.That(File.Exists(unreadable), Is.True);
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Not.Contain("id = \"local\""));
         }
@@ -1106,8 +1106,8 @@ public class RemoteTests
             "  Folder: the whole remote",
             "  State: needs setting up because it has no rclone config",
             "",
-            "Try one again now with obm remote retry",
-            "Set one up again with obm remote add --id <id>",
+            "Try one again now with `obm remote retry`",
+            "Set one up again with `obm remote add --id <id>`",
         ]));
     }
 
@@ -1126,7 +1126,7 @@ public class RemoteTests
     public void List_WithNoRemotes_SaysHowToAddOne() =>
         Assert.That(
             Remote.Listed([], new Dictionary<string, string>(), DateTimeOffset.UtcNow, CultureInfo.InvariantCulture),
-            Is.EqualTo(["No remotes yet. Add one with obm remote add"]));
+            Is.EqualTo(["No remotes yet. Add one with `obm remote add`"]));
 
     [Test]
     public void List_FromTheEngine_ShowsARemoteThatNeedsSettingUp()
@@ -1147,7 +1147,7 @@ public class RemoteTests
                 "  Folder: the whole remote",
                 "  State: needs setting up because it has no rclone config",
                 "",
-                "Try one again now with obm remote retry")));
+                "Try one again now with `obm remote retry`")));
             Assert.That(jsonExitCode, Is.Zero, json);
             Assert.That(json, Does.Contain("\"root\": \"\",").And.Contain("\"state\": \"needsSetup\""));
         }
@@ -1168,8 +1168,8 @@ public class RemoteTests
                 Environment.NewLine,
                 "  Remotes:",
                 "    onedrive (onedrive): needs setting up because it has no rclone config",
-                "  Try one again now with obm remote retry",
-                "  Set one up again with obm remote add --id <id>")));
+                "  Try one again now with `obm remote retry`",
+                "  Set one up again with `obm remote add --id <id>`")));
         }
     }
 
@@ -1185,7 +1185,7 @@ public class RemoteTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1), output);
-            Assert.That(output, Does.Contain("Remote \"onedrive\" couldn't start because it has no rclone config. Set it up again with obm remote add --id onedrive"));
+            Assert.That(output, Does.Contain("Remote \"onedrive\" couldn't start because it has no rclone config. Set it up again with `obm remote add --id onedrive`"));
             Assert.That(() => Times(daemon, "needs setting up"), Is.EqualTo(2).After(15_000, 100));
         }
     }

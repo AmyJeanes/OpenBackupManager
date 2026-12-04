@@ -176,7 +176,7 @@ public sealed class Rcd : IAsyncDisposable
             {
                 if (process.HasExited)
                 {
-                    throw new RcloneException($"rclone rcd stopped as it started, with exit code {process.ExitCode}. Its log is {logFile}");
+                    throw new RcloneException($"`rclone rcd` stopped as it started, with exit code {process.ExitCode}. Its log is {logFile}");
                 }
 
                 try
@@ -193,7 +193,7 @@ public sealed class Rcd : IAsyncDisposable
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new RcloneException($"rclone rcd didn't answer within {StartTimeout.TotalSeconds} seconds. Its log is {logFile}");
+            throw new RcloneException($"`rclone rcd` didn't answer within {StartTimeout.TotalSeconds} seconds. Its log is {logFile}");
         }
     }
 }

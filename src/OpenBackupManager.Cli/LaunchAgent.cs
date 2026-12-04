@@ -17,7 +17,7 @@ internal sealed class LaunchAgent(string? home, string obmd, string obm, Func<st
 
     public override string File => Path.Combine(Environment("HOME")!, "Library", "LaunchAgents", Label + ".plist");
 
-    public override string HowToCheck => $"launchctl print {Target}";
+    public override string HowToCheck => $"`launchctl print {Target}`";
 
     // launchd then won't start it at sign-in, nor say why
     public override bool SwitchedOff => IsInstalled && ServiceManagement.Status(File) == ServiceManagement.RequiresApproval;
@@ -37,7 +37,7 @@ internal sealed class LaunchAgent(string? home, string obmd, string obm, Func<st
         // Such as over SSH while nobody's signed in at the Mac, where bootstrap would fail
         if (TryRun("launchctl", "print", Domain).ExitCode != 0)
         {
-            throw new ServiceException("you aren't signed in at this Mac, so launchd can't run the engine as a service. Sign in at the Mac first, or run obmd yourself instead");
+            throw new ServiceException("you aren't signed in at this Mac, so launchd can't run the engine as a service. Sign in at the Mac first, or run `obmd` yourself instead");
         }
 
         BootOut();

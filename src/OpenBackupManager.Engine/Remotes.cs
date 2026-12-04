@@ -437,7 +437,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     [LoggerMessage(Level = LogLevel.Warning, Message = "Remote {Id} needs setting up because {Reason}")]
     private partial void LogNeedsSettingUp(string id, string reason);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Stopping rclone for remote {Id} because it's been taken out of config.toml")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stopping rclone for remote {Id} because it's been taken out of `config.toml`")]
     private partial void LogTakenOut(string id);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "rclone for remote {Id} stopped with exit code {ExitCode}, restarting in {Seconds} s")]
