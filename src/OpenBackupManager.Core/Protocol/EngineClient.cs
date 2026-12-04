@@ -129,6 +129,15 @@ public sealed class EngineClient : IDisposable
             cancellationToken,
             limited: false);
 
+    // Not limited, because the engine answers once the remote's rclone has quit, which can take 4 s
+    public Task<RemoveRemoteResult> RemoveRemoteAsync(string id, CancellationToken cancellationToken) =>
+        CallAsync(
+            EngineProtocol.RemoveRemote,
+            JsonSerializer.SerializeToElement(new RemoveRemoteParams(id), ProtocolJson.Default.RemoveRemoteParams),
+            ProtocolJson.Default.RemoveRemoteResult,
+            cancellationToken,
+            limited: false);
+
     // Not limited, because the engine's first answer waits on starting rclone to ask it
     public Task<ListBackendsResult> ListBackendsAsync(CancellationToken cancellationToken) =>
         CallAsync(EngineProtocol.ListBackends, null, ProtocolJson.Default.ListBackendsResult, cancellationToken, limited: false);

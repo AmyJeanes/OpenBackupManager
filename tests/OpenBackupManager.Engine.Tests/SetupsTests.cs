@@ -449,6 +449,8 @@ public class SetupsTests
     [Test]
     public async Task Starting_ClearsWhatASetupLeft()
     {
+        // In config.toml, or its config would be cleared as one taken out
+        await File.AppendAllTextAsync(_home.ConfigFile, "\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n");
         Directory.CreateDirectory(RcloneFolder);
         foreach (var name in new[] { "nas.conf", "nas.conf.setup", "nas.conf.old", "nas.conf.setup123456" })
         {
@@ -518,6 +520,86 @@ public class SetupsTests
                     "^nas wasn't set up because adding it to `config.toml` failed: `config.toml` can't be changed until it's fixed: .+[^.]\\. Once that's fixed, set it up again$"));
             Assert.That(Directory.GetFiles(RcloneFolder), Is.Empty);
         }
+    }
+
+    // Answered once its rclone has quit and its files are deleted. Its log stays, because a bug report may need it
+    [Test]
+    public async Task Removing_TakesItOutOfConfig_AndDeletesItsConnectionDetailsAndCache()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
+        await client.AnswerSetupAsync("nas", Target, CancellationToken.None);
+        await client.AnswerSetupAsync("nas", "", CancellationToken.None);
+        await client.AnswerSetupAsync("nas", "yes", CancellationToken.None);
+        var cache = Path.Combine(_home.Cache, "rclone", "nas");
+        Directory.CreateDirectory(cache);
+
+        var result = await client.RemoveRemoteAsync("nas", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.ConfigNotDeleted, Is.Null);
+            Assert.That(await File.ReadAllTextAsync(_home.ConfigFile), Is.EqualTo("secret-store = \"file\"\n"));
+            Assert.That(Directory.GetFiles(RcloneFolder), Is.Empty);
+            Assert.That(cache, Does.Not.Exist);
+            Assert.That(Path.Combine(_home.Logs, "rclone-nas.log"), Does.Exist);
+            Assert.That((await client.ListRemotesAsync(CancellationToken.None)).Remotes, Is.Empty);
+        }
+    }
+
+    // Finishing would add it back
+    [Test]
+    public async Task Removing_OneThatsBeingSetUpAgain_IsRefused()
+    {
+        var config = "secret-store = \"file\"\n\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n";
+        await File.WriteAllTextAsync(_home.ConfigFile, config);
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await StateAsync(client, "nas", RemoteState.NeedsSetup);
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas"), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(
+                () => client.RemoveRemoteAsync("nas", CancellationToken.None),
+                Throws.TypeOf<EngineException>().With.Message.EqualTo("nas is being set up. Finish or cancel that first"));
+            Assert.That(await File.ReadAllTextAsync(_home.ConfigFile), Is.EqualTo(config));
+        }
+    }
+
+    [Test]
+    public async Task Removing_OneThatIsntThere_IsRefused()
+    {
+        await StartAsync();
+        using var client = await ConnectAsync();
+
+        Assert.That(
+            () => client.RemoveRemoteAsync("nas", CancellationToken.None),
+            Throws.TypeOf<EngineException>().With.Message.EqualTo("There's no remote called nas"));
+    }
+
+    // Because the one leaving would delete the files this one makes
+    [Test]
+    public async Task SettingUpOneThatsLeaving_WaitsForItsRcloneToQuit()
+    {
+        await File.WriteAllTextAsync(_home.ConfigFile, "secret-store = \"file\"\n\n[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n");
+        Directory.CreateDirectory(RcloneFolder);
+        await File.WriteAllTextAsync(Path.Combine(RcloneFolder, "nas.conf"), "[remote]\ntype = local\n");
+        await StartAsync();
+        using var client = await ConnectAsync();
+        await StateAsync(client, "nas", RemoteState.Running);
+        using var rcd = new RcClient(_engine!.Services.GetRequiredService<Remotes>().Options("nas").Socket);
+        using var rclone = Process.GetProcessById((await rcd.PidAsync(CancellationToken.None)).Pid);
+        var gone = rclone.WaitForExitAsync().ContinueWith(_ => DateTime.Now, TaskScheduler.Default);
+        await File.WriteAllTextAsync(_home.ConfigFile, "secret-store = \"file\"\n");
+        await client.ReloadConfigAsync(CancellationToken.None);
+
+        await client.SetupRemoteAsync(new SetupRemoteParams("alias", "nas", "NAS"), CancellationToken.None);
+        var asked = DateTime.Now;
+
+        // Allowing for when this sees it go
+        Assert.That(asked, Is.GreaterThan(await gone - TimeSpan.FromMilliseconds(100)));
     }
 
     [Test]

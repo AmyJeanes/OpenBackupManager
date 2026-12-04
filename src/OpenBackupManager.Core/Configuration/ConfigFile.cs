@@ -116,6 +116,9 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
     // Adds an entry to a list of sections, such as [[remotes]], leaving out the keys with no value
     public void Add(string list, IReadOnlyList<(string Key, object? Value)> values) => Change(text => Append(text, list, values), $"Adding to `{list}`");
 
+    // Takes out the entry in a list of sections whose key has that value, such as the [[remotes]] with that id
+    public void Remove(string list, string key, string value) => Change(text => Cut(text, list, key, value), $"Removing from `{list}`");
+
     private void Change(Func<string, string> edit, string what)
     {
         lock (Writing)
@@ -151,6 +154,29 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
         var gap = text.Length == 0 ? "" : newLine;
         return text + ending + gap + $"[[{list}]]{newLine}"
             + string.Concat(values.Where(v => v.Value is not null).Select(v => $"{v.Key} = {Value(v.Value!)}{newLine}"));
+    }
+
+    // From its header to its last setting, and the blank line Append puts before it. A comment above it is kept,
+    // because it may be about what's before it. Unchanged when there's no such entry
+    internal static string Cut(string text, string list, string key, string value)
+    {
+        var document = SyntaxParser.Parse(text);
+        var entry = document.Tables.OfType<TableArraySyntax>().FirstOrDefault(table =>
+            Name(table.Name) == list && table.Items.Any(kv => Name(kv.Key) == key && kv.Value is StringValueSyntax s && s.Value == value));
+        if (entry is null)
+        {
+            return text;
+        }
+
+        var start = LineStart(text, entry.OpenBracket!.Span.Start.Offset);
+        var last = entry.Items.LastOrDefault() is { } item ? (SyntaxNode)item : entry.CloseBracket!;
+        var end = LineEnd(text, last.Span.End.Offset);
+        if (start >= 2 && text[start - 1] == '\n' && LineStart(text, start - 1) is var blank && string.IsNullOrWhiteSpace(text[blank..start]))
+        {
+            start = blank;
+        }
+
+        return text.Remove(start, end - start);
     }
 
     internal static string Edit(string text, string? table, string key, object? value)

@@ -159,6 +159,14 @@ retryCommand.SetAction((parseResult, cancellationToken) =>
         cancellationToken,
         notRunning: Remote.NothingToRetry));
 
+var remoteRemoveCommand = new Command("remove", "Remove a remote from this device. Any backups on it aren't deleted") { remoteIdArgument, yesOption };
+remoteRemoveCommand.SetAction((parseResult, cancellationToken) =>
+    WithEngine(
+        parseResult,
+        engine => Remote.RemoveAsync(
+            engine, parseResult.GetValue(remoteIdArgument), parseResult.GetValue(yesOption), Prompts.ForThisTerminal(), Console.Error, cancellationToken),
+        cancellationToken));
+
 var idOption = new Option<string?>("--id")
 {
     Description = "Its id in `config.toml`, rather than one made from its type, such as onedrive-2. An existing one's sets it up again",
@@ -183,6 +191,7 @@ var remoteCommand = new Command("remote", "Where this device's backups go, such 
 {
     addCommand,
     remoteListCommand,
+    remoteRemoveCommand,
     retryCommand,
 };
 

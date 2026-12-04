@@ -68,6 +68,8 @@ internal sealed partial class Setups(
         Setup? setup = null;
         try
         {
+            // One just removed still has files to delete, and this one would share its cache
+            await remotes.LeftAsync(id).WaitAsync(cancellationToken);
             var password = await RcloneAsync(id, () => rcloneConfig.PasswordForSetupAsync(id, start.StartAfresh, cancellationToken));
             // Checked again, as a new password deletes their configs, so it's no longer the password they need. Not
             // this one, which finishing starts again
@@ -147,6 +149,28 @@ internal sealed partial class Setups(
             }
 
             throw;
+        }
+    }
+
+    // Takes it out of config.toml, and Remotes then stops it and deletes its files. Not while it's being set up again,
+    // which would put it back as it finishes
+    internal void Remove(string id)
+    {
+        lock (_settingUp)
+        {
+            if (_settingUp.Contains(id))
+            {
+                throw new EngineException($"{id} is being set up. Finish or cancel that first");
+            }
+
+            try
+            {
+                config.Remove("remotes", "id", id);
+            }
+            catch (Exception e) when (e is ConfigException or InvalidOperationException or IOException or UnauthorizedAccessException)
+            {
+                throw new EngineException($"{id} wasn't removed because changing `config.toml` failed: {e.Message.TrimEnd('.')}", e);
+            }
         }
     }
 

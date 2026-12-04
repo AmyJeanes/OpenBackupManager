@@ -34,8 +34,13 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     // Taken out of config.toml, until their rcd has quit
     private readonly List<Remote> _leaving = [];
 
+    // The last time each was taken out, until it's put back. Ends once its files are deleted, with why its config
+    // couldn't be, if it couldn't
+    private readonly Dictionary<string, Task<string?>> _left = [];
+
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        ClearTakenOut();
         lock (_lock)
         {
             _remotes = [.. config.Config.Remotes.Select(Start)];
@@ -170,17 +175,26 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
             {
                 LogTakenOut(gone.Id);
                 _leaving.Add(gone);
-                _ = LeaveAsync(gone);
+                // Not on this thread, which holds the lock
+                _left[gone.Id] = Task.Run(() => LeaveAsync(gone), CancellationToken.None);
             }
 
             _remotes = [.. config.Config.Remotes.Select(settings => Renamed(_remotes.Find(remote => remote.Id == settings.Id), settings) ?? Start(settings))];
         }
     }
 
+    // One put back while it's leaving waits for that, so its files aren't deleted while it's using them
     private Remote Start(RemoteSettings settings)
     {
         var remote = new Remote(settings.Id, settings.Name, _stopping.Token);
-        remote.Running = Task.Run(() => RunAsync(remote), CancellationToken.None);
+        var leaving = _left.Remove(settings.Id, out var left) ? left : Task.FromResult<string?>(null);
+        remote.Running = Task.Run(
+            async () =>
+            {
+                await leaving;
+                await RunAsync(remote);
+            },
+            CancellationToken.None);
         return remote;
     }
 
@@ -191,17 +205,121 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         return remote;
     }
 
-    private async Task LeaveAsync(Remote remote)
+    // Once its rcd has quit, its config and cache are deleted, but not its log, which a bug report may need. Unless
+    // it's been put back meanwhile, such as by undoing an edit
+    private async Task<string?> LeaveAsync(Remote remote)
     {
-        // Not Cancel, which would quit its rcd on this thread, holding the lock
         await remote.Stopping.CancelAsync();
         await remote.Running;
+        bool back;
         lock (_lock)
         {
             _leaving.Remove(remote);
+            back = _remotes.Any(other => other.Id == remote.Id);
         }
 
         remote.Stopping.Dispose();
+        return back ? null : DeleteFiles(remote.Id);
+    }
+
+    // Once one taken out of config.toml has quit and its files are deleted, with why its config couldn't be, if it
+    // couldn't. At once when it isn't leaving
+    internal Task<string?> LeftAsync(string id)
+    {
+        lock (_lock)
+        {
+            return _left.GetValueOrDefault(id) ?? Task.FromResult<string?>(null);
+        }
+    }
+
+    // Null once its config is deleted, or why it couldn't be. Its cache is only logged, because it holds no secrets
+    private string? DeleteFiles(string id)
+    {
+        var options = Options(id);
+        try
+        {
+            if (Directory.Exists(options.CacheFolder))
+            {
+                Directory.Delete(options.CacheFolder, recursive: true);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogNotDeleted(e, options.CacheFolder, id);
+        }
+
+        try
+        {
+            var existed = File.Exists(options.Config);
+            File.Delete(options.Config);
+            if (existed)
+            {
+                LogDeleted(id);
+            }
+
+            return null;
+        }
+        // Such as when it was never set up
+        catch (DirectoryNotFoundException)
+        {
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogNotDeleted(e, options.Config, id);
+            return e.Message.TrimEnd('.');
+        }
+    }
+
+    // Those of remotes no longer in config.toml, left when deleting them failed or the engine stopped first. Not while
+    // it has an error, when which remotes it has isn't known
+    private void ClearTakenOut()
+    {
+        if (config.Result.HasErrors)
+        {
+            return;
+        }
+
+        var ids = config.Config.Remotes.Select(remote => remote.Id).ToHashSet();
+        var cache = Path.Combine(paths.Cache, "rclone");
+        List<string> left;
+        try
+        {
+            var configs = RcloneConfig.ExistingFolder(paths) is { } folder
+                ? Directory.EnumerateFiles(folder, "*.conf").Where(file => file.EndsWith(".conf", StringComparison.Ordinal))
+                : [];
+            // Only those named as a remote's would be, so not the backend list's
+            var caches = Directory.Exists(cache)
+                ? Directory.EnumerateDirectories(cache).Where(folder => RemoteSettings.IsValidId(Path.GetFileName(folder)))
+                : [];
+            left = [.. configs.Concat(caches).Where(path => !ids.Contains(Path.GetFileNameWithoutExtension(path)))];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or EngineException)
+        {
+            LogNotCleared(e);
+            return;
+        }
+
+        foreach (var path in left)
+        {
+            try
+            {
+                if (Directory.Exists(path))
+                {
+                    Directory.Delete(path, recursive: true);
+                }
+                else
+                {
+                    File.Delete(path);
+                }
+
+                LogCleared(path);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LogNotDeleted(e, path, Path.GetFileNameWithoutExtension(path));
+            }
+        }
     }
 
     // Its files are named from its ID, which config.toml only allows to be letters, digits and hyphens. The socket's is
@@ -439,6 +557,18 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stopping rclone for remote {Id} because it's been taken out of `config.toml`")]
     private partial void LogTakenOut(string id);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Deleted the rclone config of remote {Id}")]
+    private partial void LogDeleted(string id);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't delete {Path}, of remote {Id}")]
+    private partial void LogNotDeleted(Exception e, string path, string id);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Deleted {Path}, of a remote no longer in `config.toml`")]
+    private partial void LogCleared(string path);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't look for the rclone configs and caches of remotes no longer in `config.toml`")]
+    private partial void LogNotCleared(Exception e);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "rclone for remote {Id} stopped with exit code {ExitCode}, restarting in {Seconds} s")]
     private partial void LogExited(string id, int exitCode, double seconds);

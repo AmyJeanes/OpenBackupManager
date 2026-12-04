@@ -127,6 +127,7 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
                 EngineProtocol.ReloadConfig => ReloadConfig(id),
                 EngineProtocol.ListRemotes => Result(id, new ListRemotesResult(remotes.List()), ProtocolJson.Default.ListRemotesResult),
                 EngineProtocol.RetryRemote => await RetryRemoteAsync(id, parameters, cancellationToken),
+                EngineProtocol.RemoveRemote => await RemoveRemoteAsync(id, parameters, cancellationToken),
                 EngineProtocol.ListBackends => Result(id, new ListBackendsResult(await backends.ListAsync(cancellationToken)), ProtocolJson.Default.ListBackendsResult),
                 EngineProtocol.SetupRemote => await SetupRemoteAsync(id, parameters, cancellationToken),
                 EngineProtocol.AnswerSetup => await AnswerSetupAsync(id, parameters, cancellationToken),
@@ -223,6 +224,32 @@ internal sealed partial class Connection(Func<StatusResult> status, ConfigWatche
         }
 
         return Result(id, new RetryRemoteResult(remote, wasRunning), ProtocolJson.Default.RetryRemoteResult);
+    }
+
+    // Once its rclone has quit and its files are deleted, as setting one up waits until it's started
+    private async Task<RpcResponse> RemoveRemoteAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)
+    {
+        if (Params(parameters, ProtocolJson.Default.RemoveRemoteParams) is not { } remove)
+        {
+            return Error(id, RpcError.InvalidParams, $"{EngineProtocol.RemoveRemote} needs the remote's id");
+        }
+
+        if (remotes.List().All(remote => remote.Id != remove.Id))
+        {
+            return Error(id, RpcError.Failed, $"There's no remote called {remove.Id}");
+        }
+
+        try
+        {
+            setups.Remove(remove.Id);
+        }
+        catch (EngineException e)
+        {
+            return Error(id, RpcError.Failed, e.Message);
+        }
+
+        var notDeleted = await remotes.LeftAsync(remove.Id).WaitAsync(cancellationToken);
+        return Result(id, new RemoveRemoteResult(notDeleted), ProtocolJson.Default.RemoveRemoteResult);
     }
 
     private async Task<RpcResponse> SetupRemoteAsync(JsonElement id, JsonElement? parameters, CancellationToken cancellationToken)

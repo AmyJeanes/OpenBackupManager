@@ -333,6 +333,28 @@ public class ConfigFileTests
     public void Append_FitsTheFile(string text, string appended) =>
         Assert.That(ConfigFile.Append(text, "remotes", [("id", "nas")]), Is.EqualTo(appended));
 
+    // A comment above it is kept, because it may be about what's before it
+    [TestCase(
+        "version = 1\n\n[[remotes]]\nid = \"onedrive\"\nroot = \"\"\n\n# Mine\n[[remotes]]\nid = \"nas\" # it\nroot = \"\"\n\n[[remotes]]\nid = \"photos\"\n",
+        "version = 1\n\n[[remotes]]\nid = \"onedrive\"\nroot = \"\"\n\n# Mine\n\n[[remotes]]\nid = \"photos\"\n")]
+    [TestCase("version = 1\n\n[[remotes]]\nid = \"nas\"\nroot = \"\"\n", "version = 1\n")]
+    [TestCase("version = 1\r\n\r\n[[remotes]]\r\nid = \"nas\"\r\nroot = \"\"\r\n", "version = 1\r\n")]
+    [TestCase("[[remotes]]\nid = \"nas\"\n", "")]
+    [TestCase("[[remotes]]\nid = \"nas\"", "")]
+    [TestCase("[[remotes]]\nid = \"onedrive\"\n", "[[remotes]]\nid = \"onedrive\"\n")]
+    public void Cut_TakesOutTheEntry_AndTheBlankLineBeforeIt(string text, string cut) =>
+        Assert.That(ConfigFile.Cut(text, "remotes", "id", "nas"), Is.EqualTo(cut));
+
+    [Test]
+    public void Remove_TakesOutTheRemote()
+    {
+        File.WriteAllText(FilePath, "version = 1\n\n[[remotes]]\nid = \"nas\"\nname = \"NAS\"\nroot = \"\"\n\n[[remotes]]\nid = \"photos\"\nname = \"Photos\"\nroot = \"\"\n");
+
+        new ConfigFile(FilePath).Remove("remotes", "id", "nas");
+
+        Assert.That(new ConfigFile(FilePath).Read().Config!.Remotes.Select(remote => remote.Id), Is.EqualTo(["photos"]));
+    }
+
     // As two setups can finish at once in the engine, or one while its secrets are moved
     [Test]
     public void Changes_AtOnce_AreAllKept()

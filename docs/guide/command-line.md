@@ -22,6 +22,7 @@
 | `obm status` | Shows how the engine and each remote are doing, any errors in `config.toml`, and any [crash reports](files.md#crash-reports) you haven't seen. |
 | `obm remote add` | Sets up somewhere new for backups to go, such as your OneDrive. |
 | `obm remote list` | Lists the remotes, with each one's type, folder and state. |
+| `obm remote remove [<id>]` | Removes a remote from this device, with its connection details. Any backups on it aren't deleted. It asks which remote unless you give its id, then asks first. |
 | `obm remote retry [<id>]` | Tries a remote again now, such as once its password is back in the secret store. It asks which remote unless you give its id. |
 | `obm service install` | macOS and Linux: starts the engine now and whenever you sign in, and again if it fails. See [The engine](#the-engine). |
 | `obm service uninstall` | macOS and Linux: stops the engine, and stops it starting when you sign in. |
