@@ -1054,7 +1054,7 @@ public class RemoteTests
             Assert.That(error.ToString(), Is.Empty);
             Assert.That(console.Output.Split("so onedrive (onedrive) can't connect").Length - 1, Is.EqualTo(back ? 2 : 1));
             Assert.That(console.Output, Does.EndWith(
-                "Nothing was added. Once the password's back, `obm remote retry <id>` reconnects each remote, or restart the engine\n"));
+                "Nothing was added. Once the password's back, `obm remote retry` reconnects each remote, or restart the engine\n"));
             Assert.That(File.Exists(unreadable), Is.True);
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Not.Contain("id = \"local\""));
         }
@@ -1218,6 +1218,119 @@ public class RemoteTests
             Assert.That(output, Does.Contain("obm: the engine isn't running, so there's nothing to retry"));
         }
     }
+
+    // Only those that aren't running or starting, because retrying one that is does nothing
+    [Test]
+    public async Task Retry_WithoutAnId_AsksWhichOfThoseNotRunning()
+    {
+        WithRunningRemote("nas");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+        daemon.WaitFor("Started rclone for remote nas");
+        using var console = new TestConsole().Interactive().Width(300);
+        console.Input.PushKey(ConsoleKey.Enter);
+        var error = new StringWriter();
+
+        var exitCode = await RetryAsync(new Prompts(console, plain: false), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1), error.ToString() + console.Output);
+            Assert.That(error.ToString(), Is.Empty);
+            Assert.That(console.Output, Does.Contain("Which remote should be retried? onedrive (onedrive)\n"));
+            Assert.That(console.Output, Does.Not.Contain("nas (nas)"));
+            Assert.That(console.Output, Does.EndWith("Remote \"onedrive\" couldn't start because it has no rclone config. Set it up again with `obm remote add --id onedrive`\n"));
+        }
+    }
+
+    [Test]
+    public async Task Retry_WithoutAnId_WhenEveryRemoteIsRunning_SaysSo()
+    {
+        File.WriteAllText(Path.Combine(_home, "config.toml"), "secret-store = \"file\"\n");
+        WithRunningRemote("nas");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("Started rclone for remote nas");
+        using var console = new TestConsole().Interactive();
+        var error = new StringWriter();
+
+        var exitCode = await RetryAsync(new Prompts(console, plain: false), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            Assert.That(console.Output, Is.EqualTo("Every remote is running or starting, so there's nothing to retry\n"));
+        }
+    }
+
+    [Test]
+    public async Task Retry_WithoutAnId_WithNoRemotes_SaysHowToAddOne()
+    {
+        File.WriteAllText(Path.Combine(_home, "config.toml"), "secret-store = \"file\"\n");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("started, process");
+        using var console = new TestConsole().Interactive();
+        var error = new StringWriter();
+
+        var exitCode = await RetryAsync(new Prompts(console, plain: false), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            Assert.That(console.Output, Is.EqualTo("No remotes yet. Add one with `obm remote add`\n"));
+        }
+    }
+
+    [Test]
+    public async Task Retry_EscInTheList_RetriesNothing([Values] bool plain)
+    {
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+        using var console = new TestConsole().Interactive().Width(300);
+        console.Input.PushKey(ConsoleKey.Escape);
+        var error = new StringWriter();
+
+        var exitCode = await RetryAsync(new Prompts(console, plain), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1), error.ToString() + console.Output);
+            Assert.That(console.Output, Does.EndWith("Nothing was retried\n"));
+            Assert.That(Times(daemon, "needs setting up"), Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public void Retry_WithoutAnIdOrATerminal_SaysTheIdsNeeded()
+    {
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+
+        var (exitCode, output) = Tool.Run("obm", "remote", "retry", "--home", _home);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.EqualTo(1));
+            Assert.That(output, Does.Contain("obm: `<id>` is required when not running interactively"));
+        }
+    }
+
+    // With a plain rclone config, so it runs
+    private void WithRunningRemote(string id)
+    {
+        File.AppendAllText(Path.Combine(_home, "config.toml"), $"\n[[remotes]]\nid = \"{id}\"\nname = \"{id}\"\nroot = \"\"\n");
+        var folder = Path.Combine(AppPaths.InHome(_home).State, "rclone");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, id + ".conf"), "[remote]\ntype = local\n");
+    }
+
+    // As obm remote retry runs it without an id
+    private Task<int> RetryAsync(Prompts prompts, TextWriter error) =>
+        EngineCommand.RunAsync(
+            AppPaths.InHome(_home),
+            "obm remote retry",
+            error,
+            engine => Remote.RetryAsync(engine, null, prompts, error, CancellationToken.None),
+            CancellationToken.None);
 
     [Test]
     public async Task Add_WithNoEngine_SaysItNeedsOne()

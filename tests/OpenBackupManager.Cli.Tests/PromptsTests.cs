@@ -57,6 +57,18 @@ public class PromptsTests
         }
     }
 
+    // Such as a remote's id, which is what the commands take. Before another's name that starts the same
+    [Test]
+    public async Task Choosing_Plainly_TakesAnAlias()
+    {
+        _console.Input.PushTextWithEnter("nas");
+
+        var choice = await Prompts(plain: true).ChooseAsync(
+            "Which remote should be retried?", ["Nas backup (old)", "Home NAS (nas)"], remote => remote, None, alias: remote => remote.Split('(')[1].TrimEnd(')'));
+
+        Assert.That(choice, Is.EqualTo("Home NAS (nas)"));
+    }
+
     // Such as the start of more than one, which the plain question asks again
     [Test]
     public async Task Choosing_Plainly_AsksAgain_ForOneThatIsntThere()
