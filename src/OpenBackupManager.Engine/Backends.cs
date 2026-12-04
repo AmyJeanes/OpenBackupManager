@@ -55,7 +55,7 @@ internal sealed class Backends(AppPaths paths)
                 .Select(Info)
                 .OrderBy(backend => backend.Optimised ? Array.IndexOf(Optimised, backend.Type) : Optimised.Length)
                 .ThenBy(backend => backend.Optimised ? 0 : backend.Tier)
-                .ThenBy(backend => backend.Name, StringComparer.OrdinalIgnoreCase),
+                .ThenBy(backend => backend.Title ?? backend.Name, StringComparer.OrdinalIgnoreCase),
         ];
     }
 
@@ -67,13 +67,14 @@ internal sealed class Backends(AppPaths paths)
         var overview = provider.Overview;
         return new BackendInfo(
             provider.Prefix,
-            preset?.Title ?? preset?.Name ?? Listed(provider.Description),
+            preset?.Name ?? Listed(provider.Description),
             optimised,
             Tier(overview.Tier)!.Value,
             Docs(provider),
             CanSync: overview.Precision != NoModTimes || overview.Hashes is { Count: > 0 },
             CanVersion: overview.Features is not { } features || features.Contains("Move") || features.Contains("Copy"),
-            Description: preset?.Description);
+            Description: preset?.Description,
+            Title: preset?.Title);
     }
 
     // Such as Amazon S3 Compliant Storage Providers, without the sixty or so it goes on to name

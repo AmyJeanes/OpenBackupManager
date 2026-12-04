@@ -136,11 +136,20 @@ public sealed record RetryRemoteResult(RemoteStatus Remote, bool WasRunning = fa
 // The backends a remote can be set up with: the Optimised ones first, then the rest by rclone's tier and name
 public sealed record ListBackendsResult(IReadOnlyList<BackendInfo> Backends);
 
-// Type is what setupRemote takes. Description says more, for an Optimised one only. Tier is rclone's rating, from 1
-// (Core) to 4 (Experimental). CanSync and CanVersion are rclone's word for the type, which a remote can differ from
+// Type is what setupRemote takes. Title is what it's listed as, when that isn't its name, such as local's, whose name
+// would be a type too narrow for a NAS. Description says more, for an Optimised one only. Tier is rclone's rating, from
+// 1 (Core) to 4 (Experimental). CanSync and CanVersion are rclone's word for the type, which a remote can differ from
 // (see docs/design/rclone-bundling.md)
 public sealed record BackendInfo(
-    string Type, string Name, bool Optimised, int Tier, Uri Docs, bool CanSync = true, bool CanVersion = true, string? Description = null);
+    string Type,
+    string Name,
+    bool Optimised,
+    int Tier,
+    Uri Docs,
+    bool CanSync = true,
+    bool CanVersion = true,
+    string? Description = null,
+    string? Title = null);
 
 // Sets a remote up through rclone's own questions, or one that needs setting up again. Without an id, the engine makes
 // one from the type, such as onedrive or onedrive-2. Parameters answer any question by its name, over the engine's
