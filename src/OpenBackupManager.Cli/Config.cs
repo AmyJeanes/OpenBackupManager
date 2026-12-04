@@ -17,7 +17,7 @@ internal static class Config
         var problems = result.Problems;
         return Print(
             json ? [Json.Format(result, ProtocolJson.Default.ReloadConfigResult)]
-            : problems.Count == 0 ? ["config.toml's settings are applied"]
+            : problems.Count == 0 ? ["`config.toml`'s settings are applied"]
             : Status.ConfigProblems(problems, CultureInfo.CurrentUICulture),
             problems,
             Console.Out);
@@ -44,7 +44,7 @@ internal static class Config
             return 1;
         }
 
-        var name = path is null ? "config.toml" : file.Path;
+        var name = path is null ? "`config.toml`" : file.Path;
         // As reload gives it, so a script reads both the same way
         return Print(
             json ? [Json.Format(new ReloadConfigResult(problems), ProtocolJson.Default.ReloadConfigResult)]

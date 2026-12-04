@@ -103,7 +103,7 @@ public class DiagnosticsTests
         {
             Assert.That(summary, Does.Contain("\nVersion: " + typeof(Diagnostics).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion + "\n"));
             Assert.That(summary, Does.Contain("\nobm status\nobm: the engine isn't running\n"));
-            Assert.That(summary, Does.Contain("\nobm config validate\nconfig.toml has no errors or warnings\n"));
+            Assert.That(summary, Does.Contain("\nobm config validate\n`config.toml` has no errors or warnings\n"));
         }
     }
 

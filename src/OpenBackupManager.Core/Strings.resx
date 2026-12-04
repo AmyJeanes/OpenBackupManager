@@ -17,33 +17,33 @@
     <comment>{1} is one of the problems below, or the TOML reader's own message, which is only in English</comment>
   </data>
   <data name="ConfigProblem_InEnvVar" xml:space="preserve">
-    <value>Environment variable {0}: {1}</value>
+    <value>Environment variable `{0}`: {1}</value>
     <comment>{0} is an environment variable's name, such as OBM_SECRET_STORE, and {1} is one of the problems below</comment>
   </data>
   <data name="ConfigProblem_ShouldBeTrueOrFalse" xml:space="preserve">
-    <value>{0} should be true or false</value>
+    <value>`{0}` should be true or false</value>
     <comment>true and false are written in the file, so stay as they are</comment>
   </data>
   <data name="ConfigProblem_ShouldBeWholeNumber" xml:space="preserve">
-    <value>{0} should be a whole number</value>
+    <value>`{0}` should be a whole number</value>
   </data>
   <data name="ConfigProblem_ShouldBeText" xml:space="preserve">
-    <value>{0} should be text in quotes</value>
+    <value>`{0}` should be text in quotes</value>
   </data>
   <data name="ConfigProblem_VersionTooLow" xml:space="preserve">
-    <value>version should be 1 or more</value>
+    <value>`version` should be 1 or more</value>
     <comment>version is a setting's name, so stays as it is</comment>
   </data>
   <data name="ConfigProblem_ShouldBeTableArray" xml:space="preserve">
-    <value>{0} should be [[{0}]]</value>
+    <value>`{0}` should be `[[{0}]]`</value>
     <comment>[[{0}]] is how it's written in the file, so stays as it is</comment>
   </data>
   <data name="ConfigProblem_ShouldBeTable" xml:space="preserve">
-    <value>{0} should be [{0}]</value>
+    <value>`{0}` should be `[{0}]`</value>
     <comment>[{0}] is how it's written in the file, so stays as it is</comment>
   </data>
   <data name="ConfigProblem_RemoteNeedsId" xml:space="preserve">
-    <value>each [[remotes]] needs an id</value>
+    <value>each `[[remotes]]` needs an `id`</value>
     <comment>[[remotes]] and id are written in the file, so stay as they are</comment>
   </data>
   <data name="ConfigProblem_RemoteIdNotValid" xml:space="preserve">
@@ -55,24 +55,24 @@
     <comment>A remote is a place backups go, such as OneDrive</comment>
   </data>
   <data name="ConfigProblem_RemoteNeedsRoot" xml:space="preserve">
-    <value>the remote "{0}" needs a root, the folder on it to use, such as root = "OpenBackupManager/"</value>
+    <value>the remote "{0}" needs a `root`, the folder on it to use, such as `root = "OpenBackupManager/"`</value>
     <comment>root = "OpenBackupManager/" is written in the file, so stays as it is</comment>
   </data>
   <data name="ConfigProblem_RemoteNeedsName" xml:space="preserve">
-    <value>the remote "{0}" needs a name to show, such as name = "Work OneDrive"</value>
+    <value>the remote "{0}" needs a `name` to show, such as `name = "Work OneDrive"`</value>
     <comment>name = is written in the file, so stays as it is. "Work OneDrive" is an example, which can be translated</comment>
   </data>
   <data name="ConfigProblem_UnknownSetting" xml:space="preserve">
-    <value>{0} isn't a known setting</value>
+    <value>`{0}` isn't a known setting</value>
   </data>
   <data name="ConfigProblem_UnknownSection" xml:space="preserve">
-    <value>[{0}] isn't a known section</value>
+    <value>`[{0}]` isn't a known section</value>
   </data>
   <data name="ConfigProblem_NewerVersion" xml:space="preserve">
     <value>written by a newer version of the app, so this version won't change it</value>
   </data>
   <data name="ConfigProblem_NotAChoice" xml:space="preserve">
-    <value>{0} should be one of: {1}</value>
+    <value>`{0}` should be one of: {1}</value>
     <comment>{1} lists the values it can have in a comma-separated list</comment>
   </data>
   <data name="RemoteReason_NoConfig" xml:space="preserve">
@@ -109,7 +109,7 @@
     <comment>Shown on Linux when choosing where to keep secrets, after "Secret Service: ". What it means and which computers it suits, without recommending it over a file</comment>
   </data>
   <data name="SecretStore_File_Facts" xml:space="preserve">
-    <value>secrets.json in the engine's folder, protected only by its permissions. The engine can read it with nobody signed in, so backups run on a server, or a computer that signs in automatically. Anyone who can read the file, or a copy of it, can read your secrets too</value>
+    <value>`secrets.json` in the engine's folder, protected only by its permissions. The engine can read it with nobody signed in, so backups run on a server, or a computer that signs in automatically. Anyone who can read the file, or a copy of it, can read your secrets too</value>
     <comment>Shown on Linux when choosing where to keep secrets, after "A file: ". What it means and which computers it suits, without recommending it over Secret Service</comment>
   </data>
 </root>

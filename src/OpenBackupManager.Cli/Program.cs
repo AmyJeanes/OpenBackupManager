@@ -46,7 +46,7 @@ var secretsCommand = new Command("secrets", "Where this device keeps its secrets
     migrateCommand,
 };
 
-var reloadCommand = new Command("reload", "Have the engine read config.toml again, for when it can't see the file change, such as on a network drive")
+var reloadCommand = new Command("reload", "Have the engine read `config.toml` again, for when it can't see the file change, such as on a network drive")
 {
     jsonOption,
 };
@@ -55,14 +55,14 @@ reloadCommand.SetAction((parseResult, cancellationToken) =>
 
 var fileOption = new Option<string?>("--file", "-f")
 {
-    Description = "Check this file instead of config.toml",
+    Description = "Check this file instead of `config.toml`",
     HelpName = "file",
 };
 var envOption = new Option<bool>("--env")
 {
-    Description = "Also apply this shell's OBM_ environment variables",
+    Description = "Also apply this shell's `OBM_` environment variables",
 };
-var validateCommand = new Command("validate", "Check config.toml for errors and warnings, without the engine")
+var validateCommand = new Command("validate", "Check `config.toml` for errors and warnings, without the engine")
 {
     fileOption,
     envOption,
@@ -71,7 +71,7 @@ var validateCommand = new Command("validate", "Check config.toml for errors and 
 validateCommand.SetAction((parseResult, cancellationToken) =>
     RefuseUnderSudo() ?? Task.FromResult(Config.Validate(Paths(parseResult), parseResult.GetValue(fileOption), parseResult.GetValue(envOption), parseResult.GetValue(jsonOption), Console.Out, Console.Error)));
 
-var configCommand = new Command("config", "This device's settings, in config.toml")
+var configCommand = new Command("config", "This device's settings, in `config.toml`")
 {
     reloadCommand,
     validateCommand,
@@ -83,7 +83,7 @@ listCommand.SetAction((parseResult, cancellationToken) =>
 
 var numberArgument = new Argument<int>("number")
 {
-    Description = "Which crash report, chosen by its number in obm crashes list",
+    Description = "Which crash report, chosen by its number in `obm crashes list`",
     Arity = ArgumentArity.ZeroOrOne,
     DefaultValueFactory = _ => 1,
 };
@@ -118,7 +118,7 @@ var outputOption = new Option<string?>("--output", "-o")
     Description = "Save it here instead of the current folder. A folder gets the usual name",
     HelpName = "file",
 };
-var exportCommand = new Command("export", "Save a zip of the logs, crash reports, config.toml and more, to attach to an issue")
+var exportCommand = new Command("export", "Save a zip of the logs, crash reports, `config.toml` and more, to attach to an issue")
 {
     outputOption,
 };
@@ -146,7 +146,7 @@ var dataCommand = new Command("data", "Everything Open Backup Manager keeps on t
     removeCommand,
 };
 
-var remoteIdArgument = new Argument<string>("id") { Description = "The remote's id in config.toml" };
+var remoteIdArgument = new Argument<string>("id") { Description = "The remote's id in `config.toml`" };
 var retryCommand = new Command("retry", "Try a remote's rclone again now, such as once its password is back in the secret store") { remoteIdArgument };
 retryCommand.SetAction((parseResult, cancellationToken) =>
     WithEngine(
@@ -157,7 +157,7 @@ retryCommand.SetAction((parseResult, cancellationToken) =>
 
 var idOption = new Option<string?>("--id")
 {
-    Description = "Its id in config.toml, rather than one made from its type, such as onedrive-2. An existing one's sets it up again",
+    Description = "Its id in `config.toml`, rather than one made from its type, such as onedrive-2. An existing one's sets it up again",
 };
 var advancedOption = new Option<bool>("--advanced") { Description = "Also ask what's normally answered for you, and rclone's advanced options" };
 var addCommand = new Command("add", "Set up somewhere new for backups to go, answering rclone's questions and then ours") { idOption, advancedOption };
@@ -183,7 +183,7 @@ var remoteCommand = new Command("remote", "Where this device's backups go, such 
 };
 
 var checkOption = new Option<bool>("--check") { Description = "Only check whether there's a newer version" };
-var updateCommand = new Command("update", "Update obm and obmd to the newest version on GitHub") { checkOption };
+var updateCommand = new Command("update", "Update `obm` and `obmd` to the newest version on GitHub") { checkOption };
 updateCommand.SetAction((parseResult, cancellationToken) =>
     RefuseUnderSudo() ?? (OperatingSystem.IsWindows() ? AppUpdates()
         : Update.RunAsync(Paths(parseResult), ServiceFor(parseResult), parseResult.GetValue(checkOption), cancellationToken)));
@@ -226,19 +226,19 @@ static Task<int>? RefuseUnderSudo()
         return null;
     }
 
-    Console.Error.WriteLine("obm: sudo or similar started this as another user, so it would look for their engine instead of yours. Run it again without sudo");
+    Console.Error.WriteLine("obm: `sudo` or similar started this as another user, so it would look for their engine instead of yours. Run it again without `sudo`");
     return Task.FromResult(1);
 }
 
 static Task<int> OnWindows()
 {
-    Console.Error.WriteLine("obm: on Windows, the app starts the engine when you sign in. To run the engine without the app, start obmd with Task Scheduler instead");
+    Console.Error.WriteLine("obm: on Windows, the app starts the engine when you sign in. To run the engine without the app, start `obmd` with Task Scheduler instead");
     return Task.FromResult(1);
 }
 
 static Task<int> AppUpdates()
 {
-    Console.Error.WriteLine("obm: on Windows, the app updates itself, and obm with it. To check now, use Check for updates in About");
+    Console.Error.WriteLine("obm: on Windows, the app updates itself, and `obm` with it. To check now, use Check for updates in About");
     return Task.FromResult(1);
 }
 

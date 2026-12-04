@@ -94,7 +94,7 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
         var file = Environment.GetEnvironmentVariable(variable + "_FILE");
         if (value is { Length: > 0 } && file is { Length: > 0 })
         {
-            throw new EngineException($"Both {variable} and {variable}_FILE are set. Set only one");
+            throw new EngineException($"Both `{variable}` and `{variable}_FILE` are set. Set only one");
         }
 
         if (value is { Length: > 0 })
@@ -114,12 +114,12 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            throw new EngineException($"{variable}_FILE names {file}, but it can't be read: {e.Message}", e);
+            throw new EngineException($"`{variable}_FILE` names {file}, but it can't be read: {e.Message}", e);
         }
 
         // An editor or echo adds them. Docker images' own _FILE variables trim them too. Not spaces, which may be in it
         text = text.TrimEnd('\r', '\n');
-        return text.Length > 0 ? new Secret(text) : throw new EngineException($"{variable}_FILE names {file}, but it's empty");
+        return text.Length > 0 ? new Secret(text) : throw new EngineException($"`{variable}_FILE` names {file}, but it's empty");
     }
 
     [GeneratedRegex(@"\AOBM_[A-Z0-9_]+_SECRET(_FILE)?\z")]
@@ -173,8 +173,8 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
             if (config.EnvVarOverriding(Setting) is { } envVar)
             {
                 throw new EngineException(
-                    $"{envVar} is set where the engine runs, and overrides {Setting} in config.toml. "
-                    + $"Set {Setting} in config.toml to {Chosen?.Name()}, remove {envVar} and restart the engine, then run this again");
+                    $"`{envVar}` is set where the engine runs, and overrides `{Setting}` in `config.toml`. "
+                    + $"Set `{Setting}` in `config.toml` to `{Chosen?.Name()}`, remove `{envVar}` and restart the engine, then run this again");
             }
 
             if (Chosen == to)
@@ -306,7 +306,7 @@ public sealed partial class Secrets(IServiceProvider services, ConfigWatcher con
         {
             return await use(Chosen is { } kind
                 ? StoreFor(kind)
-                : throw new EngineException("No store for secrets has been chosen. Set secret-store in config.toml"));
+                : throw new EngineException("No store for secrets has been chosen. Set `secret-store` in `config.toml`"));
         }
         finally
         {

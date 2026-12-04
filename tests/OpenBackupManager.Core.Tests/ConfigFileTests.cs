@@ -80,24 +80,24 @@ public class ConfigFileTests
         }
     }
 
-    [TestCase("[updates]\nprereleases = \"yes\"", 2, "updates.prereleases should be true or false")]
-    [TestCase("version = \"1\"", 1, "version should be a whole number")]
-    [TestCase("[[remotes]]\nid = 7", 2, "remotes.id should be text in quotes")]
-    [TestCase("version = 0", 1, "version should be 1 or more")]
-    [TestCase("[remotes]\nid = \"a\"", 1, "remotes should be [[remotes]]")]
-    [TestCase("[[updates]]\nprereleases = true", 1, "updates should be [updates]")]
-    [TestCase("version = 1\nupdates = { automatic = false }", 2, "updates should be [updates]")]
-    [TestCase("remotes = { id = \"a\" }", 1, "remotes should be [[remotes]]")]
-    [TestCase("[[remotes]]\nname = \"A\"", 1, "each [[remotes]] needs an id")]
+    [TestCase("[updates]\nprereleases = \"yes\"", 2, "`updates.prereleases` should be true or false")]
+    [TestCase("version = \"1\"", 1, "`version` should be a whole number")]
+    [TestCase("[[remotes]]\nid = 7", 2, "`remotes.id` should be text in quotes")]
+    [TestCase("version = 0", 1, "`version` should be 1 or more")]
+    [TestCase("[remotes]\nid = \"a\"", 1, "`remotes` should be `[[remotes]]`")]
+    [TestCase("[[updates]]\nprereleases = true", 1, "`updates` should be `[updates]`")]
+    [TestCase("version = 1\nupdates = { automatic = false }", 2, "`updates` should be `[updates]`")]
+    [TestCase("remotes = { id = \"a\" }", 1, "`remotes` should be `[[remotes]]`")]
+    [TestCase("[[remotes]]\nname = \"A\"", 1, "each `[[remotes]]` needs an `id`")]
     [TestCase("[[remotes]]\nid = \"One Drive\"", 2, "the remote id \"One Drive\" " + IdRules)]
     [TestCase("[[remotes]]\nid = \"../x\"", 2, "the remote id \"../x\" " + IdRules)]
     [TestCase("[[remotes]]\nid = \"abcdefghijklmnopqrstuvwxyz-1234567\"", 2, "the remote id \"abcdefghijklmnopqrstuvwxyz-1234567\" " + IdRules)]
     [TestCase("[[remotes]]\nid = \"nul\"", 2, "the remote id \"nul\" " + IdRules)]
     [TestCase("[[remotes]]\nid = \"com1\"", 2, "the remote id \"com1\" " + IdRules)]
     [TestCase("[[remotes]]\nid = \"a\"\nname = \"a\"\nroot = \"\"\n[[remotes]]\nid = \"a\"\nname = \"a\"\nroot = \"\"", 6, "the remote id \"a\" is used twice")]
-    [TestCase("[[remotes]]\nid = \"a\"", 1, "the remote \"a\" needs a root, the folder on it to use, such as root = \"OpenBackupManager/\"")]
-    [TestCase("[[remotes]]\nid = \"a\"\nroot = \"\"", 1, "the remote \"a\" needs a name to show, such as name = \"Work OneDrive\"")]
-    [TestCase("[[remotes]]\nid = \"a\"\nname = \"\"\nroot = \"\"", 1, "the remote \"a\" needs a name to show, such as name = \"Work OneDrive\"")]
+    [TestCase("[[remotes]]\nid = \"a\"", 1, "the remote \"a\" needs a `root`, the folder on it to use, such as `root = \"OpenBackupManager/\"`")]
+    [TestCase("[[remotes]]\nid = \"a\"\nroot = \"\"", 1, "the remote \"a\" needs a `name` to show, such as `name = \"Work OneDrive\"`")]
+    [TestCase("[[remotes]]\nid = \"a\"\nname = \"\"\nroot = \"\"", 1, "the remote \"a\" needs a `name` to show, such as `name = \"Work OneDrive\"`")]
     public void Parse_Mistake_IsAnErrorNamingTheLine(string text, int line, string message)
     {
         var result = ConfigFile.Parse(text);
@@ -125,7 +125,7 @@ public class ConfigFileTests
 
         Assert.That(
             ConfigFile.Parse($"secret-store = \"{store}\"").Problems.Select(p => (p.ToString(), p.IsError)),
-            Is.EquivalentTo([($"line 1: secret-store should be one of: {ThisOSsStores}", true)]));
+            Is.EquivalentTo([($"line 1: `secret-store` should be one of: {ThisOSsStores}", true)]));
     }
 
     [Test]
@@ -152,9 +152,9 @@ public class ConfigFileTests
         }
     }
 
-    [TestCase("[updates]\nprerelease = true", 2, "updates.prerelease isn't a known setting")]
-    [TestCase("colour = \"blue\"", 1, "colour isn't a known setting")]
-    [TestCase("[sync]\ntransfers = 4", 1, "[sync] isn't a known section")]
+    [TestCase("[updates]\nprerelease = true", 2, "`updates.prerelease` isn't a known setting")]
+    [TestCase("colour = \"blue\"", 1, "`colour` isn't a known setting")]
+    [TestCase("[sync]\ntransfers = 4", 1, "`[sync]` isn't a known section")]
     public void Parse_UnknownKey_IsOnlyAWarning(string text, int line, string message)
     {
         var result = ConfigFile.Parse(text);
@@ -252,8 +252,8 @@ public class ConfigFileTests
         }
     }
 
-    [TestCase("OBM_UPDATES_AUTOMATIC", "maybe", "updates.automatic should be true or false")]
-    [TestCase("OBM_SECRET_STORE", "vault", "secret-store should be one of: {stores}")]
+    [TestCase("OBM_UPDATES_AUTOMATIC", "maybe", "`updates.automatic` should be true or false")]
+    [TestCase("OBM_SECRET_STORE", "vault", "`secret-store` should be one of: {stores}")]
     public void Parse_AnEnvVarWithAMistake_IsAnErrorNamingIt(string envVar, string value, string message)
     {
         var result = ConfigFile.Parse("", EnvVars((envVar, value)));
@@ -261,7 +261,7 @@ public class ConfigFileTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Config, Is.Null);
-            Assert.That(result.Problems.Select(p => (p.ToString(), p.IsError)), Is.EquivalentTo([($"environment variable {envVar}: {message.Replace("{stores}", ThisOSsStores)}", true)]));
+            Assert.That(result.Problems.Select(p => (p.ToString(), p.IsError)), Is.EquivalentTo([($"environment variable `{envVar}`: {message.Replace("{stores}", ThisOSsStores)}", true)]));
         }
     }
 
@@ -367,7 +367,7 @@ public class ConfigFileTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(() => new ConfigFile(FilePath).Add("remotes", [("id", "nas"), ("root", "")]),
-                Throws.TypeOf<InvalidOperationException>().With.Message.StartsWith("Adding to remotes would break config.toml"));
+                Throws.TypeOf<InvalidOperationException>().With.Message.StartsWith("Adding to `remotes` would break `config.toml`"));
             Assert.That(File.ReadAllText(FilePath), Is.EqualTo(text));
         }
     }
@@ -537,7 +537,7 @@ public class ConfigFileTests
 
     [TestCase("version = 1\nprereleases = tru\n", "can't be changed until it's fixed")]
     [TestCase("version = 2\n", "newer version")]
-    [TestCase("updates = { automatic = false }\n", "updates should be [updates]")]
+    [TestCase("updates = { automatic = false }\n", "`updates` should be `[updates]`")]
     public void Set_LeavesTheFileAlone_WhenItCantBeChanged(string text, string reason)
     {
         File.WriteAllText(FilePath, text);
@@ -549,7 +549,7 @@ public class ConfigFileTests
         }
     }
 
-    private static string ThisOSsStores => string.Join(", ", SecretStoreKinds.NamesOn(CurrentOS.Platform));
+    private static string ThisOSsStores => string.Join(", ", SecretStoreKinds.NamesOn(CurrentOS.Platform).Select(name => $"`{name}`"));
 
     // Windows only lets an admin, or Developer Mode, make symbolic links. CI's runners run as admin
     private static void LinkFile(string link, string target)

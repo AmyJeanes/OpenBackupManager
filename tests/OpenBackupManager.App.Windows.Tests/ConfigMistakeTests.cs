@@ -22,8 +22,8 @@ public class ConfigMistakeTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(message, Does.Contain("won't start until the OBM_UPDATES_AUTOMATIC environment variable is fixed or removed"));
-            Assert.That(message, Does.Contain("Environment variable OBM_UPDATES_AUTOMATIC: updates.automatic should be true or false"));
+            Assert.That(message, Does.Contain("won't start until the `OBM_UPDATES_AUTOMATIC` environment variable is fixed or removed"));
+            Assert.That(message, Does.Contain("Environment variable `OBM_UPDATES_AUTOMATIC`: `updates.automatic` should be true or false"));
             Assert.That(message, Does.Not.Contain("settings file").And.Not.Contain(ConfigFile));
         }
     }

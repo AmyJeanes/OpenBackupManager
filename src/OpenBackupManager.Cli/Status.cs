@@ -34,7 +34,7 @@ internal static class Status
             if (engine is null)
             {
                 await error.WriteLineAsync(
-                    service is { SwitchedOff: true } ? $"obm: the engine isn't running because obmd is switched off in {service.WhereToSwitchOn}. Switch it on there to start it"
+                    service is { SwitchedOff: true } ? $"obm: the engine isn't running because `obmd` is switched off in {service.WhereToSwitchOn}. Switch it on there to start it"
                     : service is { IsInstalled: true } ? $"obm: the engine isn't running, though it's installed as a service. {service.HowToCheck} might say why"
                     : "obm: the engine isn't running", cancellationToken);
                 return 1;
@@ -54,7 +54,7 @@ internal static class Status
             if (status.Installed is { } installed)
             {
                 output.WriteLine(status.StartedBy == EngineStarter.Service
-                    ? $"  Installed: {installed} (runs once config.toml's error is fixed)"
+                    ? $"  Installed: {installed} (runs once `config.toml`'s error is fixed)"
                     : $"  Installed: {installed} (runs once you restart the engine)");
             }
 
@@ -100,7 +100,7 @@ internal static class Status
     private static string StartedBy(EngineStarter starter) => starter switch
     {
         EngineStarter.App => "the app (quitting it stops the engine)",
-        EngineStarter.Service => "its service, from obm service install",
+        EngineStarter.Service => "its service, from `obm service install`",
         _ => "you or another program",
     };
 
@@ -109,8 +109,8 @@ internal static class Status
         if (secrets.Store is null)
         {
             // Not OBM_SECRET_STORE, which a shell's profile sets for obm but never for the engine a service starts
-            return "no store chosen yet. Choose one with secret-store in config.toml: "
-                + string.Join(" or ", SecretStoreKinds.NamesOn(os));
+            return "no store chosen yet. Choose one with `secret-store` in `config.toml`: "
+                + string.Join(" or ", SecretStoreKinds.NamesOn(os).Select(name => $"`{name}`"));
         }
 
         return secrets.File is { } file
@@ -125,7 +125,7 @@ internal static class Status
         var fromEnvironment = status.Secrets.FromEnvironment ?? [];
         if (fromEnvironment.Count > 0)
         {
-            yield return "Secrets from the environment: " + string.Join(", ", fromEnvironment);
+            yield return "Secrets from the environment: " + string.Join(", ", fromEnvironment.Select(variable => $"`{variable}`"));
         }
 
         var variable = SecretName.EnvVar(SecretName.RcloneConfig);
@@ -152,13 +152,13 @@ internal static class Status
     {
         if (remotes.Any(remote => remote.State is not (RemoteState.Starting or RemoteState.Running)))
         {
-            yield return "Try one again now with obm remote retry";
+            yield return "Try one again now with `obm remote retry`";
         }
 
         // Only those can be, and trying again won't fix what it needs, such as its password
         if (remotes.Any(remote => remote.State == RemoteState.NeedsSetup))
         {
-            yield return "Set one up again with obm remote add --id <id>";
+            yield return "Set one up again with `obm remote add --id <id>`";
         }
     }
 
@@ -184,8 +184,8 @@ internal static class Status
         }
 
         var heading = problems.Any(p => p.IsError)
-            ? $"config.toml has {Count(problems)}, so its latest changes aren't applied:"
-            : $"config.toml has {Count(problems)}, but its settings are applied:";
+            ? $"`config.toml` has {Count(problems)}, so its latest changes aren't applied:"
+            : $"`config.toml` has {Count(problems)}, but its settings are applied:";
         return [heading, .. Lines(problems, culture)];
     }
 
@@ -202,7 +202,7 @@ internal static class Status
 
     private static string Describe(ConfigProblem problem, CultureInfo culture) =>
         (problem.IsError ? "Error" : "Warning")
-        + (problem.EnvVar is { } envVar ? $" in {envVar}" : string.Create(CultureInfo.InvariantCulture, $" on line {problem.Line}"))
+        + (problem.EnvVar is { } envVar ? $" in `{envVar}`" : string.Create(CultureInfo.InvariantCulture, $" on line {problem.Line}"))
         + ": " + problem.Message(culture);
 
     // Such as 2d 3h 4m 5s, from the first part that isn't zero

@@ -40,7 +40,7 @@ public class JsonTests
                   "isError": true,
                   "value": "updates.prereleases",
                   "envVar": "OBM_UPDATES_PRERELEASES",
-                  "message": "updates.prereleases should be true or false"
+                  "message": "`updates.prereleases` should be true or false"
                 }
               ],
               "installed": "1.3.0"
@@ -104,7 +104,7 @@ public class JsonTests
                       "kind": "unknownSetting",
                       "isError": false,
                       "value": "colour",
-                      "message": "colour isn't a known setting"
+                      "message": "`colour` isn't a known setting"
                     }
                   ]
                 }

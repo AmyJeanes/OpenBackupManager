@@ -111,10 +111,10 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
     }
 
     // Changes one setting, or removes it when the value is null
-    public void Set(string? table, string key, object? value) => Change(text => Edit(text, table, key, value), $"Changing {key}");
+    public void Set(string? table, string key, object? value) => Change(text => Edit(text, table, key, value), $"Changing `{key}`");
 
     // Adds an entry to a list of sections, such as [[remotes]], leaving out the keys with no value
-    public void Add(string list, IReadOnlyList<(string Key, object? Value)> values) => Change(text => Append(text, list, values), $"Adding to {list}");
+    public void Add(string list, IReadOnlyList<(string Key, object? Value)> values) => Change(text => Append(text, list, values), $"Adding to `{list}`");
 
     private void Change(Func<string, string> edit, string what)
     {
@@ -124,19 +124,19 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
             var result = Parse(text);
             if (result.HasErrors)
             {
-                throw new ConfigException($"config.toml can't be changed until it's fixed: {result.Problems.First(p => p.IsError)}");
+                throw new ConfigException($"`config.toml` can't be changed until it's fixed: {result.Problems.First(p => p.IsError)}");
             }
 
             // Read for the settings this version knows, but never written, so the newer version's own aren't lost
             if (result.Config!.Version > AppConfig.CurrentVersion)
             {
-                throw new ConfigException("config.toml was written by a newer version of the app, so this version won't change it");
+                throw new ConfigException("`config.toml` was written by a newer version of the app, so this version won't change it");
             }
 
             var updated = edit(text);
             if (Parse(updated) is { HasErrors: true } check)
             {
-                throw new InvalidOperationException($"{what} would break config.toml: {check.Problems.First(p => p.IsError)}");
+                throw new InvalidOperationException($"{what} would break `config.toml`: {check.Problems.First(p => p.IsError)}");
             }
 
             Write(updated);
@@ -354,7 +354,7 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
         int i => new IntegerValueSyntax(i),
         long l => new IntegerValueSyntax(l),
         string s => new StringValueSyntax(s),
-        _ => throw new ArgumentException($"config.toml can't hold a {value.GetType().Name}", nameof(value)),
+        _ => throw new ArgumentException($"`config.toml` can't hold a {value.GetType().Name}", nameof(value)),
     };
 
     // Only plain values are changed in place. Every setting so far is one

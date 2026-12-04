@@ -13,13 +13,13 @@ public class ConfigProblemTests
     public void Describe_NamesTheLine() =>
         Assert.That(
             new ConfigProblem(2, ConfigProblemKind.ShouldBeTrueOrFalse, IsError: true, "updates.prereleases").Describe(CultureInfo.InvariantCulture),
-            Is.EqualTo("Line 2: updates.prereleases should be true or false"));
+            Is.EqualTo("Line 2: `updates.prereleases` should be true or false"));
 
     [Test]
     public void Describe_NamesTheEnvVar_WhenItsInOne() =>
         Assert.That(
             new ConfigProblem(0, ConfigProblemKind.ShouldBeTrueOrFalse, IsError: true, "updates.automatic", "OBM_UPDATES_AUTOMATIC").Describe(CultureInfo.InvariantCulture),
-            Is.EqualTo("Environment variable OBM_UPDATES_AUTOMATIC: updates.automatic should be true or false"));
+            Is.EqualTo("Environment variable `OBM_UPDATES_AUTOMATIC`: `updates.automatic` should be true or false"));
 
 #if DEBUG
     [Test]
@@ -40,5 +40,5 @@ public class ConfigProblemTests
     [Test]
     [SetUICulture("qps-ploc")]
     public void ToString_IsAlwaysInEnglish() =>
-        Assert.That(new ConfigProblem(2, ConfigProblemKind.UnknownSetting, IsError: false, "colour").ToString(), Is.EqualTo("line 2: colour isn't a known setting"));
+        Assert.That(new ConfigProblem(2, ConfigProblemKind.UnknownSetting, IsError: false, "colour").ToString(), Is.EqualTo("line 2: `colour` isn't a known setting"));
 }

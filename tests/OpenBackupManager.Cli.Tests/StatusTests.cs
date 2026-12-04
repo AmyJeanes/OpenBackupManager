@@ -210,9 +210,9 @@ public class StatusTests
             Assert.That(exitCode, Is.Zero, output);
             Assert.That(output, Does.Contain(string.Join(
                 Environment.NewLine,
-                "  config.toml has an error, so its latest changes aren't applied:",
-                "    Error on line 3: updates.prereleases should be true or false",
-                "    Warning on line 1: colour isn't a known setting")));
+                "  `config.toml` has an error, so its latest changes aren't applied:",
+                "    Error on line 3: `updates.prereleases` should be true or false",
+                "    Warning on line 1: `colour` isn't a known setting")));
         }
     }
 
@@ -224,7 +224,7 @@ public class StatusTests
     public void ConfigWithOnlyWarnings_SaysItsStillUsed() =>
         Assert.That(
             Status.ConfigProblems([new ConfigProblem(2, ConfigProblemKind.UnknownSection, IsError: false, "colours")], CultureInfo.InvariantCulture),
-            Is.EqualTo(["config.toml has a warning, but its settings are applied:", "  Warning on line 2: [colours] isn't a known section"]));
+            Is.EqualTo(["`config.toml` has a warning, but its settings are applied:", "  Warning on line 2: `[colours]` isn't a known section"]));
 
     [Test]
     public void ConfigWithSeveral_SaysSo()
@@ -233,14 +233,14 @@ public class StatusTests
             [new ConfigProblem(1, ConfigProblemKind.VersionTooLow, IsError: true), new ConfigProblem(3, ConfigProblemKind.RemoteNeedsId, IsError: true)],
             CultureInfo.InvariantCulture);
 
-        Assert.That(two.First(), Is.EqualTo("config.toml has errors, so its latest changes aren't applied:"));
+        Assert.That(two.First(), Is.EqualTo("`config.toml` has errors, so its latest changes aren't applied:"));
     }
 
     [Test]
     public void SecretsFromTheEnvironment_AreNamed() =>
         Assert.That(
             Status.SecretNotes(StatusWith(new SecretsStatus("file", "/config/secrets.json", ["OBM_RCLONE_CONFIG_SECRET_FILE"])), remotes: 1, inDocker: true),
-            Is.EqualTo(["Secrets from the environment: OBM_RCLONE_CONFIG_SECRET_FILE"]));
+            Is.EqualTo(["Secrets from the environment: `OBM_RCLONE_CONFIG_SECRET_FILE`"]));
 
     // As a copy of /config, such as a NAS's appdata backup, would hold both
     [Test]
@@ -290,8 +290,8 @@ public class StatusTests
             "  Work (work): needs setting up because the password for its rclone config isn't in the secret store",
             "  Old (old): stopped because a bug stopped it: Something went wrong. The engine's log has more",
             "  Locked (locked): waiting because Secret Service is locked",
-            "Try one again now with obm remote retry",
-            "Set one up again with obm remote add --id <id>",
+            "Try one again now with `obm remote retry`",
+            "Set one up again with `obm remote add --id <id>`",
         ]));
     }
 
@@ -306,7 +306,7 @@ public class StatusTests
             Is.EqualTo((string[])[
                 "Remotes:",
                 "  NAS (nas): trying again in 2s because rclone stopped with exit code 1",
-                "Try one again now with obm remote retry",
+                "Try one again now with `obm remote retry`",
             ]));
     }
 
@@ -318,7 +318,7 @@ public class StatusTests
 
     [TestCase("credential-manager", null, "in Credential Manager")]
     [TestCase("keychain", null, "in the login Keychain")]
-    [TestCase(null, null, "no store chosen yet. Choose one with secret-store in config.toml: secret-service or file")]
+    [TestCase(null, null, "no store chosen yet. Choose one with `secret-store` in `config.toml`: `secret-service` or `file`")]
     public void Secrets(string? store, string? file, string expected) =>
         Assert.That(Status.Secrets(new SecretsStatus(store, file), OSPlatform.Linux), Is.EqualTo(expected));
 

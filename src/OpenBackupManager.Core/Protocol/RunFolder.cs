@@ -60,7 +60,7 @@ public static class RunFolder
         catch (ArgumentOutOfRangeException e)
         {
             throw new EngineException(
-                $"The engine's sockets, in {Path(paths)}, would be a longer path than this OS allows. Use a --home folder with a shorter path", e);
+                $"The engine's sockets, in {Path(paths)}, would be a longer path than this OS allows. Use a `--home` folder with a shorter path", e);
         }
     }
 

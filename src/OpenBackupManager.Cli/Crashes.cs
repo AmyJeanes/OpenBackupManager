@@ -31,7 +31,7 @@ internal static class Crashes
         }
 
         Console.WriteLine();
-        Console.WriteLine("See one with obm crashes show <number>");
+        Console.WriteLine("See one with `obm crashes show <number>`");
         return 0;
     }
 
@@ -84,7 +84,7 @@ internal static class Crashes
         if (!noBrowser && Browser.CanOpen(Environment.GetEnvironmentVariable) && Browser.TryOpen(link))
         {
             Console.WriteLine("Opening a new GitHub issue with it in your browser. Nothing is sent until you submit it there");
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"If it doesn't open, obm crashes report {(number == 1 ? "" : $"{number} ")}--no-browser prints the link"));
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"If it doesn't open, `obm crashes report {(number == 1 ? "" : $"{number} ")}--no-browser` prints the link"));
         }
         else
         {
@@ -110,7 +110,7 @@ internal static class Crashes
             "",
             "New crash reports:",
             .. reports.Select(report => string.Create(CultureInfo.InvariantCulture, $"  {report.Number}. {report.Heading}")),
-            reports.Count == 1 ? "See it with obm crashes show" : "See one with obm crashes show <number>",
+            reports.Count == 1 ? "See it with `obm crashes show`" : "See one with `obm crashes show <number>`",
         ];
     }
 
@@ -139,7 +139,7 @@ internal static class Crashes
 
         Console.Error.WriteLine(
             reports.Count == 0 ? "obm: there aren't any crash reports"
-            : string.Create(CultureInfo.InvariantCulture, $"obm: there's no crash report {number}. See them with obm crashes list"));
+            : string.Create(CultureInfo.InvariantCulture, $"obm: there's no crash report {number}. See them with `obm crashes list`"));
         return null;
     }
 }

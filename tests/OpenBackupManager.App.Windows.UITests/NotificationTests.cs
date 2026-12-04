@@ -47,6 +47,6 @@ public sealed class NotificationTests : AppTests
     {
         File.WriteAllText(Path.Combine(Home, "config.toml"), "version = 1\n[updates]\nprereleases = \"yes\"\n");
 
-        FindNotification("Settings file has a problem", "Line 3: updates.prereleases should be true or false");
+        FindNotification("Settings file has a problem", "Line 3: `updates.prereleases` should be true or false");
     }
 }

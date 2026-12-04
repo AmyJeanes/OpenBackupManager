@@ -30,7 +30,7 @@ var serviceFileOption = new Option<string?>("--service-file") { Hidden = true };
 // For obm data remove, which runs it once the engine has stopped
 var removeSecretsOption = new Option<bool>("--remove-secrets") { Hidden = true };
 
-var command = new RootCommand("Open Backup Manager's engine, in the foreground with no UI. obm and the app talk to it, and one runs for each home")
+var command = new RootCommand("Open Backup Manager's engine, in the foreground with no UI. `obm` and the app talk to it, and one runs for each home")
 {
     homeOption,
     startedByOption,
@@ -54,13 +54,13 @@ static async Task<int> RunAsync(AppPaths paths, EngineOptions options, Cancellat
 {
     if (OperatingSystem.IsWindows() && RunningAs.AdministratorWithNormalTokenToo())
     {
-        await Console.Error.WriteLineAsync("obmd: this is running as administrator, so the tray app and obm in a normal terminal couldn't reach the engine. Run it again from a normal terminal", cancellationToken);
+        await Console.Error.WriteLineAsync("obmd: this is running as administrator, so the tray app and `obm` in a normal terminal couldn't reach the engine. Run it again from a normal terminal", cancellationToken);
         return 1;
     }
 
     if (!OperatingSystem.IsWindows() && RunningAs.SwitchedFromAnotherUser())
     {
-        await Console.Error.WriteLineAsync("obmd: sudo or similar started this as another user, so the engine would run as them instead of you. Run it again without sudo", cancellationToken);
+        await Console.Error.WriteLineAsync("obmd: `sudo` or similar started this as another user, so the engine would run as them instead of you. Run it again without `sudo`", cancellationToken);
         return 1;
     }
 

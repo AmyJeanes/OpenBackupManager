@@ -45,7 +45,7 @@ public class CrashesTests
                 "2. (new) Open Backup Manager closed unexpectedly at 2026-11-04 09:12:03 +00:00",
                 "   First",
                 "",
-                "See one with obm crashes show <number>")));
+                "See one with `obm crashes show <number>`")));
         }
     }
 
@@ -113,7 +113,7 @@ public class CrashesTests
         Write(CrashReports.App, "Open Backup Manager", "First");
         Assert.That(
             Tool.Run("obm", "crashes", "show", "2", "--home", _home),
-            Is.EqualTo((1, "obm: there's no crash report 2. See them with obm crashes list")));
+            Is.EqualTo((1, "obm: there's no crash report 2. See them with `obm crashes list`")));
     }
 
     [Test]
@@ -233,7 +233,7 @@ public class CrashesTests
                 "New crash reports:",
                 "  1. obmd closed unexpectedly at 2026-11-04 09:12:04 +00:00",
                 "  2. Open Backup Manager closed unexpectedly at 2026-11-04 09:12:03 +00:00",
-                "See one with obm crashes show <number>")));
+                "See one with `obm crashes show <number>`")));
             Assert.That(Tool.Run("obm", "crashes", "list", "--home", _home).Output, Does.Contain("1. (new) obmd").And.Contain("2. (new) Open Backup Manager"));
         }
     }
@@ -255,7 +255,7 @@ public class CrashesTests
                 "",
                 "New crash reports:",
                 "  1. obmd closed unexpectedly at 2026-11-04 09:12:03 +00:00",
-                "See it with obm crashes show")));
+                "See it with `obm crashes show`")));
         }
     }
 

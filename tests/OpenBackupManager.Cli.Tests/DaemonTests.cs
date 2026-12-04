@@ -117,7 +117,7 @@ public class DaemonTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(output, Does.Contain($"obmd: {Path.Combine(home, "config.toml")} has an error on line 1: secret-store should be one of: ")
+            Assert.That(output, Does.Contain($"obmd: {Path.Combine(home, "config.toml")} has an error on line 1: `secret-store` should be one of: ")
                 .And.Contain("The engine won't start until it's fixed"));
         }
     }
@@ -185,7 +185,7 @@ public class DaemonTests
 
         daemon.Signal(PosixSignal.SIGHUP);
 
-        daemon.WaitFor("SIGHUP received: reloading config.toml");
+        daemon.WaitFor("SIGHUP received: reloading `config.toml`");
         Assert.That(Tool.Run("obm", "status", "--home", home).ExitCode, Is.Zero, daemon.Output);
     }
 
@@ -393,10 +393,10 @@ public class DaemonTests
 
         Tool.Update(obmd);
 
-        daemon.WaitFor("is installed, but config.toml has an error a new engine wouldn't start with. This one keeps running until it's fixed");
+        daemon.WaitFor("is installed, but `config.toml` has an error a new engine wouldn't start with. This one keeps running until it's fixed");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Tool.Run("obm", "status", "--home", home).Output, Does.Contain($"Installed: {AppVersion.Current} (runs once config.toml's error is fixed)"));
+            Assert.That(Tool.Run("obm", "status", "--home", home).Output, Does.Contain($"Installed: {AppVersion.Current} (runs once `config.toml`'s error is fixed)"));
             Assert.That(daemon.HasExited, Is.False);
         }
 
