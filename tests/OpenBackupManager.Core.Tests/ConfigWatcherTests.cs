@@ -281,6 +281,24 @@ public class ConfigWatcherTests
         }
     }
 
+    // Its own write is never a save in progress
+    [Test]
+    public void AppliesItsOwnChange_ThatEmptiesTheFile()
+    {
+        Write("[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n");
+        using var watcher = new ConfigWatcher(_file, NullLogger<ConfigWatcher>.Instance);
+        var changes = 0;
+        watcher.Changed += _ => changes++;
+
+        watcher.Remove("remotes", "id", "nas");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(changes, Is.EqualTo(1));
+            Assert.That(watcher.Config.Remotes, Is.Empty);
+        }
+    }
+
     [Test]
     public void DoesNothing_WhenTheTextHasntChanged()
     {

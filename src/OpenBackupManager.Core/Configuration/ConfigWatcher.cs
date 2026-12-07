@@ -76,19 +76,19 @@ public sealed partial class ConfigWatcher : IDisposable
     public void Set(string? table, string key, object? value)
     {
         _file.Set(table, key, value);
-        Reload();
+        Reload(ours: true);
     }
 
     public void Add(string list, IReadOnlyList<(string Key, object? Value)> values)
     {
         _file.Add(list, values);
-        Reload();
+        Reload(ours: true);
     }
 
     public void Remove(string list, string key, string value)
     {
         _file.Remove(list, key, value);
-        Reload();
+        Reload(ours: true);
     }
 
     // When the setting's env var is set. It wins over the file, so changing the file wouldn't change the setting
@@ -96,7 +96,10 @@ public sealed partial class ConfigWatcher : IDisposable
         Settings.Find(path)?.EnvVar is { } envVar && _file.Environment(envVar) is { Length: > 0 } ? envVar : null;
 
     // Throws a ConfigException when the file can't be read
-    public void Reload()
+    public void Reload() => Reload(ours: false);
+
+    // Ours is when this just wrote the file, so it's whole even if it's empty
+    private void Reload(bool ours)
     {
         ConfigResult result;
         lock (_lock)
@@ -107,8 +110,8 @@ public sealed partial class ConfigWatcher : IDisposable
             }
 
             var text = ReadText();
-            // Saving often empties the file before writing it. Deleting it is how to go back to the defaults
-            if (text == _text || string.IsNullOrWhiteSpace(text) && text is not null)
+            // Another program's save often empties it before writing it. Deleting it is how to go back to the defaults
+            if (text == _text || !ours && string.IsNullOrWhiteSpace(text) && text is not null)
             {
                 return;
             }
