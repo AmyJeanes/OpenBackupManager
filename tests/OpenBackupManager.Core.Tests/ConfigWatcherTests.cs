@@ -260,7 +260,26 @@ public class ConfigWatcherTests
 
         WaitForChange(watcher, () => File.Delete(_file.Path));
 
-        Assert.That(watcher.Config, Is.EqualTo(new AppConfig()));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(watcher.Config, Is.EqualTo(new AppConfig()));
+            Assert.That(watcher.Applied.RemotesKnown, Is.True);
+        }
+    }
+
+    // Unlike the file being deleted, so the remotes it had may still be wanted
+    [Test]
+    public void DoesntKnowTheRemotes_WhenItsFolderHasGone()
+    {
+        var file = new ConfigFile(Path.Combine(_folder, "home", "config.toml"), _ => null);
+        Directory.CreateDirectory(Path.GetDirectoryName(file.Path)!);
+        File.WriteAllText(file.Path, "[[remotes]]\nid = \"nas\"\nname = \"nas\"\nroot = \"\"\n");
+        using var watcher = new ConfigWatcher(file, NullLogger<ConfigWatcher>.Instance);
+
+        Directory.Delete(Path.GetDirectoryName(file.Path)!, recursive: true);
+        watcher.Reload();
+
+        Assert.That(watcher.Applied.RemotesKnown, Is.False);
     }
 
     [Test]
@@ -296,6 +315,7 @@ public class ConfigWatcherTests
         {
             Assert.That(changes, Is.EqualTo(1));
             Assert.That(watcher.Config.Remotes, Is.Empty);
+            Assert.That(watcher.Applied.RemotesKnown, Is.True);
         }
     }
 
