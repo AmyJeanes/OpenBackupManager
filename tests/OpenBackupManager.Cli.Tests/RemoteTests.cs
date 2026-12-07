@@ -1071,17 +1071,14 @@ public class RemoteTests
     }
 
     [Test]
-    public async Task Add_WithoutATerminal_SaysSo()
+    public void Add_WithoutATerminal_SaysSo()
     {
-        using var console = new TestConsole();
-        var error = new StringWriter();
-
-        var exitCode = await AddAsync(new Prompts(console, plain: false), error);
+        var (exitCode, output) = Tool.Run("obm", "remote", "add", "--home", _home);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(error.ToString(), Does.Contain("obm: `obm remote add` can only be run interactively"));
+            Assert.That(output, Does.Contain("obm: `obm remote add` can only be run interactively"));
         }
     }
 
