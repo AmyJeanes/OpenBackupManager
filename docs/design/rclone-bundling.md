@@ -27,7 +27,8 @@ The build fetches rclone at a pinned version and checks it's genuine, so the app
 
 - **One rcd for each remote,** not each folder, because each account has its own sign-in, throttling and limits, and a crash only takes its own folders. About 50 MB idle. Starting one stops any old one still answering on its socket, such as one a crashed engine left.
 - **A remote taken out of `config.toml` loses its config and cache,** whether `obm remote remove` or an edit took it out, because its config holds its secrets. Its log stays, for bug reports. Deleting `config.toml` removes every remote this way, because it goes back to the default settings. Not when it's put back before its rcd quits, such as by undoing the edit.
-- **The engine deletes what removed remotes left as it starts,** such as a config that couldn't be deleted, unless `config.toml` has an error or is empty.
+- **A remote's files stay while `config.toml` can't be relied on to list every remote,** such as when it has an error, was written by a newer version, which this one may misread, is empty as the engine starts, which may be a save cut short, or is a link to somewhere out of reach. Its rcd still stops, so going back to the newer version or mounting the drive finds it as it was.
+- **The engine deletes what removed remotes left as it starts,** such as a config that couldn't be deleted, but not while `config.toml` can't be relied on to list every remote.
 - **Its own config, cache and log,** because rclone's defaults are the user's own rclone's. A config file for each remote: rclone rewrites the whole file when it refreshes a token, so two rcds sharing one could lose each other's.
 - **None of the user's `RCLONE_` variables,** because rclone reads them as settings, such as their own config's password.
 - **Our own User-Agent,** in the ISV form Microsoft prioritises over clients it can't identify.

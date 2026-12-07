@@ -44,7 +44,7 @@ public sealed partial class ConfigWatcher : IDisposable
                 : $"`{error.EnvVar}` has an error: {error.Message(CultureInfo.InvariantCulture)}", error);
         }
 
-        Config = Result.Config!;
+        Applied = new(Result.Config!, RemotesKnown(_text, Result, ours: false));
         Log(Result);
         _settled = new Timer(_ => TryReload(saving: true));
         try
@@ -67,13 +67,13 @@ public sealed partial class ConfigWatcher : IDisposable
     public event Action<ConfigResult>? Changed;
 
     // The last settings read without errors
-    public AppConfig Config { get; private set; }
+    public AppConfig Config => Applied.Config;
+
+    // Config with whether its remotes are all there are, in one read, so what needs both can't see them out of step
+    public AppliedConfig Applied { get; private set; }
 
     // What the latest read found, including problems with an edit that's waiting to be fixed
     public ConfigResult Result { get; private set; }
-
-    // There but blank, as it was at the start or as this left it. Another program's blank save is passed over
-    public bool IsEmpty => _text is not null && string.IsNullOrWhiteSpace(_text);
 
     // Applied straight away rather than when the watcher sees it, so what reads the setting next gets the new value
     public void Set(string? table, string key, object? value)
@@ -122,7 +122,7 @@ public sealed partial class ConfigWatcher : IDisposable
             _text = text;
             result = Parse(text);
             Result = result;
-            Config = result.Config ?? Config;
+            Applied = new(result.Config ?? Config, RemotesKnown(text, result, ours));
         }
 
         if (!result.HasErrors)
@@ -133,6 +133,15 @@ public sealed partial class ConfigWatcher : IDisposable
         Log(result);
         Changed?.Invoke(result);
     }
+
+    // Not with an error or from a newer version, which may be misread, nor empty unless this just wrote it, because it
+    // may be a save cut short. Nor gone because it's a link to somewhere out of reach, which isn't its being deleted
+    private bool RemotesKnown(string? text, ConfigResult result, bool ours) =>
+        !result.HasErrors
+        && !result.Problems.Any(problem => problem.Kind == ConfigProblemKind.NewerVersion)
+        && (text is null
+            ? new FileInfo(_file.Path).LinkTarget is null && Directory.Exists(Path.GetDirectoryName(_file.Path))
+            : ours || !string.IsNullOrWhiteSpace(text));
 
     // For what has only the log to say what's wrong, such as SIGHUP
     public void TryReload() => TryReload(saving: false);
@@ -265,3 +274,6 @@ public sealed partial class ConfigWatcher : IDisposable
     [LoggerMessage(Level = LogLevel.Warning, Message = "Can't watch {Path} for edits. They apply only when it's read again, such as by `obm config reload` or a restart. {Reason}")]
     private partial void LogCantWatch(string path, string reason);
 }
+
+// The settings in use, and whether their remotes are all there are, so that those not among them can be deleted
+public sealed record AppliedConfig(AppConfig Config, bool RemotesKnown);

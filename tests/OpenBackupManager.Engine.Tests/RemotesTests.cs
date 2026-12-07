@@ -554,6 +554,61 @@ public class RemotesTests
         Assert.That(remotes.Options("nas").Config, Does.Exist);
     }
 
+    // Such as after going back to an older version, which may misread it
+    [Test]
+    public async Task Starting_WithConfigTomlFromANewerVersion_DeletesNothing()
+    {
+        await RemotesAsync("nas");
+        await File.WriteAllTextAsync(_home.ConfigFile, "version = 2\nsecret-store = \"file\"\n");
+        var (remotes, _, _) = Unstarted();
+
+        await remotes.StartAsync(CancellationToken.None);
+
+        Assert.That(remotes.Options("nas").Config, Does.Exist);
+    }
+
+    // Such as to a dotfiles copy on a drive that isn't mounted yet. That isn't the file being deleted
+    [Test]
+    public async Task Starting_WithConfigTomlALinkToSomewhereGone_DeletesNothing()
+    {
+        await RemotesAsync("nas");
+        File.Delete(_home.ConfigFile);
+        try
+        {
+            File.CreateSymbolicLink(_home.ConfigFile, Path.Combine(_home.State, "unmounted", "config.toml"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Assert.Ignore($"Can't make symbolic links here: {e.Message}");
+        }
+
+        var (remotes, _, _) = Unstarted();
+
+        await remotes.StartAsync(CancellationToken.None);
+
+        Assert.That(remotes.Options("nas").Config, Does.Exist);
+    }
+
+    // Its rclone still stops, because this version doesn't see it. Going back to the newer one finds it as it was
+    [Test]
+    public async Task TakenOutByANewerVersion_StopsButKeepsItsFiles()
+    {
+        await RemotesAsync("nas");
+        var (remotes, _, log) = Unstarted();
+        await remotes.StartAsync(CancellationToken.None);
+        using var rclone = await RcloneAsync(remotes, log, "nas");
+        await File.WriteAllTextAsync(_home.ConfigFile, "version = 2\nsecret-store = \"file\"\n");
+
+        Reload();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await remotes.LeftAsync("nas").WaitAsync(Timeout), Is.Null);
+            Assert.That(rclone.HasExited, Is.True);
+            Assert.That(remotes.Options("nas").Config, Does.Exist);
+        }
+    }
+
     [Test]
     public async Task ConfigWithAnError_ChangesNothing()
     {

@@ -171,14 +171,15 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
             }
 
             // Read once: a reload on another thread could change it between reads, dropping one that never leaves
-            var wanted = config.Config.Remotes;
+            var applied = config.Applied;
+            var wanted = applied.Config.Remotes;
             var ids = wanted.Select(remote => remote.Id).ToHashSet();
             foreach (var gone in _remotes.Where(remote => !ids.Contains(remote.Id)))
             {
                 LogTakenOut(gone.Id);
                 _leaving.Add(gone);
                 // Not on this thread, which holds the lock
-                _left[gone.Id] = Task.Run(() => LeaveAsync(gone), CancellationToken.None);
+                _left[gone.Id] = Task.Run(() => LeaveAsync(gone, applied.RemotesKnown), CancellationToken.None);
             }
 
             _remotes = [.. wanted.Select(settings => Renamed(_remotes.Find(remote => remote.Id == settings.Id), settings) ?? Start(settings))];
@@ -208,8 +209,8 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     }
 
     // Once its rcd has quit, its config and cache are deleted, but not its log, which a bug report may need. Unless
-    // it's been put back meanwhile, such as by undoing an edit
-    private async Task<string?> LeaveAsync(Remote remote)
+    // it's been put back meanwhile, such as by undoing an edit, or config.toml can't be relied on to list every remote
+    private async Task<string?> LeaveAsync(Remote remote, bool deleting)
     {
         await remote.Stopping.CancelAsync();
         await remote.Running;
@@ -221,7 +222,12 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         }
 
         remote.Stopping.Dispose();
-        return back ? null : DeleteFiles(remote.Id);
+        if (!back && !deleting)
+        {
+            LogKept(remote.Id);
+        }
+
+        return back || !deleting ? null : DeleteFiles(remote.Id);
     }
 
     // Once one taken out of config.toml has quit and its files are deleted, with why its config couldn't be, if it
@@ -274,15 +280,16 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     }
 
     // Those of remotes no longer in config.toml, left when deleting them failed or the engine stopped first. Not while
-    // it has an error or is empty, when which remotes it has isn't known: an empty one may be a save cut short
+    // it can't be relied on to list every remote
     private void ClearTakenOut()
     {
-        if (config.Result.HasErrors || config.IsEmpty)
+        var applied = config.Applied;
+        if (!applied.RemotesKnown)
         {
             return;
         }
 
-        var ids = config.Config.Remotes.Select(remote => remote.Id).ToHashSet();
+        var ids = applied.Config.Remotes.Select(remote => remote.Id).ToHashSet();
         var cache = Path.Combine(paths.Cache, "rclone");
         List<string> left;
         try
@@ -562,6 +569,9 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Deleted the rclone config of remote {Id}")]
     private partial void LogDeleted(string id);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Kept the rclone config of remote {Id}, because `config.toml` can't be relied on to list every remote")]
+    private partial void LogKept(string id);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't delete {Path}, of remote {Id}")]
     private partial void LogNotDeleted(Exception e, string path, string id);
