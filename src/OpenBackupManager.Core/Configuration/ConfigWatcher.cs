@@ -72,6 +72,9 @@ public sealed partial class ConfigWatcher : IDisposable
     // What the latest read found, including problems with an edit that's waiting to be fixed
     public ConfigResult Result { get; private set; }
 
+    // There but blank, as it was at the start or as this left it. Another program's blank save is passed over
+    public bool IsEmpty => _text is not null && string.IsNullOrWhiteSpace(_text);
+
     // Applied straight away rather than when the watcher sees it, so what reads the setting next gets the new value
     public void Set(string? table, string key, object? value)
     {

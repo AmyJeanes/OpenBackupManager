@@ -272,10 +272,10 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
     }
 
     // Those of remotes no longer in config.toml, left when deleting them failed or the engine stopped first. Not while
-    // it has an error, when which remotes it has isn't known
+    // it has an error or is empty, when which remotes it has isn't known: an empty one may be a save cut short
     private void ClearTakenOut()
     {
-        if (config.Result.HasErrors)
+        if (config.Result.HasErrors || config.IsEmpty)
         {
             return;
         }

@@ -541,6 +541,19 @@ public class RemotesTests
         Assert.That(remotes.Options("gone").Config, Does.Exist);
     }
 
+    // Such as after a save cut short by a power cut, when config.toml.bak still has them
+    [Test]
+    public async Task Starting_WithAnEmptyConfigToml_DeletesNothing()
+    {
+        await RemotesAsync("nas");
+        await File.WriteAllTextAsync(_home.ConfigFile, "");
+        var (remotes, _, _) = Unstarted();
+
+        await remotes.StartAsync(CancellationToken.None);
+
+        Assert.That(remotes.Options("nas").Config, Does.Exist);
+    }
+
     [Test]
     public async Task ConfigWithAnError_ChangesNothing()
     {
