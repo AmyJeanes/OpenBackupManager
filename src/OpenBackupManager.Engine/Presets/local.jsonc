@@ -11,7 +11,7 @@
 
   "questions": {
     "nounc": {
-      "help": "Turn off long path support on Windows?\n\nOnly for a tool or share that can't take paths over 260 characters. Leave it as No.",
+      "help": "Turn off long path support on Windows?\n\nOnly for a tool or share that can't take paths over 260 characters. Leave it as No",
       "choices": {
         "true": "Yes, turn it off",
         "false": "No"

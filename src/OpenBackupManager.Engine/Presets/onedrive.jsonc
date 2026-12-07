@@ -25,22 +25,22 @@
   // Plainer words in place of rclone's, for the questions left and, set up as advanced, those answered above
   "questions": {
     "client_id": {
-      "help": "Client ID of the Microsoft app registration to sign in with\n\nOpen Backup Manager's own, unless you've registered your own app."
+      "help": "Client ID of the Microsoft app registration to sign in with\n\nOpen Backup Manager's own, unless you've registered your own app"
     },
     "client_secret": {
-      "help": "Client secret of your own app registration\n\nLeave empty for Open Backup Manager's, which doesn't use one."
+      "help": "Client secret of your own app registration\n\nLeave empty for Open Backup Manager's, which doesn't use one"
     },
     "tenant": {
-      "help": "Tenant ID, also called directory ID, to sign in to\n\nLeave empty to allow personal accounts and any organisation's."
+      "help": "Tenant ID, also called directory ID, to sign in to\n\nLeave empty to allow personal accounts and any organisation's"
     },
     "region": {
-      "help": "Microsoft's cloud to use\n\nOnly Global works with Open Backup Manager's app registration."
+      "help": "Microsoft's cloud to use\n\nOnly Global works with Open Backup Manager's app registration"
     },
     "access_scopes": {
-      "help": "Permissions to ask Microsoft for\n\nOpen Backup Manager's are as few as backups need. SharePoint also needs Sites.Read.All, to find its sites."
+      "help": "Permissions to ask Microsoft for\n\nOpen Backup Manager's are as few as backups need. SharePoint also needs Sites.Read.All, to find its sites"
     },
     "config_is_local": {
-      "help": "Sign in to Microsoft with a web browser on this computer?\n\nChoose No when this computer has no browser, such as over SSH.",
+      "help": "Sign in to Microsoft with a web browser on this computer?\n\nChoose No when this computer has no browser, such as over SSH",
       "choices": {
         "true": "Yes, open the browser here",
         "false": "No, sign in on another device"

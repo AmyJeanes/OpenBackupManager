@@ -1260,7 +1260,7 @@ public class SetupsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(first.Question?.Name, Is.EqualTo("config_is_local"));
-            Assert.That(first.Question?.Help, Is.EqualTo("Sign in to Microsoft with a web browser on this computer?\n\nChoose No when this computer has no browser, such as over SSH."));
+            Assert.That(first.Question?.Help, Is.EqualTo("Sign in to Microsoft with a web browser on this computer?\n\nChoose No when this computer has no browser, such as over SSH"));
             Assert.That(
                 first.Question?.Choices,
                 Is.EqualTo((SetupChoice[])[new("true", "Yes, open the browser here"), new("false", "No, sign in on another device")]));
@@ -1282,7 +1282,7 @@ public class SetupsTests
             Assert.That(paste.Question?.Name, Is.EqualTo("config_token"));
             Assert.That(paste.Question?.Help, Does.Match(
                 "^Paste what `rclone authorize` printed\n\nOn a device with a web browser, run this with rclone, from rclone\\.org/install:\n\n"
-                + "    rclone authorize \"onedrive\" \"[A-Za-z0-9+/=_-]+\"\n\nIt signs in there, then prints a line to paste here, between ---> and <---\\.$"));
+                + "    rclone authorize \"onedrive\" \"[A-Za-z0-9+/=_-]+\"\n\nIt signs in there, then prints a line to paste here, between ---> and <---$"));
         }
     }
 

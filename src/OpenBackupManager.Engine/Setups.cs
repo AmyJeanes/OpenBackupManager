@@ -653,7 +653,7 @@ internal sealed partial class Setup(
         return command is null ? question : question with
         {
             Help = "Paste what `rclone authorize` printed\n\nOn a device with a web browser, run this with rclone, from rclone.org/install:\n\n"
-                + $"    {command}\n\nIt signs in there, then prints a line to paste here, between ---> and <---.",
+                + $"    {command}\n\nIt signs in there, then prints a line to paste here, between ---> and <---",
             Error = question.Error is null ? null : NotPasted,
         };
     }
