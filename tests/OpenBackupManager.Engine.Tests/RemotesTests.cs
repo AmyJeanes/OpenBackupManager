@@ -894,6 +894,23 @@ public class RemotesTests
         }
     }
 
+    // While config.toml can't be relied on to list every remote, such as one from a newer version, those not in it are
+    // asked about too, by their id
+    [Test]
+    public async Task PasswordForSetup_WithNone_AndConfigTomlFromANewerVersion_MakesNone_NamingTheOthers()
+    {
+        await RemotesAsync("onedrive");
+        await EncryptedConfigAsync("nas", "password");
+        await File.WriteAllTextAsync(_home.ConfigFile, "version = 2\n" + await File.ReadAllTextAsync(_home.ConfigFile));
+        using var engine = EngineHost.Build(_home);
+        var config = engine.Services.GetRequiredService<RcloneConfig>();
+
+        Assert.That(() => config.PasswordForSetupAsync("work", startAfresh: false, CancellationToken.None),
+            Throws.TypeOf<EngineException>().With.Message.EqualTo(
+                "The password for your remotes' connection details isn't in the secret store, so nas can't connect"));
+        Assert.That(File.Exists(config.FileFor("nas")), Is.True);
+    }
+
     // Because nothing could read them with a new one. Not its own, which a cancelled setup keeps
     [Test]
     public async Task PasswordForSetup_WithNone_StartingAfresh_DeletesTheOthersEncryptedConfigs()

@@ -36,11 +36,14 @@ internal sealed class RcloneConfig(AppPaths paths, Secrets secrets, ConfigWatche
             if (ExistingFolder(paths) is { } folder)
             {
                 var others = Directory.EnumerateFiles(folder, "*.conf").Where(file => file != FileFor(remoteId) && RcloneConfigFile.IsEncrypted(file)).ToList();
-                var ids = others.Select(Path.GetFileNameWithoutExtension).ToHashSet();
-                var kept = config.Config.Remotes.Where(remote => ids.Contains(remote.Id)).OrderBy(remote => remote.Id, StringComparer.Ordinal).ToList();
+                var ids = others.Select(file => Path.GetFileNameWithoutExtension(file)).ToHashSet();
+                var applied = config.Applied;
+                var named = applied.Config.Remotes.Where(remote => ids.Contains(remote.Id)).ToDictionary(remote => remote.Id, remote => $"{remote.Name} ({remote.Id})");
+                // While config.toml can't be relied on to list every remote, one not in it may still be wanted
+                var kept = ids.Where(id => named.ContainsKey(id) || !applied.RemotesKnown).Order(StringComparer.Ordinal).ToList();
                 if (kept.Count > 0 && !startAfresh)
                 {
-                    var names = kept.Select(remote => $"{remote.Name} ({remote.Id})").ToList();
+                    var names = kept.Select(id => named.GetValueOrDefault(id, id)).ToList();
                     var listed = names.Count == 1 ? names[0] : $"{string.Join(", ", names[..^1])} and {names[^1]}";
                     throw new EngineException(
                         EngineProblem.NoConfigPassword,
