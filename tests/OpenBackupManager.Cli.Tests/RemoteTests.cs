@@ -1356,6 +1356,28 @@ public class RemoteTests
         }
     }
 
+    // Its id, as obm remote list shows it, when the name is something else
+    [Test]
+    public async Task Remove_Plainly_TakesTheIdTyped()
+    {
+        File.AppendAllText(Path.Combine(_home, "config.toml"), "\n[[remotes]]\nid = \"nas\"\nname = \"Home NAS\"\nroot = \"\"\n");
+        using var daemon = Tool.Start("obmd", "--home", _home);
+        daemon.WaitFor("needs setting up");
+        using var console = new TestConsole().Interactive().Width(300);
+        console.Input.PushTextWithEnter("nas");
+        console.Input.PushTextWithEnter("y");
+        var error = new StringWriter();
+
+        var exitCode = await RemoveAsync(null, yes: false, new Prompts(console, plain: true), error);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exitCode, Is.Zero, error.ToString() + console.Output);
+            Assert.That(console.Output, Does.EndWith("Removed remote \"Home NAS\"\n"));
+            Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Contain("id = \"onedrive\"").And.Not.Contain("id = \"nas\""));
+        }
+    }
+
     // No is the default, because what it deletes can't be brought back without signing in again
     [TestCase("n")]
     [TestCase("")]
