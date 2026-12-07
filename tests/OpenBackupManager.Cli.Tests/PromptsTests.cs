@@ -302,7 +302,7 @@ public class PromptsTests
         }
     }
 
-    // Such as obm data remove's, where nothing goes back, so it's as if it wasn't pressed
+    // Such as obm remote add's "Keep secrets in a file?", where nothing goes back, so it's as if it wasn't pressed
     [Test]
     public async Task Esc_IsPassedOver_WhereNothingGoesBack()
     {

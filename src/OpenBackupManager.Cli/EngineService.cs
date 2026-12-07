@@ -89,7 +89,7 @@ internal abstract class EngineService(string? home, string obmd, string obm, Fun
         var (exitCode, output) = TryRun(program, arguments);
         if (exitCode != 0)
         {
-            throw new ServiceException($"{program} {string.Join(' ', arguments)} failed: {output}");
+            throw new ServiceException($"`{program} {string.Join(' ', arguments)}` failed: {output}");
         }
     }
 
@@ -117,7 +117,7 @@ internal abstract class EngineService(string? home, string obmd, string obm, Fun
         }
         catch (Win32Exception e)
         {
-            throw new ServiceException($"{program} isn't here, so the engine can't be installed as a service", e);
+            throw new ServiceException($"`{program}` isn't here, so the engine can't be installed as a service", e);
         }
     }
 }

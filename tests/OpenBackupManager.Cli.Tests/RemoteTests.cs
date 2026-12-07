@@ -27,7 +27,7 @@ public class RemoteTests
         }
     }
 
-    // Through the local backend because it needs no account. Its id is made from its type, and its name from rclone's
+    // Through the local backend because it needs no account. Its id comes from its type, and its name from its preset
     [Test]
     public async Task Add_SetsItUp_AnsweringEachQuestion()
     {

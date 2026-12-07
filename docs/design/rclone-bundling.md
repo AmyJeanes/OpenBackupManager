@@ -11,10 +11,10 @@ The build fetches rclone at a pinned version and checks it's genuine, so the app
   - `Rcd` starts and stops rcd, and `RcClient` calls it, each method named as rclone names it.
   - `RemoteSetup` steps through rclone's own setup questions.
 - The engine:
-  - `Remotes` runs an rcd for each `[[remotes]]` and keeps how each is doing for `obm status`.
+  - `Remotes` runs an rcd for each `[[remotes]]` and keeps how each is doing for `listRemotes`.
   - `RcloneConfig` keeps their config files and password.
   - `Backends` lists the backends setup offers, for `listBackends`.
-  - `Setups` runs a setup for a client, through `setupRemote`, `answerSetup`, `backSetup`, `listFolders` and `cancelSetup`: a new remote's name, rclone's questions, then our own, each an `OwnQuestion`, with `RemoteFolders` finding folders in the remote's own case. Going back re-sends rclone the step it asked the question at, and unsets what was answered since.
+  - `Setups` runs a setup for a client, through `setupRemote`, `answerSetup`, `backSetup`, `listFolders` and `cancelSetup`: a new remote's name, rclone's questions, then our own, each an `OwnQuestion`, with `RemoteFolders` finding folders in the remote's own case. Going back re-sends rclone the step it asked the question at, and unsets what was answered since. It also takes a remote out of `config.toml` for `removeRemote`, so that can't happen while it's being set up again.
   - `Preset` applies a backend's file in `Presets`, such as `onedrive.jsonc`, which answers the rclone questions we know the answers to and words the rest more plainly.
 
 ## Shipping it
