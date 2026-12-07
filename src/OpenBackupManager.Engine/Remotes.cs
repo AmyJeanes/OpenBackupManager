@@ -170,7 +170,9 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
                 return;
             }
 
-            var ids = config.Config.Remotes.Select(remote => remote.Id).ToHashSet();
+            // Read once: a reload on another thread could change it between reads, dropping one that never leaves
+            var wanted = config.Config.Remotes;
+            var ids = wanted.Select(remote => remote.Id).ToHashSet();
             foreach (var gone in _remotes.Where(remote => !ids.Contains(remote.Id)))
             {
                 LogTakenOut(gone.Id);
@@ -179,7 +181,7 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
                 _left[gone.Id] = Task.Run(() => LeaveAsync(gone), CancellationToken.None);
             }
 
-            _remotes = [.. config.Config.Remotes.Select(settings => Renamed(_remotes.Find(remote => remote.Id == settings.Id), settings) ?? Start(settings))];
+            _remotes = [.. wanted.Select(settings => Renamed(_remotes.Find(remote => remote.Id == settings.Id), settings) ?? Start(settings))];
         }
     }
 
