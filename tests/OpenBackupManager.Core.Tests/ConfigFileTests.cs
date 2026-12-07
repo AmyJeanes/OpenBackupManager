@@ -475,6 +475,18 @@ public class ConfigFileTests
         }
     }
 
+    // Such as one a save cut short left, which would replace the copy worth going back to
+    [Test]
+    public void Set_OnABlankFile_KeepsTheOldCopy()
+    {
+        File.WriteAllText(FilePath + ".bak", "version = 1 # mine\n");
+        File.WriteAllText(FilePath, "\n");
+
+        new ConfigFile(FilePath).Set("updates", "prereleases", true);
+
+        Assert.That(File.ReadAllText(FilePath + ".bak"), Is.EqualTo("version = 1 # mine\n"));
+    }
+
     // As a dotfiles manager makes it, so the copy it keeps is what's changed, rather than replaced by a file of its own
     [Test]
     public void Set_ThroughALink_ChangesTheFileItLinksTo()

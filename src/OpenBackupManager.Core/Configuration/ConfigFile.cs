@@ -421,7 +421,11 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
             using var old = OpenShared(file);
             using var copy = new MemoryStream();
             old.CopyTo(copy);
-            WriteToDisk(Path + ".bak", copy.ToArray());
+            // Not a blank one, such as a save cut short left, so the last copy worth going back to stays
+            if (!string.IsNullOrWhiteSpace(Encoding.UTF8.GetString(copy.ToArray())))
+            {
+                WriteToDisk(Path + ".bak", copy.ToArray());
+            }
         }
 
         // One rename over the old file, so anything watching it never sees it missing, as it would with File.Replace.
