@@ -46,7 +46,7 @@ public class DiagnosticsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(exitCode, Is.Zero, output);
-            Assert.That(output, Does.Contain("It has the logs from the last 7 days, 1 crash report, config.toml and a summary"));
+            Assert.That(output, Does.Contain("It has the logs from the last 7 days, 1 crash report, `config.toml` and a summary"));
             Assert.That(Entries(Saved()), Is.EquivalentTo(
             [
                 "summary.txt",

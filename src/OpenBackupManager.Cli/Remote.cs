@@ -66,7 +66,7 @@ internal static class Remote
             }
         }
 
-        // 0 even when it couldn't start, because it's added, and obm status --json tells scripts how it's going
+        // 0 even when it couldn't start, because it's added, and obm remote list --json tells scripts how it's going
         var (said, isWarning) = Added(step.Remote!, DateTimeOffset.UtcNow, CultureInfo.CurrentCulture);
         if (reset)
         {

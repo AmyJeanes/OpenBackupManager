@@ -161,6 +161,7 @@ It leaves out crash reports and remotes. `obm crashes list --json` and `obm remo
 | Field | What it is |
 | --- | --- |
 | `id` | Its `id` in `config.toml`. |
+| `name` | Its `name` in `config.toml`. |
 | `state` | `starting`, `running`, `retrying` once it's stopped or couldn't start, `needsSetup` (not tried again until `obm remote retry`), `stopped` by a bug, or `waitingForSecrets` while the secret store is locked. More may be added. |
 | `reason` | Why it isn't running, as one of the reasons below. Left out while it's starting or running. More may be added. |
 | `value` | What fills in the reason: rclone's log for `wrongPassword` and `configUnreadable`, the exit code for `exited`, the store as [`secret-store`](settings.md#secret-store) names it for `secretStoreLocked`, or the error's own message for `couldntStart` and `bug`. |

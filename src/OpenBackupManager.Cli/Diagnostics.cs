@@ -96,7 +96,7 @@ internal static class Diagnostics
 
         if (config)
         {
-            parts.Add("config.toml");
+            parts.Add("`config.toml`");
         }
 
         parts.Add("a summary");
