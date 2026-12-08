@@ -526,6 +526,30 @@ public class RemotesTests
         }
     }
 
+    // Such as one to a bigger drive, where what else is there isn't ours to delete
+    [Test]
+    public async Task Starting_WithItsCacheFolderALink_DeletesNothingThere()
+    {
+        await RemotesAsync("nas");
+        var elsewhere = Path.Combine(_home.State, "elsewhere");
+        Directory.CreateDirectory(Path.Combine(elsewhere, "photos"));
+        Directory.CreateDirectory(_home.Cache);
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(_home.Cache, "rclone"), elsewhere);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Assert.Ignore($"Can't make symbolic links here: {e.Message}");
+        }
+
+        var (remotes, _, _) = Unstarted();
+
+        await remotes.StartAsync(CancellationToken.None);
+
+        Assert.That(Path.Combine(elsewhere, "photos"), Does.Exist);
+    }
+
     // When which remotes it has isn't known
     [Test]
     public async Task Starting_WithAnErrorInConfigToml_DeletesNothing()

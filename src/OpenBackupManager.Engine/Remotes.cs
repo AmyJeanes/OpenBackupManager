@@ -297,8 +297,9 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
             var configs = RcloneConfig.ExistingFolder(paths) is { } folder
                 ? Directory.EnumerateFiles(folder, "*.conf").Where(file => file.EndsWith(".conf", StringComparison.Ordinal))
                 : [];
-            // Only those named as a remote's would be, so not the backend list's
-            var caches = Directory.Exists(cache)
+            // Only those named as a remote's would be, so not the backend list's. Not through a link, such as to
+            // a bigger drive, where what else is there isn't ours
+            var caches = Directory.Exists(cache) && new DirectoryInfo(cache).LinkTarget is null
                 ? Directory.EnumerateDirectories(cache).Where(folder => RemoteSettings.IsValidId(Path.GetFileName(folder)))
                 : [];
             left = [.. configs.Concat(caches).Where(path => !ids.Contains(Path.GetFileNameWithoutExtension(path)))];
