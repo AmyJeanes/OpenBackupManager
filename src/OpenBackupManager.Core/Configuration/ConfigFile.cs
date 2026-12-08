@@ -421,10 +421,13 @@ public sealed class ConfigFile(string path, Func<string, string?>? environment =
             using var old = OpenShared(file);
             using var copy = new MemoryStream();
             old.CopyTo(copy);
-            // Not a blank one, such as a save cut short left, so the last copy worth going back to stays
-            if (!string.IsNullOrWhiteSpace(Encoding.UTF8.GetString(copy.ToArray())))
+            // Not a blank one, such as a save cut short left, so the last copy worth going back to stays. Read as
+            // ReadText reads it, so a file of only a byte order mark is blank too
+            var bytes = copy.ToArray();
+            using var reader = new StreamReader(new MemoryStream(bytes));
+            if (!string.IsNullOrWhiteSpace(reader.ReadToEnd()))
             {
-                WriteToDisk(Path + ".bak", copy.ToArray());
+                WriteToDisk(Path + ".bak", bytes);
             }
         }
 

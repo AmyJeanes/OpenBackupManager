@@ -476,11 +476,12 @@ public class ConfigFileTests
     }
 
     // Such as one a save cut short left, which would replace the copy worth going back to
-    [Test]
-    public void Set_OnABlankFile_KeepsTheOldCopy()
+    [TestCase(new byte[] { (byte)'\n' })]
+    [TestCase(new byte[] { 0xEF, 0xBB, 0xBF }, Description = "Only the mark some editors start a UTF-8 file with")]
+    public void Set_OnABlankFile_KeepsTheOldCopy(byte[] blank)
     {
         File.WriteAllText(FilePath + ".bak", "version = 1 # mine\n");
-        File.WriteAllText(FilePath, "\n");
+        File.WriteAllBytes(FilePath, blank);
 
         new ConfigFile(FilePath).Set("updates", "prereleases", true);
 
