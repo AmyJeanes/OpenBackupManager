@@ -309,7 +309,7 @@ public class PromptsTests
         _console.Input.PushKey(ConsoleKey.Escape);
         _console.Input.PushTextWithEnter("y");
 
-        Assert.That(await Prompts(plain: false).ConfirmAsync("Remove them?", defaultAnswer: false, None), Is.True);
+        Assert.That(await Prompts(plain: false).ConfirmAsync("Carry on?", defaultAnswer: false, None), Is.True);
     }
 
     // Other keys are passed over
