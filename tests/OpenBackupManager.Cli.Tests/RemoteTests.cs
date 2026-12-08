@@ -1497,22 +1497,25 @@ public class RemoteTests
         }
     }
 
-    // Before it's asked, rather than refused once it's confirmed
+    // Before it's asked, rather than refused once it's confirmed. Nothing's typed, so asking would fail
     [Test]
-    public void Remove_WithAnErrorInConfigToml_SaysToFixItFirst()
+    public async Task Remove_WithAnErrorInConfigToml_SaysToFixItFirst()
     {
         using var daemon = Tool.Start("obmd", "--home", _home);
         daemon.WaitFor("needs setting up");
         var file = Path.Combine(_home, "config.toml");
         File.WriteAllText(file, "version = \"one\"\n" + File.ReadAllText(file));
         Tool.Run("obm", "config", "reload", "--home", _home);
+        using var console = new TestConsole().Interactive().Width(300);
+        var error = new StringWriter();
 
-        var (exitCode, output) = Tool.Run("obm", "remote", "remove", "onedrive", "--yes", "--home", _home);
+        var exitCode = await RemoveAsync("onedrive", yes: false, new Prompts(console, plain: false), error);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(exitCode, Is.EqualTo(1));
-            Assert.That(output, Does.StartWith("obm: `config.toml` has to be fixed first: line 1: "));
+            Assert.That(exitCode, Is.EqualTo(1), error.ToString() + console.Output);
+            Assert.That(error.ToString(), Does.StartWith("obm: `config.toml` has to be fixed first: line 1: "));
+            Assert.That(console.Output, Is.Empty);
         }
     }
 
