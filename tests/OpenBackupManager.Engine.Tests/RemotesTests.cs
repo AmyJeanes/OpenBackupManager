@@ -509,6 +509,8 @@ public class RemotesTests
     {
         await RemotesAsync("nas", "gone");
         await ConfigAsync("nas");
+        // As every config the engine makes is
+        await File.WriteAllTextAsync(Path.Combine(_home.State, "rclone", "gone.conf"), "RCLONE_ENCRYPT_V0:\nnot really\n");
         var caches = Path.Combine(_home.Cache, "rclone");
         foreach (var name in (string[])["nas", "gone", "_backends"])
         {
@@ -524,6 +526,21 @@ public class RemotesTests
             Assert.That(Directory.GetFiles(Path.Combine(_home.State, "rclone")).Select(Path.GetFileName), Is.EqualTo(["nas.conf"]));
             Assert.That(Directory.GetDirectories(caches).Select(Path.GetFileName), Is.EquivalentTo(["nas", "_backends"]));
         }
+    }
+
+    // Such as rclone's own, when the home is a folder that already had one. Every config the engine makes is encrypted
+    [Test]
+    public async Task Starting_KeepsAConfigItDidntMake()
+    {
+        await ConfigAsync("nas");
+        Directory.CreateDirectory(Path.Combine(_home.State, "rclone"));
+        var theirs = Path.Combine(_home.State, "rclone", "rclone.conf");
+        await File.WriteAllTextAsync(theirs, "[gdrive]\ntype = drive\n");
+        var (remotes, _, _) = Unstarted();
+
+        await remotes.StartAsync(CancellationToken.None);
+
+        Assert.That(theirs, Does.Exist);
     }
 
     // Such as one to a bigger drive, where what else is there isn't ours to delete

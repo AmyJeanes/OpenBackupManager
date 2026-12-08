@@ -294,8 +294,9 @@ internal sealed partial class Remotes(ConfigWatcher config, RcloneConfig rcloneC
         List<string> left;
         try
         {
+            // Only encrypted ones, because each it makes is, so not one that was there already, such as rclone's own
             var configs = RcloneConfig.ExistingFolder(paths) is { } folder
-                ? Directory.EnumerateFiles(folder, "*.conf").Where(file => file.EndsWith(".conf", StringComparison.Ordinal))
+                ? Directory.EnumerateFiles(folder, "*.conf").Where(file => file.EndsWith(".conf", StringComparison.Ordinal) && RcloneConfigFile.IsEncrypted(file))
                 : [];
             // Only those named as a remote's would be, so not the backend list's. Not through a link, such as to
             // a bigger drive, where what else is there isn't ours
