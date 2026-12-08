@@ -174,12 +174,14 @@ internal sealed partial class Setups(
         }
     }
 
-    // The type, numbered from 2 when that's taken, such as onedrive-2. Under the lock
+    // The type, numbered from 2 when that's taken, such as onedrive-2. Under the lock. Not one whose rclone config is
+    // still there, such as while config.toml can't be relied on to list them all, because finishing would replace it
     private string FreeId(string type)
     {
         var taken = config.Config.Remotes.Select(remote => remote.Id).Concat(_settingUp).ToHashSet();
         var stem = IdStem(type);
-        return Enumerable.Range(1, int.MaxValue - 1).Select(n => n == 1 ? stem : $"{stem}-{n}").First(id => !taken.Contains(id));
+        return Enumerable.Range(1, int.MaxValue - 1).Select(n => n == 1 ? stem : $"{stem}-{n}")
+            .First(id => !taken.Contains(id) && !File.Exists(rcloneConfig.FileFor(id)));
     }
 
     // rclone's types are already lowercase letters and digits, but one that isn't still makes an id

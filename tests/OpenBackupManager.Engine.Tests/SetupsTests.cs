@@ -183,6 +183,22 @@ public class SetupsTests
         }
     }
 
+    // Nor one whose rclone config is still there, such as while config.toml can't be relied on to list every remote,
+    // because finishing would replace it
+    [Test]
+    public async Task WithoutAnId_ItSkipsOneWithAnRcloneConfig()
+    {
+        await File.WriteAllTextAsync(_home.ConfigFile, "version = 2\n" + await File.ReadAllTextAsync(_home.ConfigFile));
+        Directory.CreateDirectory(RcloneFolder);
+        await File.WriteAllTextAsync(Path.Combine(RcloneFolder, "alias.conf"), "[alias]\ntype = local\n");
+        await StartAsync();
+        using var client = await ConnectAsync();
+
+        var first = await client.SetupRemoteAsync(new SetupRemoteParams("alias", Name: "NAS"), CancellationToken.None);
+
+        Assert.That(first.Id, Is.EqualTo("alias-2"));
+    }
+
     [TestCase("onedrive", "onedrive")]
     [TestCase("google cloud storage", "google-cloud-storage")]
     [TestCase("a-backend-whose-type-is-much-too-long", "a-backend-whose-type-is-much")]
