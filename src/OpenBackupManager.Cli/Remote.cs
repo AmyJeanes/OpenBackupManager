@@ -49,7 +49,7 @@ internal static class Remote
                 switch (await ResetAsync(e.Message, prompts, cancellationToken))
                 {
                     case false:
-                        prompts.Say("Nothing was added. Once the password's back, `obm remote retry` reconnects each remote, or restart the engine");
+                        prompts.Say("Nothing was added. Once the password's back, run `obm remote retry` for each remote, or restart the engine");
                         return 1;
                     case null:
                         prompts.Erase(chosen);

@@ -1054,7 +1054,7 @@ public class RemoteTests
             Assert.That(error.ToString(), Is.Empty);
             Assert.That(console.Output.Split("so onedrive (onedrive) can't connect").Length - 1, Is.EqualTo(back ? 2 : 1));
             Assert.That(console.Output, Does.EndWith(
-                "Nothing was added. Once the password's back, `obm remote retry` reconnects each remote, or restart the engine\n"));
+                "Nothing was added. Once the password's back, run `obm remote retry` for each remote, or restart the engine\n"));
             Assert.That(File.Exists(unreadable), Is.True);
             Assert.That(File.ReadAllText(Path.Combine(_home, "config.toml")), Does.Not.Contain("id = \"local\""));
         }
