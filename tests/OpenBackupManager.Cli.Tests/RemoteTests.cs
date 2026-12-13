@@ -23,7 +23,7 @@ public class RemoteTests
     {
         if (Directory.Exists(_home))
         {
-            Directory.Delete(_home, recursive: true);
+            TestFolders.Delete(_home);
         }
     }
 
