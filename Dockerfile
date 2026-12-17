@@ -1,7 +1,7 @@
 # check=skip=SecretsUsedInArgOrEnv
 # CI's package-docker job builds it from the Linux tarballs, unpacked into amd64/ and arm64/. The base's own non-root
 # user runs obmd, unless Docker's user picks another
-FROM mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled-extra@sha256:f1d332168cb99b8c15449961c44b9336f76784ac6410cc19f772757f25f64f6d
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled-extra@sha256:5545562e7279a31b2545bbdd2024dcdd213ad0cd9325c797b84f4e8293f10bda
 
 ARG TARGETARCH
 LABEL org.opencontainers.image.source="https://github.com/AmyJeanes/OpenBackupManager" \
