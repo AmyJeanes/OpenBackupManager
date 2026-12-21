@@ -25,7 +25,7 @@ function Get-ForegroundProcess {
 }
 
 # The first-logon privacy screen
-$leftovers = 'WWAHost'
+$leftovers = @('WWAHost')
 # Opened in their place once WWAHost ends, and closed with Esc
 $flyouts = 'StartMenuExperienceHost', 'SearchHost'
 
