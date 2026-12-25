@@ -1,9 +1,8 @@
 <#
 .SYNOPSIS
-Closes the windows GitHub's Windows runners leave holding the foreground, and stops WSL's update prompt opening
-later, so the UI tests' app can take it, then waits for the startup apps that closing them lets Windows run. Remove
-once https://github.com/actions/runner-images/issues/14069 and https://github.com/actions/runner-images/issues/14264
-are fixed.
+Closes the windows GitHub's Windows runners leave holding the foreground so the UI tests' app can take it, then
+waits for the startup apps that closing them lets Windows run. Remove once
+https://github.com/actions/runner-images/issues/14069 is fixed.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -19,24 +18,14 @@ public static class Desktop
 }
 '@
 
-# The runner's agent runs wsl.exe every 30 seconds, and where WSL can't run, as on the ARM64 image, that sometimes
-# opens WSL's update prompt, which takes the foreground mid-test. This has Windows start a stub that does nothing in
-# its place, set in both registry views since a 32-bit process reads its own.
-# https://github.com/actions/runner-images/issues/14264
-foreach ($software in 'SOFTWARE', 'SOFTWARE\WOW6432Node') {
-    $wslOptions = "HKLM:\$software\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe"
-    New-Item $wslOptions -Force | Out-Null
-    Set-ItemProperty $wslOptions Debugger "$env:SystemRoot\System32\systray.exe"
-}
-
 function Get-ForegroundProcess {
     $id = 0
     [void][Desktop]::GetWindowThreadProcessId([Desktop]::GetForegroundWindow(), [ref]$id)
     (Get-Process -Id $id -ErrorAction SilentlyContinue).ProcessName
 }
 
-# The first-logon privacy screen (WWAHost) and WSL's update terminal
-$leftovers = 'WWAHost', 'wsl', 'wslhost', 'WindowsTerminal', 'OpenConsole'
+# The first-logon privacy screen
+$leftovers = @('WWAHost')
 # Opened in their place once WWAHost ends, and closed with Esc
 $flyouts = 'StartMenuExperienceHost', 'SearchHost'
 
